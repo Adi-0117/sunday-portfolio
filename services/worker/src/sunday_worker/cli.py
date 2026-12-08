@@ -7,12 +7,14 @@
     sunday load --demo        # load the public demo portfolio
     sunday refresh-navs       # pull today's fund prices from AMFI
     sunday holdings           # look inside your funds (monthly portfolio disclosures)
+    sunday nav-history        # daily prices for what-ifs (your funds, twins, yardsticks)
 """
 
 from __future__ import annotations
 
 import argparse
 import getpass
+import json
 import sys
 from datetime import date
 from pathlib import Path
@@ -97,6 +99,8 @@ def cmd_load(args: argparse.Namespace) -> int:
         )
         if args.demo and DEMO_DISCLOSURES.exists():
             load_demo_disclosures(conn)
+        if args.demo:
+            load_demo_prices(conn, p)
         if not args.no_navs:
             n = refresh_navs(conn)
             print(f"Updated {n} fund prices from AMFI")
@@ -118,6 +122,30 @@ def load_demo_disclosures(conn) -> None:
             )
             store_disclosure(conn, fund_isin, sp, "demo")
     print(f"Loaded synthetic holdings for {len(data)} demo funds")
+
+
+def load_demo_prices(conn, p: Portfolio) -> None:
+    """Demo funds are synthetic: their price history is the NAV at each SIP plus today's."""
+    rows = {(f.isin, t.date, t.price) for f in p.funds for t in f.transactions if t.price}
+    rows |= {(f.isin, p.as_of, f.nav) for f in p.funds}
+    with conn.transaction():
+        cur = conn.cursor()
+        cur.executemany(
+            "INSERT INTO nav_history (isin, date, nav) VALUES (%s, %s, %s) "
+            "ON CONFLICT (isin, date) DO UPDATE SET nav = EXCLUDED.nav",
+            sorted(rows),
+        )
+        cur.execute(
+            "UPDATE instruments SET growth_isin = isin, direct_growth_isin = isin "
+            "WHERE isin = ANY(%s)",
+            ([f.isin for f in p.funds],),
+        )
+        cur.execute(
+            "INSERT INTO benchmarks (scope, key, isin, label) "
+            "VALUES ('demo', 'nifty50', 'INF000DEMO02', 'Demo Nifty 50 index fund') "
+            "ON CONFLICT (scope, key) DO UPDATE SET isin = EXCLUDED.isin, label = EXCLUDED.label"
+        )
+    print(f"Loaded {len(rows)} demo prices")
 
 
 def cmd_refresh_navs(args: argparse.Namespace) -> int:
@@ -229,6 +257,214 @@ def cmd_holdings(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_nav_history(args: argparse.Namespace) -> int:
+    """Daily prices since your first investment for your funds, their twins and yardsticks."""
+    from datetime import timedelta
+
+    from .db import connect
+    from .nav import fetch_history, refresh_navs
+
+    with connect() as conn:
+        refresh_navs(conn)  # resolves growth/direct twins and benchmark ISINs first
+        cur = conn.cursor()
+        cur.execute(
+            """
+            SELECT DISTINCT unnest(ARRAY[i.isin, i.growth_isin, i.direct_growth_isin])
+            FROM instruments i
+            JOIN holdings h ON h.isin = i.isin JOIN portfolios p ON p.id = h.portfolio_id
+            WHERE i.kind = 'fund' AND NOT p.is_demo
+            UNION SELECT isin FROM benchmarks WHERE scope = 'real'
+            """
+        )
+        isins = {r[0] for r in cur.fetchall() if r[0]}
+        cur.execute(
+            "SELECT min(t.date) FROM transactions t JOIN portfolios p ON p.id = t.portfolio_id "
+            "WHERE NOT p.is_demo"
+        )
+        first = cur.fetchone()[0]
+        if not first:
+            print("No transactions yet. Import a detailed CAS and run `sunday load --me` first.")
+            return 1
+        cur.execute(
+            "SELECT isin, max(date) FROM nav_history WHERE isin = ANY(%s) AND date >= %s "
+            "GROUP BY isin",
+            (list(isins), first),
+        )
+        have = dict(cur.fetchall())
+        # Resume after the oldest "latest price" we hold; start from scratch for new ISINs.
+        start = first if len(have) < len(isins) else min(have.values()) + timedelta(days=1)
+        end = date.today()
+        if start > end:
+            print("Price history is up to date.")
+            return 0
+        print(f"Downloading AMFI price history {start} → {end} for {len(isins)} funds")
+        n = fetch_history(conn, isins, start, end)
+        print(f"Stored {n} daily prices")
+    return 0
+
+
+def cmd_profiles(args: argparse.Namespace) -> int:
+    """Wikipedia background for the companies you have the most money in."""
+    import time
+
+    from .db import connect
+    from .profiles import fetch_profile
+
+    with connect() as conn:
+        cur = conn.cursor()
+        # Exposure per company: direct stocks + each fund's value × the company's weight.
+        cur.execute(
+            """
+            WITH me AS (
+              SELECT h.isin, h.value, i.kind, i.name FROM holdings h
+              JOIN portfolios p ON p.id = h.portfolio_id JOIN instruments i ON i.isin = h.isin
+              WHERE NOT p.is_demo),
+            latest AS (SELECT fund_isin, max(as_of) a FROM fund_disclosures GROUP BY 1),
+            x AS (
+              SELECT c.isin, c.name, me.value * c.pct_nav AS amt FROM me
+              JOIN latest l ON l.fund_isin = me.isin
+              JOIN fund_constituents c ON c.fund_isin = l.fund_isin AND c.as_of = l.a
+              WHERE c.asset_type = 'equity'
+              UNION ALL SELECT isin, name, value FROM me WHERE kind = 'equity')
+            SELECT x.isin, max(x.name), sum(x.amt) FROM x
+            LEFT JOIN company_profiles cp ON cp.isin = x.isin
+              AND cp.fetched_at > now() - interval '30 days'
+            WHERE cp.isin IS NULL
+            GROUP BY x.isin ORDER BY sum(x.amt) DESC LIMIT %s
+            """,
+            (args.top,),
+        )
+        todo = cur.fetchall()
+        found = 0
+        for isin, name, _ in todo:
+            try:
+                prof = fetch_profile(name)
+            except Exception as e:  # noqa: BLE001 - one lookup failing shouldn't stop the rest
+                print(f"  ! {name}: {e}")
+                continue
+            with conn.transaction():
+                cur.execute(
+                    """
+                    INSERT INTO company_profiles
+                      (isin, status, source, title, description, extract, url, fetched_at)
+                    VALUES (%s, %s, 'wikipedia', %s, %s, %s, %s, now())
+                    ON CONFLICT (isin) DO UPDATE SET status = EXCLUDED.status,
+                      title = EXCLUDED.title, description = EXCLUDED.description,
+                      extract = EXCLUDED.extract, url = EXCLUDED.url, fetched_at = now()
+                    """,
+                    (isin, "found" if prof else "not_found",
+                     prof.title if prof else None, prof.description if prof else None,
+                     prof.extract if prof else None, prof.url if prof else None),
+                )
+            found += bool(prof)
+            print(f"  {'✓' if prof else '·'} {name}" + (f" → {prof.title}" if prof else ""))
+            time.sleep(0.5)
+    print(f"Profiles: {found} found, {len(todo) - found} not found")
+    return 0
+
+
+def cmd_eval_profiles(args: argparse.Namespace) -> int:
+    """Score the Wikipedia matcher against evals/profile_matching.json."""
+    import json
+
+    from .profiles import fetch_profile
+
+    cases = json.loads((REPO_ROOT / "evals" / "profile_matching.json").read_text("utf-8"))["cases"]
+    right = 0
+    for c in cases:
+        prof = fetch_profile(c["name"])
+        got = prof.title if prof else None
+        ok = got == c["expected_title"]
+        right += ok
+        print(f"  {'✓' if ok else '✗'} {c['name']!r}: expected {c['expected_title']!r}, got {got!r}")
+    print()
+    print(f"Accuracy: {right}/{len(cases)} ({right / len(cases):.0%})")
+    return 0 if right == len(cases) else 1
+
+
+def cmd_explain(args: argparse.Namespace) -> int:
+    """AI explainers for your top companies, from their public Wikipedia text only."""
+    import time
+
+    from .db import connect
+    from .explain import PublicCompanyContext, explain, fetch_article_text
+    from .llm import LLMError
+
+    with connect() as conn:
+        cur = conn.cursor()
+        cur.execute(
+            """
+            WITH me AS (
+              SELECT h.isin, h.value, i.kind FROM holdings h
+              JOIN portfolios p ON p.id = h.portfolio_id JOIN instruments i ON i.isin = h.isin
+              WHERE NOT p.is_demo),
+            latest AS (SELECT fund_isin, max(as_of) a FROM fund_disclosures GROUP BY 1),
+            x AS (
+              SELECT c.isin, me.value * c.pct_nav AS amt FROM me
+              JOIN latest l ON l.fund_isin = me.isin
+              JOIN fund_constituents c ON c.fund_isin = l.fund_isin AND c.as_of = l.a
+              WHERE c.asset_type = 'equity'
+              UNION ALL SELECT isin, value FROM me WHERE kind = 'equity'),
+            ranked AS (SELECT isin, sum(amt) amt FROM x GROUP BY isin)
+            SELECT cp.isin, cp.title, cp.url, cp.body,
+                   coalesce(i.name, (SELECT name FROM fund_constituents f WHERE f.isin = cp.isin LIMIT 1)),
+                   coalesce(i.industry, (SELECT industry FROM fund_constituents f
+                                         WHERE f.isin = cp.isin AND f.asset_type = 'equity' LIMIT 1))
+            FROM ranked r JOIN company_profiles cp ON cp.isin = r.isin AND cp.status = 'found'
+            LEFT JOIN instruments i ON i.isin = cp.isin
+            LEFT JOIN company_explainers e ON e.isin = cp.isin
+            WHERE e.isin IS NULL OR %s
+            ORDER BY r.amt DESC LIMIT %s
+            """,
+            (args.force, args.top),
+        )
+        todo = cur.fetchall()
+        for isin, title, url, body, name, industry in todo:
+            try:
+                if not body:
+                    body = fetch_article_text(title)
+                    with conn.transaction():
+                        cur.execute("UPDATE company_profiles SET body = %s WHERE isin = %s", (body, isin))
+                ctx = PublicCompanyContext(name or title, industry, title, body, url or "")
+                content, m = explain(conn, ctx, subject=isin)
+            except (LLMError, OSError) as e:  # OSError: timeouts and network errors
+                print(f"  ! {title}: {type(e).__name__}: {e}")
+                continue
+            with conn.transaction():
+                cur.execute(
+                    """
+                    INSERT INTO company_explainers (isin, model, content, grounded_rate, source_url, trace_id)
+                    VALUES (%s, %s, %s::jsonb, %s, %s, %s)
+                    ON CONFLICT (isin) DO UPDATE SET model = EXCLUDED.model, content = EXCLUDED.content,
+                      grounded_rate = EXCLUDED.grounded_rate, source_url = EXCLUDED.source_url,
+                      trace_id = EXCLUDED.trace_id, created_at = now()
+                    """,
+                    (isin, m["model_version"] or "unknown", json.dumps(content), m["grounded_rate"],
+                     url, m["trace_id"]),
+                )
+            flag = " ⚠ banned phrase: " + ", ".join(m["banned"]) if m["banned"] else ""
+            print(f"  ✓ {title}: grounded {m['grounded_rate']:.0%} of {m['evidence_checked']} quotes, "
+                  f"{m['latency_ms'] / 1000:.1f}s{flag}")
+            time.sleep(4)  # stay well inside the free tier's per-minute limit
+    return 0
+
+
+def cmd_eval_explainers(args: argparse.Namespace) -> int:
+    from .db import connect
+    from .eval_explainers import run_eval
+
+    with connect() as conn:
+        s = run_eval(conn, REPO_ROOT / "evals" / "explainer_cases.json",
+                     REPO_ROOT / "evals" / "results", model=args.model)
+    print()
+    print(f"Run {s['run']}  generator={s['generator']}  judge={s['judge']}")
+    print(f"  cases {s['cases']} (errors {s["errors"]}, judge errors {s["judge_errors"]})  grounded {s['grounded_rate']}  "
+          f"must-mention {s['must_mention']}  specific peers {s['specific_peer_rate']}  "
+          f"faithfulness {s['faithfulness']}  "
+          f"banned {s['banned_total']}  median latency {s['median_latency_ms']} ms  cost $0")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     load_dotenv(REPO_ROOT / ".env")
     ap = argparse.ArgumentParser(prog="sunday")
@@ -252,6 +488,25 @@ def main(argv: list[str] | None = None) -> int:
 
     rn = sub.add_parser("refresh-navs", help="Update fund prices from AMFI")
     rn.set_defaults(fn=cmd_refresh_navs)
+
+    nh = sub.add_parser("nav-history", help="Daily fund prices since your first investment")
+    nh.set_defaults(fn=cmd_nav_history)
+
+    pf = sub.add_parser("profiles", help="Wikipedia background for your top companies")
+    pf.add_argument("--top", type=int, default=40)
+    pf.set_defaults(fn=cmd_profiles)
+
+    ep = sub.add_parser("eval-profiles", help="Score the Wikipedia matcher on golden cases")
+    ep.set_defaults(fn=cmd_eval_profiles)
+
+    ex = sub.add_parser("explain", help="AI explainers for your top companies (public text only)")
+    ex.add_argument("--top", type=int, default=10)
+    ex.add_argument("--force", action="store_true", help="rewrite existing explainers")
+    ex.set_defaults(fn=cmd_explain)
+
+    ee = sub.add_parser("eval-explainers", help="Run the explainer eval (grounding, judge, banned)")
+    ee.add_argument("--model", help="generator model to test (default: LLM_MODEL)")
+    ee.set_defaults(fn=cmd_eval_explainers)
 
     hd = sub.add_parser("holdings", help="Look inside your funds (monthly portfolio disclosures)")
     hd.add_argument("--no-fetch", action="store_true", help="only parse files already on disk")

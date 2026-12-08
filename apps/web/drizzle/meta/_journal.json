@@ -22,6 +22,27 @@
       "when": 1796719582183,
       "tag": "0002_instrument_industry",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796723725999,
+      "tag": "0003_whatif",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796724439750,
+      "tag": "0004_company_profiles",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796727578840,
+      "tag": "0005_llm",
+      "breakpoints": true
     }
   ]
 }

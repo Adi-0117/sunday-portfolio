@@ -43,6 +43,12 @@ Output lands in `private/portfolio/` with personal identifiers stripped. Then:
 
 4. `sunday load --me` merges your latest statements into the database and pulls today's fund prices from AMFI.
 5. Set `PORTFOLIO_SLUG=me` in `.env` and open `/portfolio`.
+6. `sunday holdings` looks inside your funds (monthly SEBI disclosures), `sunday nav-history` fetches daily prices for what-ifs, and `sunday profiles` adds company background.
+
+### Evals
+
+`sunday eval-profiles` scores the company→Wikipedia matcher on `evals/profile_matching.json`.
+`sunday eval-explainers` scores the AI company explainers (grounding, faithfulness via an LLM judge, banned advice phrases). Needs a free `GEMINI_API_KEY` in `.env`; results land in `evals/results/`.
 
 ## Privacy
 

@@ -140,3 +140,17 @@ def test_kotak_style_isin_code_header_and_qualifier_labels():
     assert sp.as_of == date(2026, 11, 30)
     (c,) = sp.constituents
     assert (c.isin, c.name, c.asset_type) == ("INE000DB0001", "DEMO FINANCE LTD.", "debt")
+
+
+def test_kotak_merged_header_name_column():
+    rows = [
+        [None, None, "Portfolio of Kotak Demo Index Fund as on 31-Oct-2026"],
+        ["Name of Instrument", None, None, "ISIN Code", "Industry", "Yield", "Quantity",
+         "Market Value (Rs.in Lacs)", "% to Net Assets"],
+        ["Equity & Equity related"],
+        [None, "Listed/Awaiting listing on Stock Exchange"],
+        [None, " ", "Demo Labs Ltd.", "INE000A01011", "Pharmaceuticals", None, 10, 70.0, 5.24],
+    ]
+    (sp,) = parse_workbook(_book({"NNF": rows}))
+    (c,) = sp.constituents
+    assert (c.name, c.asset_type) == ("Demo Labs Ltd.", "equity")

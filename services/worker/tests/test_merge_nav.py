@@ -64,3 +64,27 @@ def test_clean_equity_name():
     assert clean_equity_name("DEMOTEK LIMITED EQUITY SHARES (") == "Demotek Limited"
     assert clean_equity_name("EXAMPLE INDUSTRIES LIMITED - EQUI") == "Example Industries Limited"
     assert clean_equity_name("EQTY SHARES - NEW EQUITY SHARE") is None
+
+
+def test_find_twin_and_history():
+    from sunday_worker.nav import find_twin, parse_history
+
+    text = """Scheme Code;ISIN Div Payout/ ISIN Growth;ISIN Div Reinvestment;Scheme Name;Plan;Option;Net Asset Value;Date
+Open Ended Schemes(Debt Scheme - Liquid Fund)
+Demo Mutual Fund
+1;INF000DEMOA1;-;Demo Liquid Fund;Direct Plan;Growth Option;5658.24;07-Dec-2026
+2;INF000DEMOA2;-;Demo Liquid Fund;Regular Plan;Growth Option;5590.27;07-Dec-2026
+3;-;INF000DEMOA3;Demo Liquid Fund;Regular Plan;IDCW Daily;1003.47;07-Dec-2026
+4;INF000DEMOA4;-;Demo Liquid Fund;;;10;14-Apr-2015
+"""
+    rows = parse_navall(text)
+    assert find_twin(rows, "Demo Liquid Fund", "direct").isin == "INF000DEMOA1"
+    assert find_twin(rows, "Demo Liquid Fund", "regular").isin == "INF000DEMOA2"  # not IDCW
+
+    hist = """Scheme Code;NAV Name;Plan;Option;ISIN Div Payout/ISIN Growth;ISIN Div Reinvestment;Net Asset Value;Date
+Demo Mutual Fund
+1;Demo Liquid Fund-Direct Growth;Direct Plan;GROWTH;INF000DEMOA1;;5650.10;03-Dec-2026
+9;Other Fund;Direct Plan;GROWTH;INF000OTHER1;;12.5;03-Dec-2026
+"""
+    got = parse_history(hist, {"INF000DEMOA1"})
+    assert got == [("INF000DEMOA1", date(2026, 12, 3), Decimal("5650.10"))]

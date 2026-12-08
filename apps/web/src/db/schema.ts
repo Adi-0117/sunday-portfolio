@@ -44,6 +44,10 @@ export const instruments = pgTable("instruments", {
   category: text("category"),
   /** For stocks: AMFI industry ("Banks"), learned from any fund disclosure that holds it. */
   industry: text("industry"),
+  /** Same scheme and plan, Growth option: a total-return price series even for IDCW plans. */
+  growthIsin: text("growth_isin"),
+  /** Same scheme, Direct plan, Growth option: what the fund costs without distributor commission. */
+  directGrowthIsin: text("direct_growth_isin"),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
@@ -151,3 +155,69 @@ export const fundConstituents = pgTable(
     index("fund_constituents_isin").on(t.isin),
   ],
 );
+
+/** Funds used as yardsticks in what-ifs (e.g. a Nifty 50 index fund). Demo and real differ. */
+export const benchmarks = pgTable(
+  "benchmarks",
+  {
+    scope: text("scope", { enum: ["demo", "real"] }).notNull(),
+    key: text("key").notNull(), // "nifty50"
+    isin: text("isin").notNull(),
+    label: text("label").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.scope, t.key] })],
+);
+
+/** Plain-English background on a company (Wikipedia for now; filings and LLM later). */
+export const companyProfiles = pgTable("company_profiles", {
+  isin: text("isin").primaryKey(),
+  status: text("status", { enum: ["found", "not_found"] }).notNull(),
+  source: text("source").notNull(), // "wikipedia"
+  title: text("title"),
+  description: text("description"), // short line, e.g. "Indian multinational bank"
+  extract: text("extract"), // first paragraph(s)
+  url: text("url"),
+  /** Longer plain-text article body: the only source an AI explainer may draw from. */
+  body: text("body"),
+  fetchedAt: timestamp("fetched_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/**
+ * One row per LLM call: what ran, how long it took, what it cost, and what came back.
+ * Langfuse-style tracing without another account; every LLM feature writes here.
+ */
+export const llmTraces = pgTable(
+  "llm_traces",
+  {
+    id: serial("id").primaryKey(),
+    feature: text("feature").notNull(), // "company_explainer", "eval_judge", ...
+    provider: text("provider").notNull(), // "gemini", "ollama"
+    model: text("model").notNull(), // requested, e.g. "gemini-flash-lite-latest"
+    modelVersion: text("model_version"), // what actually answered
+    subject: text("subject"), // e.g. the company ISIN
+    prompt: text("prompt").notNull(),
+    output: text("output"),
+    status: text("status", { enum: ["ok", "error"] }).notNull(),
+    error: text("error"),
+    inputTokens: integer("input_tokens"),
+    outputTokens: integer("output_tokens"),
+    thinkingTokens: integer("thinking_tokens"),
+    latencyMs: integer("latency_ms").notNull(),
+    costUsd: numeric("cost_usd", { precision: 12, scale: 6, mode: "number" }).notNull().default(0),
+    evalRun: text("eval_run"), // set when the call was part of an eval
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("llm_traces_feature_created").on(t.feature, t.createdAt)],
+);
+
+/** AI-written plain-English explainer for a company, grounded in companyProfiles.body. */
+export const companyExplainers = pgTable("company_explainers", {
+  isin: text("isin").primaryKey(),
+  model: text("model").notNull(),
+  content: jsonb("content").notNull(),
+  /** Share of quoted evidence found verbatim in the source (0..1); checked on write. */
+  groundedRate: numeric("grounded_rate", { precision: 5, scale: 4, mode: "number" }),
+  sourceUrl: text("source_url"),
+  traceId: integer("trace_id"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});

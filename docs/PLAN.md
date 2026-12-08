@@ -12,7 +12,7 @@
 | Frontend / API | Next.js (App Router, TS) on Vercel |
 | DB | Postgres (Neon) + **pgvector**, Drizzle ORM |
 | Worker | Python 3.12: `casparser` for CAS PDFs, ingestion jobs, RAG pipeline, evals. Docker on Fly.io or Railway |
-| LLMs | Claude (reasoning and answers) and Gemini (cheap bulk tagging), behind one provider interface |
+| LLMs | $0 only: Gemini free tier for public-data features; a local model (Ollama) for anything touching personal data. One provider interface (`llm.py`) |
 | Tracing | Langfuse (self-hosted or cloud free tier) from the first LLM call |
 | Privacy | Real statements live in `private/` (gitignored, pre-commit hook). Public repo ships a synthetic demo portfolio |
 
@@ -70,10 +70,18 @@
 - [ ] Daily stock prices (NSE blocked scripts; try BSE or the Kite holdings CSV)
 - Rule learned: don't retry or disguise requests to sites that block scripts. Use an honest UA or a manual download
 
-**W4: Company pages + what-ifs → Phase 1 done**
-- `/company/[isin]`: what it does, how it makes money, competitors, key numbers. LLM-written from filings, cached, with sources
-- What-ifs: "if I'd put the same SIPs into a Nifty 50 index fund", "if I'd skipped March 2025"
-- **Phase 1 exit test:** you open it on a Sunday and learn something about your own money
+**W4: Company pages + what-ifs** ← *done 2026-12-08 (except the LLM explainer)*
+- [x] AMFI NAV history (`sunday nav-history`): downloads all schemes month by month and keeps only what we need, so nobody learns which funds we hold
+- [x] Each fund's Growth-option and Direct-plan twins resolved by name (total-return prices even for IDCW plans)
+- [x] `/what-if`: equity SIPs replayed into a Nifty 50 index fund and a 7% FD (weekly chart), parked cash vs FD, Regular-vs-Direct commission cost, best/worst instalments. Equity and parked cash are compared separately: comparing a liquid fund with an index was misleading
+- [x] `/company/[isin]`: your stake and every route to it, plus Wikipedia background with attribution
+- [x] Wikipedia matcher + golden eval (`evals/profile_matching.json`, `sunday eval-profiles`): 25/25 after fixing ITC→"ITC Entertainment", parent-company traps (ABB India ≠ ABB) and renamed articles (HCLTech). Tuned on the same set, so add held-out cases before trusting the number
+- [x] LLM explainer on company pages, free: Gemini free tier (`gemini-flash-lite-latest`). Only public text goes to the cloud: enforced by `PublicCompanyContext` + `send_to_cloud_ok`, with tests
+- [x] Grounding by construction: every point carries a verbatim quote, checked in code; unquoted points are dropped
+- [x] Tracing: every LLM call → `llm_traces` (model version, tokens, latency, errors, cost $0)
+- [x] Eval (`sunday eval-explainers`, `evals/explainer_cases.json`, results in `evals/results/`): grounding, must-mention, specific peers, banned phrases (code) + faithfulness judged by Gemma (another model family). Run 3: 5/5 at 100% on every metric, $0. Run 1 caught "competitors" the source never called competitors; run 2 showed category "peers" ("FMCG companies in India"). Both fixed and now measured
+- [ ] Local model (Ollama, qwen3.5:9b) as a second provider: same eval, side-by-side table. Required before any LLM feature touches the user's own holdings
+- **Phase 1 exit test:** open it on a Sunday and learn something about your own money. ✓ (Regular-plan cost, 357 companies, index-fund gap)
 
 ## Phase 2: News tied to holdings + jargon layer (W5–W9)
 - Ingest NSE/BSE announcements and RSS feeds. Dedupe (MinHash or embedding similarity). Tag companies (ISIN/name NER + LLM verification)

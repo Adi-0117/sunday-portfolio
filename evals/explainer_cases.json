@@ -1,0 +1,10 @@
+{
+  "description": "Company explainer eval: well-known public companies, each with facts a correct beginner explainer must mention (regex, case-insensitive). Sources are fetched live from Wikipedia, so results can drift as articles change.",
+  "cases": [
+    {"name": "HDFC Bank Limited", "industry": "Banks", "wiki_title": "HDFC Bank", "must_mention": ["bank", "loan|lend|credit"]},
+    {"name": "Infosys Limited", "industry": "IT - Software", "wiki_title": "Infosys", "must_mention": ["information technology|IT services|consulting", "outsourc|services"]},
+    {"name": "ITC Limited", "industry": "Diversified FMCG", "wiki_title": "ITC Limited", "must_mention": ["cigarette|tobacco", "hotel|FMCG|consumer goods|paper|agri"]},
+    {"name": "Coal India Limited", "industry": "Consumable Fuels", "wiki_title": "Coal India", "must_mention": ["coal", "government|state-owned|public sector"]},
+    {"name": "Titan Company Limited", "industry": "Consumer Durables", "wiki_title": "Titan Company", "must_mention": ["watch", "jewel"]}
+  ]
+}

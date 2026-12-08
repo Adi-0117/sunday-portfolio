@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 
@@ -165,7 +166,9 @@ function CompaniesTable({ companies, total }: { companies: CompanyExposure[]; to
           {offset + i + 1}
         </td>
         <td className="px-3 py-3 align-top">
-          <div className="font-medium">{c.name}</div>
+          <Link href={`/company/${c.isin}`} className="font-medium hover:underline">
+            {c.name}
+          </Link>
           <div className="mt-0.5 text-xs text-[var(--text-secondary)]">{c.industry}</div>
         </td>
         <td className="px-3 py-3 align-top">

@@ -16,6 +16,8 @@ from __future__ import annotations
 
 import io
 import re
+import time
+import urllib.error
 import urllib.request
 from collections.abc import Iterable
 from dataclasses import dataclass, field
@@ -145,6 +147,14 @@ def parse_sheet(rows: list[tuple]) -> SchemePortfolio | None:
     for r in rows[header_i + 1:]:
         isin = _text(_cell(r, isin_c)).upper()
         name = _text(_cell(r, name_c)).rstrip("*#$ ")  # footnote markers
+        if not name and ISIN_RE.match(isin):
+            # Merged header cells (Kotak): the name sits a column or two right of its header.
+            # Take the nearest real text to the left of the ISIN.
+            for j in range(isin_c - 1, -1, -1):
+                t = _text(_cell(r, j))
+                if t and _num(t) is None:
+                    name = t.rstrip("*#$ ")
+                    break
         if _STOP_RE.match(name):
             break
         if not ISIN_RE.match(isin):
@@ -235,9 +245,23 @@ def match_schemes(
 
 
 def http_get(url: str, timeout: int = 120) -> bytes:
-    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
-    with urllib.request.urlopen(req, timeout=timeout) as r:
-        return r.read()
+    """GET with an honest User-Agent. Retries twice: on 429 (rate limited) it waits as asked,
+    on timeouts and dropped connections it waits a few seconds."""
+    for attempt in range(3):
+        req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                return r.read()
+        except urllib.error.HTTPError as e:  # subclass of URLError: must come first
+            if e.code != 429 or attempt == 2:
+                raise
+            wait = e.headers.get("Retry-After", "")
+            time.sleep(min(int(wait) if wait.isdigit() else 10 * (attempt + 1), 60))
+        except (TimeoutError, urllib.error.URLError):
+            if attempt == 2:
+                raise
+            time.sleep(5)
+    raise RuntimeError("unreachable")
 
 
 NIPPON_LISTING = (

@@ -1,0 +1,60 @@
+{
+  "run": "explainers-20261208-164031",
+  "generator": "default",
+  "judge": "gemma-4-26b-a4b-it",
+  "cases": 5,
+  "errors": 1,
+  "judge_errors": 0,
+  "grounded_rate": 1.0,
+  "must_mention": 1.0,
+  "faithfulness": 1.0,
+  "banned_total": 0,
+  "median_latency_ms": 2444.5,
+  "cost_usd": 0.0,
+  "rows": [
+    {
+      "name": "HDFC Bank Limited",
+      "grounded_rate": 1.0,
+      "must_mention": 1.0,
+      "banned": 0,
+      "latency_ms": 2656,
+      "output_tokens": 418,
+      "model_version": "gemini-3.5-flash-lite",
+      "faithfulness": 1.0
+    },
+    {
+      "name": "Infosys Limited",
+      "grounded_rate": 1.0,
+      "must_mention": 1.0,
+      "banned": 0,
+      "latency_ms": 3250,
+      "output_tokens": 524,
+      "model_version": "gemini-3.5-flash-lite",
+      "faithfulness": 1.0
+    },
+    {
+      "name": "ITC Limited",
+      "grounded_rate": 1.0,
+      "must_mention": 1.0,
+      "banned": 0,
+      "latency_ms": 1531,
+      "output_tokens": 310,
+      "model_version": "gemini-3.5-flash-lite",
+      "faithfulness": 1.0
+    },
+    {
+      "name": "Coal India Limited",
+      "grounded_rate": 1.0,
+      "must_mention": 1.0,
+      "banned": 0,
+      "latency_ms": 2233,
+      "output_tokens": 388,
+      "model_version": "gemini-3.5-flash-lite",
+      "faithfulness": 1.0
+    },
+    {
+      "name": "Titan Company Limited",
+      "error": "HTTP 503: b'{\\n  \"error\": {\\n    \"code\": 503,\\n    \"message\": \"This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.\",\\n    \"status\": \"UNAVA"
+    }
+  ]
+}

@@ -1,0 +1,65 @@
+{
+  "run": "explainers-20261208-163149",
+  "generator": "default",
+  "judge": "gemma-4-26b-a4b-it",
+  "cases": 5,
+  "errors": 2,
+  "grounded_rate": 1.0,
+  "must_mention": 1.0,
+  "faithfulness": 0.905,
+  "banned_total": 0,
+  "median_latency_ms": 18531,
+  "cost_usd": 0.0,
+  "rows": [
+    {
+      "name": "HDFC Bank Limited",
+      "grounded_rate": 1.0,
+      "must_mention": 1.0,
+      "banned": 0,
+      "latency_ms": 18531,
+      "output_tokens": 457,
+      "model_version": "gemini-3.5-flash-lite",
+      "faithfulness": 0.7142857142857143
+    },
+    {
+      "name": "Infosys Limited",
+      "grounded_rate": 1.0,
+      "must_mention": 1.0,
+      "banned": 0,
+      "latency_ms": 49968,
+      "output_tokens": 397,
+      "model_version": "gemini-3.5-flash-lite",
+      "faithfulness": 1.0
+    },
+    {
+      "name": "ITC Limited",
+      "grounded_rate": 1.0,
+      "must_mention": 1.0,
+      "banned": 0,
+      "latency_ms": 18843,
+      "output_tokens": 373,
+      "model_version": "gemini-3.5-flash-lite",
+      "error": "HTTP 503: b'{\\n  \"error\": {\\n    \"code\": 503,\\n    \"message\": \"This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.\",\\n    \"status\": \"UNAVA"
+    },
+    {
+      "name": "Coal India Limited",
+      "grounded_rate": 1.0,
+      "must_mention": 1.0,
+      "banned": 0,
+      "latency_ms": 2000,
+      "output_tokens": 439,
+      "model_version": "gemini-3.5-flash-lite",
+      "error": "HTTP 503: b'{\\n  \"error\": {\\n    \"code\": 503,\\n    \"message\": \"This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.\",\\n    \"status\": \"UNAVA"
+    },
+    {
+      "name": "Titan Company Limited",
+      "grounded_rate": 1.0,
+      "must_mention": 1.0,
+      "banned": 0,
+      "latency_ms": 1702,
+      "output_tokens": 365,
+      "model_version": "gemini-3.5-flash-lite",
+      "faithfulness": 1.0
+    }
+  ]
+}

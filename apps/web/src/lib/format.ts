@@ -38,3 +38,15 @@ const dateFmt = new Intl.DateTimeFormat("en-IN", {
   timeZone: "UTC",
 });
 export const shortDate = (iso: string) => dateFmt.format(new Date(iso + "T00:00:00Z"));
+
+/** Short rupees for chart axes: ₹45k, ₹1.9L, ₹2.3Cr. */
+export function compactRupees(n: number): string {
+  const a = Math.abs(n);
+  if (a >= 1e7) return `₹${(n / 1e7).toFixed(1)}Cr`;
+  if (a >= 1e5) return `₹${(n / 1e5).toFixed(a >= 1e6 ? 0 : 1)}L`;
+  if (a >= 1e3) return `₹${Math.round(n / 1e3)}k`;
+  return `₹${Math.round(n)}`;
+}
+
+const monthFmt = new Intl.DateTimeFormat("en-IN", { month: "short", year: "2-digit", timeZone: "UTC" });
+export const monthLabel = (iso: string) => monthFmt.format(new Date(iso + "T00:00:00Z"));

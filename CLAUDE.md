@@ -6,6 +6,7 @@
 - One `.env` at the repo root, shared by the web app, drizzle-kit and the worker.
 - Return maths exists twice (`services/worker/.../analytics.py`, `apps/web/src/lib/returns.ts`). Keep them in step; both have tests (`pnpm test`).
 - Never screenshot or snapshot the "me" portfolio into the repo. Browser output belongs outside it; delete it afterwards.
+- Test servers started by Claude use port 3317, not 3100: other local projects (kikailearn-portal) left service workers on 3100 that hijack the page. Stop the server afterwards.
 - `services/worker` is Python 3.12. Venv at `services/worker/.venv`. Run tests with `.venv/Scripts/python -m pytest -q`.
 
 ## Hard rules
@@ -15,3 +16,6 @@
 - News: store headline, link and our own summary only. Don't scrape full articles from publishers.
 - Fetching: identify honestly (`sunday-portfolio/0.1` User-Agent). If a site blocks scripts, don't retry, spoof a browser or work around it. Fall back to a manual download into `data/disclosures/inbox/`.
 - Every LLM feature gets tracing and at least a few eval cases when it's built, not later.
+- LLMs must cost $0: Gemini free tier or a local model. Never add a paid provider without asking.
+- Only public information may go to a cloud LLM (the free tier may train on it). Build prompts from public-only types (like `PublicCompanyContext`) and pass `send_to_cloud_ok=True` explicitly. Anything with the user's holdings or amounts goes to a local model only.
+- All LLM calls go through `llm.generate()` so they're traced in `llm_traces`.

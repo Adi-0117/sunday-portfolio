@@ -1,0 +1,109 @@
+{
+  "description": "Golden cases for matching fund-disclosure company names to Wikipedia articles. Names are written the way fund houses print them. expected_title null = we should find nothing rather than a wrong page.",
+  "cases": [
+    {
+      "name": "HDFC Bank Limited",
+      "expected_title": "HDFC Bank"
+    },
+    {
+      "name": "ICICI Bank Limited",
+      "expected_title": "ICICI Bank"
+    },
+    {
+      "name": "Infosys Limited",
+      "expected_title": "Infosys"
+    },
+    {
+      "name": "Reliance Industries Limited",
+      "expected_title": "Reliance Industries"
+    },
+    {
+      "name": "ITC Limited",
+      "expected_title": "ITC Limited"
+    },
+    {
+      "name": "Larsen & Toubro Limited",
+      "expected_title": "Larsen & Toubro"
+    },
+    {
+      "name": "State Bank of India",
+      "expected_title": "State Bank of India"
+    },
+    {
+      "name": "Bharti Airtel Limited",
+      "expected_title": "Bharti Airtel"
+    },
+    {
+      "name": "Maruti Suzuki India Limited",
+      "expected_title": "Maruti Suzuki"
+    },
+    {
+      "name": "Coal India Limited",
+      "expected_title": "Coal India"
+    },
+    {
+      "name": "Power Grid Corporation of India Limited",
+      "expected_title": "Power Grid Corporation of India"
+    },
+    {
+      "name": "Bajaj Finance Limited",
+      "expected_title": "Bajaj Finance"
+    },
+    {
+      "name": "Hindustan Unilever Limited",
+      "expected_title": "Hindustan Unilever"
+    },
+    {
+      "name": "Kotak Mahindra Bank Limited",
+      "expected_title": "Kotak Mahindra Bank"
+    },
+    {
+      "name": "Alphabet Inc A",
+      "expected_title": "Alphabet Inc."
+    },
+    {
+      "name": "Microsoft Corp",
+      "expected_title": "Microsoft"
+    },
+    {
+      "name": "Titan Company Limited",
+      "expected_title": "Titan Company"
+    },
+    {
+      "name": "Swiggy Limited",
+      "expected_title": "Swiggy"
+    },
+    {
+      "name": "Zydus Wellness Limited",
+      "expected_title": "Zydus Wellness"
+    },
+    {
+      "name": "HCL Technologies Limited",
+      "expected_title": "HCLTech",
+      "note": "renamed; only a redirect matches"
+    },
+    {
+      "name": "Max Healthcare Institute Limited",
+      "expected_title": "Max Healthcare",
+      "note": "hospital chain: needs 'chain' as a company word"
+    },
+    {
+      "name": "Divis Laboratories Ltd.",
+      "expected_title": "Divi's Laboratories",
+      "note": "apostrophe and Ltd. as written by Kotak"
+    },
+    {
+      "name": "The Federal Bank Limited",
+      "expected_title": "Federal Bank"
+    },
+    {
+      "name": "ABB India Ltd.",
+      "expected_title": null,
+      "note": "only the Swiss parent 'ABB' exists: a different company, so no match"
+    },
+    {
+      "name": "Demo Imaginary Widgets Limited",
+      "expected_title": null
+    }
+  ]
+}
