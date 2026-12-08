@@ -22,10 +22,7 @@ export default function PortfolioPage() {
   return (
     <main className="mx-auto w-full max-w-5xl px-5 py-10 sm:px-8">
       <header className="mb-8">
-        <p className="text-sm font-medium tracking-wide text-[var(--text-secondary)]">
-          SUNDAY PORTFOLIO
-        </p>
-        <h1 className="mt-1 text-3xl font-semibold tracking-tight">What do I actually own?</h1>
+        <h1 className="text-3xl font-semibold tracking-tight">What do I actually own?</h1>
       </header>
       <Suspense fallback={<PortfolioSkeleton />}>
         <PortfolioContent />

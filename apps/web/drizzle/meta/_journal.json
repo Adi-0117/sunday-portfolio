@@ -8,6 +8,20 @@
       "when": 1796717974282,
       "tag": "0000_init",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796719188719,
+      "tag": "0001_fund_disclosures",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796719582183,
+      "tag": "0002_instrument_industry",
+      "breakpoints": true
     }
   ]
 }

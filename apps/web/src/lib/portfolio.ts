@@ -22,8 +22,10 @@ export type HoldingView = {
   kind: "fund" | "equity";
   name: string;
   symbol: string | null;
+  amc: string | null;
   plan: string | null;
   category: string | null;
+  industry: string | null;
   assetClass: AssetClass;
   units: number;
   price: number;
@@ -99,8 +101,10 @@ export async function getPortfolio(slug: string): Promise<PortfolioView | null> 
       kind: i.kind,
       name: i.name,
       symbol: i.symbol,
+      amc: i.amc,
       plan: i.plan,
       category: i.category,
+      industry: i.industry,
       assetClass: assetClassFor(i.kind, i.category),
       units: h.units,
       price: h.price,

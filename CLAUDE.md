@@ -13,4 +13,5 @@
 - Importers strip PII at the boundary (see `cas_import.py`). New importers must do the same and get a "no PII survives" test.
 - No price predictions or buy/sell advice in product copy or prompts. Scenarios, what-ifs and tone tracking are fine.
 - News: store headline, link and our own summary only. Don't scrape full articles from publishers.
+- Fetching: identify honestly (`sunday-portfolio/0.1` User-Agent). If a site blocks scripts, don't retry, spoof a browser or work around it. Fall back to a manual download into `data/disclosures/inbox/`.
 - Every LLM feature gets tracing and at least a few eval cases when it's built, not later.

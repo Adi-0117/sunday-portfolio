@@ -1,0 +1,299 @@
+{
+  "INF000DEMO01": {
+    "as_of": "2026-10-31",
+    "scheme_title": "Demo Flexi Cap Fund",
+    "constituents": [
+      {
+        "isin": "INE000DEMO01",
+        "name": "Demo Bank Ltd",
+        "industry": "Banks",
+        "asset_type": "equity",
+        "pct_nav": 0.1226
+      },
+      {
+        "isin": "INE000DEMO02",
+        "name": "Demo Technologies Ltd",
+        "industry": "IT - Software",
+        "asset_type": "equity",
+        "pct_nav": 0.071404
+      },
+      {
+        "isin": "INE000DEMO03",
+        "name": "Demo Power Ltd",
+        "industry": "Power",
+        "asset_type": "equity",
+        "pct_nav": 0.153197
+      },
+      {
+        "isin": "INE000DEMO04",
+        "name": "Sample Finance Ltd",
+        "industry": "Finance",
+        "asset_type": "equity",
+        "pct_nav": 0.043974
+      },
+      {
+        "isin": "INE000DEMO05",
+        "name": "Example Motors Ltd",
+        "industry": "Automobiles",
+        "asset_type": "equity",
+        "pct_nav": 0.107643
+      },
+      {
+        "isin": "INE000DEMO06",
+        "name": "Placeholder Pharma Ltd",
+        "industry": "Pharmaceuticals & Biotechnology",
+        "asset_type": "equity",
+        "pct_nav": 0.075655
+      },
+      {
+        "isin": "INE000DEMO07",
+        "name": "Mock Consumer Goods Ltd",
+        "industry": "Diversified FMCG",
+        "asset_type": "equity",
+        "pct_nav": 0.031781
+      },
+      {
+        "isin": "INE000DEMO08",
+        "name": "Test Telecom Ltd",
+        "industry": "Telecom - Services",
+        "asset_type": "equity",
+        "pct_nav": 0.080766
+      },
+      {
+        "isin": "INE000DEMO09",
+        "name": "Sample Cement Ltd",
+        "industry": "Cement & Cement Products",
+        "asset_type": "equity",
+        "pct_nav": 0.025266
+      },
+      {
+        "isin": "INE000DEMO10",
+        "name": "Example Insurance Ltd",
+        "industry": "Insurance",
+        "asset_type": "equity",
+        "pct_nav": 0.063107
+      },
+      {
+        "isin": "INE000DEMO11",
+        "name": "Demo Retail Ltd",
+        "industry": "Retailing",
+        "asset_type": "equity",
+        "pct_nav": 0.025263
+      },
+      {
+        "isin": "INE000DEMO12",
+        "name": "Mock Chemicals Ltd",
+        "industry": "Chemicals & Petrochemicals",
+        "asset_type": "equity",
+        "pct_nav": 0.025675
+      },
+      {
+        "isin": "INE000DEMO13",
+        "name": "Sample Electricals Ltd",
+        "industry": "Electrical Equipment",
+        "asset_type": "equity",
+        "pct_nav": 0.052202
+      },
+      {
+        "isin": "INE000DEMO14",
+        "name": "Example Healthcare Ltd",
+        "industry": "Healthcare Services",
+        "asset_type": "equity",
+        "pct_nav": 0.081467
+      }
+    ]
+  },
+  "INF000DEMO02": {
+    "as_of": "2026-10-31",
+    "scheme_title": "Demo Nifty 50 Index Fund",
+    "constituents": [
+      {
+        "isin": "INE000DEMO01",
+        "name": "Demo Bank Ltd",
+        "industry": "Banks",
+        "asset_type": "equity",
+        "pct_nav": 0.071046
+      },
+      {
+        "isin": "INE000DEMO02",
+        "name": "Demo Technologies Ltd",
+        "industry": "IT - Software",
+        "asset_type": "equity",
+        "pct_nav": 0.080751
+      },
+      {
+        "isin": "INE000DEMO03",
+        "name": "Demo Power Ltd",
+        "industry": "Power",
+        "asset_type": "equity",
+        "pct_nav": 0.139653
+      },
+      {
+        "isin": "INE000DEMO04",
+        "name": "Sample Finance Ltd",
+        "industry": "Finance",
+        "asset_type": "equity",
+        "pct_nav": 0.17367
+      },
+      {
+        "isin": "INE000DEMO05",
+        "name": "Example Motors Ltd",
+        "industry": "Automobiles",
+        "asset_type": "equity",
+        "pct_nav": 0.106566
+      },
+      {
+        "isin": "INE000DEMO06",
+        "name": "Placeholder Pharma Ltd",
+        "industry": "Pharmaceuticals & Biotechnology",
+        "asset_type": "equity",
+        "pct_nav": 0.074811
+      },
+      {
+        "isin": "INE000DEMO07",
+        "name": "Mock Consumer Goods Ltd",
+        "industry": "Diversified FMCG",
+        "asset_type": "equity",
+        "pct_nav": 0.135834
+      },
+      {
+        "isin": "INE000DEMO08",
+        "name": "Test Telecom Ltd",
+        "industry": "Telecom - Services",
+        "asset_type": "equity",
+        "pct_nav": 0.026392
+      },
+      {
+        "isin": "INE000DEMO09",
+        "name": "Sample Cement Ltd",
+        "industry": "Cement & Cement Products",
+        "asset_type": "equity",
+        "pct_nav": 0.105564
+      },
+      {
+        "isin": "INE000DEMO10",
+        "name": "Example Insurance Ltd",
+        "industry": "Insurance",
+        "asset_type": "equity",
+        "pct_nav": 0.045713
+      }
+    ]
+  },
+  "INF000DEMO03": {
+    "as_of": "2026-10-31",
+    "scheme_title": "Demo Small Cap Fund",
+    "constituents": [
+      {
+        "isin": "INE000DEMO09",
+        "name": "Sample Cement Ltd",
+        "industry": "Cement & Cement Products",
+        "asset_type": "equity",
+        "pct_nav": 0.086365
+      },
+      {
+        "isin": "INE000DEMO10",
+        "name": "Example Insurance Ltd",
+        "industry": "Insurance",
+        "asset_type": "equity",
+        "pct_nav": 0.069327
+      },
+      {
+        "isin": "INE000DEMO11",
+        "name": "Demo Retail Ltd",
+        "industry": "Retailing",
+        "asset_type": "equity",
+        "pct_nav": 0.098128
+      },
+      {
+        "isin": "INE000DEMO12",
+        "name": "Mock Chemicals Ltd",
+        "industry": "Chemicals & Petrochemicals",
+        "asset_type": "equity",
+        "pct_nav": 0.175808
+      },
+      {
+        "isin": "INE000DEMO13",
+        "name": "Sample Electricals Ltd",
+        "industry": "Electrical Equipment",
+        "asset_type": "equity",
+        "pct_nav": 0.059697
+      },
+      {
+        "isin": "INE000DEMO14",
+        "name": "Example Healthcare Ltd",
+        "industry": "Healthcare Services",
+        "asset_type": "equity",
+        "pct_nav": 0.112049
+      },
+      {
+        "isin": "INE000DEMO15",
+        "name": "Placeholder Software Ltd",
+        "industry": "IT - Software",
+        "asset_type": "equity",
+        "pct_nav": 0.11077
+      },
+      {
+        "isin": "INE000DEMO16",
+        "name": "Mock Auto Parts Ltd",
+        "industry": "Auto Components",
+        "asset_type": "equity",
+        "pct_nav": 0.070049
+      },
+      {
+        "isin": "INE000DEMO17",
+        "name": "Test Realty Ltd",
+        "industry": "Realty",
+        "asset_type": "equity",
+        "pct_nav": 0.085269
+      },
+      {
+        "isin": "INE000DEMO18",
+        "name": "Sample Capital Goods Ltd",
+        "industry": "Industrial Products",
+        "asset_type": "equity",
+        "pct_nav": 0.028054
+      },
+      {
+        "isin": "INE000DEMO19",
+        "name": "Example Small Bank Ltd",
+        "industry": "Banks",
+        "asset_type": "equity",
+        "pct_nav": 0.026051
+      },
+      {
+        "isin": "INE000DEMO20",
+        "name": "Demo Logistics Ltd",
+        "industry": "Transport Services",
+        "asset_type": "equity",
+        "pct_nav": 0.038432
+      }
+    ]
+  },
+  "INF000DEMO04": {
+    "as_of": "2026-10-31",
+    "scheme_title": "Demo Banking & PSU Debt Fund",
+    "constituents": [
+      {
+        "isin": "INE000DEMOD1",
+        "name": "Demo Bank CD",
+        "industry": "CRISIL A1+",
+        "asset_type": "debt",
+        "pct_nav": 0.45
+      },
+      {
+        "isin": "INE000DEMOD2",
+        "name": "Government of India T-Bill",
+        "industry": "Sovereign",
+        "asset_type": "debt",
+        "pct_nav": 0.3
+      },
+      {
+        "isin": "INE000DEMOD3",
+        "name": "Sample Finance CP",
+        "industry": "ICRA A1+",
+        "asset_type": "debt",
+        "pct_nav": 0.2
+      }
+    ]
+  }
+}

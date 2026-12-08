@@ -42,6 +42,8 @@ export const instruments = pgTable("instruments", {
   plan: text("plan"),
   /** SEBI category from AMFI, e.g. "Equity Scheme - Flexi Cap Fund". */
   category: text("category"),
+  /** For stocks: AMFI industry ("Banks"), learned from any fund disclosure that holds it. */
+  industry: text("industry"),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
@@ -109,3 +111,43 @@ export const imports = pgTable("imports", {
   warnings: jsonb("warnings").$type<string[]>().notNull().default([]),
   importedAt: timestamp("imported_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+/**
+ * A fund's published monthly portfolio (SEBI disclosure), matched to an instrument we hold.
+ * All plans of a scheme share one portfolio, so each held plan ISIN gets its own copy.
+ */
+export const fundDisclosures = pgTable(
+  "fund_disclosures",
+  {
+    fundIsin: text("fund_isin")
+      .notNull()
+      .references(() => instruments.isin, { onDelete: "cascade" }),
+    asOf: date("as_of", { mode: "string" }).notNull(),
+    schemeTitle: text("scheme_title").notNull(),
+    source: text("source").notNull(), // e.g. "nippon:auto", "manual:NIMF-MONTHLY-PORTFOLIO-31-Oct-26.xls"
+    /** Sum of % of NAV over rows with an ISIN. ~0.95-1.0 for equity funds; the rest is cash. */
+    coveredPct: numeric("covered_pct", { precision: 8, scale: 6, mode: "number" }).notNull(),
+    fetchedAt: timestamp("fetched_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.fundIsin, t.asOf] })],
+);
+
+/** One row per security inside a fund's disclosed portfolio. */
+export const fundConstituents = pgTable(
+  "fund_constituents",
+  {
+    fundIsin: text("fund_isin").notNull(),
+    asOf: date("as_of", { mode: "string" }).notNull(),
+    isin: text("isin").notNull(),
+    name: text("name").notNull(),
+    /** AMFI industry for equity ("Banks"); credit rating for debt ("CRISIL A1+"). */
+    industry: text("industry"),
+    assetType: text("asset_type", { enum: ["equity", "debt", "other"] }).notNull(),
+    pctNav: numeric("pct_nav", { precision: 10, scale: 8, mode: "number" }).notNull(),
+    marketValueLakh: numeric("market_value_lakh", { precision: 20, scale: 4, mode: "number" }),
+  },
+  (t) => [
+    primaryKey({ columns: [t.fundIsin, t.asOf, t.isin] }),
+    index("fund_constituents_isin").on(t.isin),
+  ],
+);

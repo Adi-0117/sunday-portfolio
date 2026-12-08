@@ -27,3 +27,6 @@ __pycache__/
 .DS_Store
 .vercel
 coverage/
+
+# public fund-house disclosure files (large; re-downloadable)
+data/disclosures/

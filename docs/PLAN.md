@@ -57,10 +57,18 @@
 - [ ] Daily stock prices. NSE's archive blocked scripted downloads on 2026-12-08. Try BSE bhavcopy, or the Kite holdings CSV / Kite Connect API, in W3
 - [ ] Deploy: Neon + Vercel with the demo portfolio
 
-**W3: Look-through ("what's inside my funds")**
-- AMC disclosure adapters for the AMCs you hold. Map constituents by ISIN
-- "You own ₹4,200 of HDFC Bank across 3 funds" + sector exposure + fund overlap matrix
-- Stocks from Kite merge into the same look-through (direct + indirect exposure)
+**W3: Look-through ("what's inside my funds")** ← *in progress 2026-12-08*
+- [x] Generic parser for SEBI monthly portfolio disclosures (`disclosures.py`): header-driven, handles both % scales, "$0.00%" cells, duplicate ISINs, debt/cash sections; weights must sum to ~100%
+- [x] Fetched automatically with an honest User-Agent: Nippon, PPFAS, Invesco. Manual (site refuses scripts): HDFC (403), Kotak (CAPTCHA). Drop into `data/disclosures/inbox/`
+- [x] Foreign holdings (US ISINs held by flexi cap funds) counted as equity; arbitrage and REITs as other
+- [x] `sunday holdings`: parse, match to held funds by scheme name, store `fund_disclosures` + `fund_constituents`; learns stock industries from every scheme parsed
+- [x] `/companies`: what the money is in (shares/debt/cash/not yet visible), every company with direct + via-fund routes, industries, fund overlap
+- [x] Synthetic demo disclosures, so the public demo shows overlap
+- [x] All 5 funds looked through (2026-12-08). Kotak needs the *Consolidated* (monthly) file, not the Fortnightly one, which covers debt funds only
+- [x] Parser handles HDFC (labels in the ISIN column) and Kotak ("ISIN Code", "Portfolio of X as on <date>") layouts
+- [ ] Debt look-through for the liquid fund (who the fund lends to, by rating)
+- [ ] Daily stock prices (NSE blocked scripts; try BSE or the Kite holdings CSV)
+- Rule learned: don't retry or disguise requests to sites that block scripts. Use an honest UA or a manual download
 
 **W4: Company pages + what-ifs → Phase 1 done**
 - `/company/[isin]`: what it does, how it makes money, competitors, key numbers. LLM-written from filings, cached, with sources
