@@ -1,0 +1,15 @@
+#!/bin/sh
+# Blocks commits that could leak real financial data.
+# Enable once per clone:  git config core.hooksPath .githooks
+staged=$(git diff --cached --name-only --diff-filter=ACM)
+bad=$(printf '%s\n' "$staged" | grep -Ei '(^|/)private/|\.pdf$|tradebook.*\.csv$|holdings.*\.csv$|\.private\.' || true)
+if [ -n "$bad" ]; then
+  echo "pre-commit: refusing to commit possible private financial data:" >&2
+  printf '  %s\n' $bad >&2
+  exit 1
+fi
+# PAN-shaped strings (5 letters, 4 digits, 1 letter) in staged content outside fixtures
+if git diff --cached -U0 -- . ':!data/demo' ':!**/tests/**' | grep -E '^\+' | grep -Eq '\b[A-Z]{5}[0-9]{4}[A-Z]\b'; then
+  echo "pre-commit: staged changes contain something shaped like a PAN. Check before committing." >&2
+  exit 1
+fi

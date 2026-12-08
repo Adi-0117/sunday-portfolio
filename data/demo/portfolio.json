@@ -1,0 +1,1241 @@
+{
+  "as_of": "2026-11-30",
+  "sources": [
+    "demo"
+  ],
+  "funds": [
+    {
+      "isin": "INF000DEMO01",
+      "amfi_code": "900000",
+      "scheme": "Demo Flexi Cap Fund - Direct Growth",
+      "amc": "Demo AMC One",
+      "category": "Equity Scheme - Flexi Cap Fund",
+      "account_ref": "demo00000000",
+      "held_via": "cams",
+      "units": "4061.118",
+      "nav": "72.7417",
+      "value": "295412.77",
+      "cost": "235000",
+      "price_date": null,
+      "transactions": [
+        {
+          "date": "2023-01-05",
+          "kind": "sip",
+          "amount": "5000",
+          "units": "100.727",
+          "price": "49.6393"
+        },
+        {
+          "date": "2023-02-05",
+          "kind": "sip",
+          "amount": "5000",
+          "units": "108.175",
+          "price": "46.2214"
+        },
+        {
+          "date": "2023-03-05",
+          "kind": "sip",
+          "amount": "5000",
+          "units": "110.747",
+          "price": "45.1479"
+        },
+        {
+          "date": "2023-04-05",
+          "kind": "sip",
+          "amount": "5000",
+          "units": "109.115",
+          "price": "45.8232"
+        },
+        {
+          "date": "2023-05-05",
+          "kind": "sip",
+          "amount": "5000",
+          "units": "101.218",
+          "price": "49.3983"
+        },
+        {
+          "date": "2023-06-05",
+          "kind": "sip",
+          "amount": "5000",
+          "units": "100.032",
+          "price": "49.9840"
+        },
+        {
+          "date": "2023-07-05",
+          "kind": "sip",
+          "amount": "5000",
+          "units": "106.758",
+          "price": "46.8347"
+        },
+        {
+          "date": "2023-08-05",
+          "kind": "sip",
+          "amount": "5000",
+          "units": "104.075",
+          "price": "48.0425"
+        },
+        {
+          "date": "2023-09-05",
+          "kind": "sip",
+          "amount": "5000",
+          "units": "108.667",
+          "price": "46.0120"
+        },
+        {
+          "date": "2023-10-05",
+          "kind": "sip",
+          "amount": "5000",
+          "units": "101.857",
+          "price": "49.0883"
+        },
+        {
+          "date": "2023-11-05",
+          "kind": "sip",
+          "amount": "5000",
+          "units": "101.841",
+          "price": "49.0960"
+        },
+        {
+          "date": "2023-12-05",
+          "kind": "sip",
+          "amount": "5000",
+          "units": "93.277",
+          "price": "53.6041"
+        },
+        {
+          "date": "2024-01-05",
+          "kind": "sip",
+          "amount": "5000",
+          "units": "92.740",
+          "price": "53.9141"
+        },
+        {
+          "date": "2024-02-05",
+          "kind": "sip",
+          "amount": "5000",
+          "units": "96.052",
+          "price": "52.0550"
+        },
+        {
+          "date": "2024-03-05",
+          "kind": "sip",
+          "amount": "5000",
+          "units": "101.588",
+          "price": "49.2183"
+        },
+        {
+          "date": "2024-04-05",
+          "kind": "sip",
+          "amount": "5000",
+          "units": "102.055",
+          "price": "48.9933"
+        },
+        {
+          "date": "2024-05-05",
+          "kind": "sip",
+          "amount": "5000",
+          "units": "98.918",
+          "price": "50.5467"
+        },
+        {
+          "date": "2024-06-05",
+          "kind": "sip",
+          "amount": "5000",
+          "units": "92.864",
+          "price": "53.8420"
+        },
+        {
+          "date": "2024-07-05",
+          "kind": "sip",
+          "amount": "5000",
+          "units": "90.717",
+          "price": "55.1163"
+        },
+        {
+          "date": "2024-08-05",
+          "kind": "sip",
+          "amount": "5000",
+          "units": "92.719",
+          "price": "53.9266"
+        },
+        {
+          "date": "2024-09-05",
+          "kind": "sip",
+          "amount": "5000",
+          "units": "89.653",
+          "price": "55.7706"
+        },
+        {
+          "date": "2024-10-05",
+          "kind": "sip",
+          "amount": "5000",
+          "units": "94.669",
+          "price": "52.8156"
+        },
+        {
+          "date": "2024-11-05",
+          "kind": "sip",
+          "amount": "5000",
+          "units": "91.522",
+          "price": "54.6318"
+        },
+        {
+          "date": "2024-12-05",
+          "kind": "sip",
+          "amount": "5000",
+          "units": "93.589",
+          "price": "53.4249"
+        },
+        {
+          "date": "2025-01-05",
+          "kind": "sip",
+          "amount": "5000",
+          "units": "86.737",
+          "price": "57.6453"
+        },
+        {
+          "date": "2025-02-05",
+          "kind": "sip",
+          "amount": "5000",
+          "units": "82.116",
+          "price": "60.8897"
+        },
+        {
+          "date": "2025-03-05",
+          "kind": "sip",
+          "amount": "5000",
+          "units": "79.867",
+          "price": "62.6037"
+        },
+        {
+          "date": "2025-04-05",
+          "kind": "sip",
+          "amount": "5000",
+          "units": "82.706",
+          "price": "60.4554"
+        },
+        {
+          "date": "2025-05-05",
+          "kind": "sip",
+          "amount": "5000",
+          "units": "79.796",
+          "price": "62.6596"
+        },
+        {
+          "date": "2025-06-05",
+          "kind": "sip",
+          "amount": "5000",
+          "units": "77.605",
+          "price": "64.4291"
+        },
+        {
+          "date": "2025-07-05",
+          "kind": "sip",
+          "amount": "5000",
+          "units": "78.630",
+          "price": "63.5891"
+        },
+        {
+          "date": "2025-08-05",
+          "kind": "sip",
+          "amount": "5000",
+          "units": "79.935",
+          "price": "62.5510"
+        },
+        {
+          "date": "2025-09-05",
+          "kind": "sip",
+          "amount": "5000",
+          "units": "74.785",
+          "price": "66.8585"
+        },
+        {
+          "date": "2025-10-05",
+          "kind": "sip",
+          "amount": "5000",
+          "units": "75.265",
+          "price": "66.4323"
+        },
+        {
+          "date": "2025-11-05",
+          "kind": "sip",
+          "amount": "5000",
+          "units": "72.958",
+          "price": "68.5330"
+        },
+        {
+          "date": "2025-12-05",
+          "kind": "sip",
+          "amount": "5000",
+          "units": "67.915",
+          "price": "73.6216"
+        },
+        {
+          "date": "2026-01-05",
+          "kind": "sip",
+          "amount": "5000",
+          "units": "71.881",
+          "price": "69.5598"
+        },
+        {
+          "date": "2026-02-05",
+          "kind": "sip",
+          "amount": "5000",
+          "units": "65.821",
+          "price": "75.9640"
+        },
+        {
+          "date": "2026-03-05",
+          "kind": "sip",
+          "amount": "5000",
+          "units": "62.256",
+          "price": "80.3139"
+        },
+        {
+          "date": "2026-04-05",
+          "kind": "sip",
+          "amount": "5000",
+          "units": "63.362",
+          "price": "78.9112"
+        },
+        {
+          "date": "2026-05-05",
+          "kind": "sip",
+          "amount": "5000",
+          "units": "65.400",
+          "price": "76.4526"
+        },
+        {
+          "date": "2026-06-05",
+          "kind": "sip",
+          "amount": "5000",
+          "units": "68.355",
+          "price": "73.1472"
+        },
+        {
+          "date": "2026-07-05",
+          "kind": "sip",
+          "amount": "5000",
+          "units": "64.868",
+          "price": "77.0791"
+        },
+        {
+          "date": "2026-08-05",
+          "kind": "sip",
+          "amount": "5000",
+          "units": "72.404",
+          "price": "69.0566"
+        },
+        {
+          "date": "2026-09-05",
+          "kind": "sip",
+          "amount": "5000",
+          "units": "68.721",
+          "price": "72.7584"
+        },
+        {
+          "date": "2026-10-05",
+          "kind": "sip",
+          "amount": "5000",
+          "units": "67.424",
+          "price": "74.1580"
+        },
+        {
+          "date": "2026-11-05",
+          "kind": "sip",
+          "amount": "5000",
+          "units": "68.736",
+          "price": "72.7417"
+        }
+      ]
+    },
+    {
+      "isin": "INF000DEMO02",
+      "amfi_code": "900001",
+      "scheme": "Demo Nifty 50 Index Fund - Direct Growth",
+      "amc": "Demo AMC Two",
+      "category": "Other Scheme - Index Funds",
+      "account_ref": "demo00000001",
+      "held_via": "kfintech",
+      "units": "747.518",
+      "nav": "271.4193",
+      "value": "202890.80",
+      "cost": "162000",
+      "price_date": null,
+      "transactions": [
+        {
+          "date": "2022-06-05",
+          "kind": "sip",
+          "amount": "3000",
+          "units": "20.106",
+          "price": "149.2128"
+        },
+        {
+          "date": "2022-07-05",
+          "kind": "sip",
+          "amount": "3000",
+          "units": "20.126",
+          "price": "149.0609"
+        },
+        {
+          "date": "2022-08-05",
+          "kind": "sip",
+          "amount": "3000",
+          "units": "20.064",
+          "price": "149.5215"
+        },
+        {
+          "date": "2022-09-05",
+          "kind": "sip",
+          "amount": "3000",
+          "units": "19.354",
+          "price": "155.0099"
+        },
+        {
+          "date": "2022-10-05",
+          "kind": "sip",
+          "amount": "3000",
+          "units": "19.649",
+          "price": "152.6763"
+        },
+        {
+          "date": "2022-11-05",
+          "kind": "sip",
+          "amount": "3000",
+          "units": "18.842",
+          "price": "159.2172"
+        },
+        {
+          "date": "2022-12-05",
+          "kind": "sip",
+          "amount": "3000",
+          "units": "18.124",
+          "price": "165.5268"
+        },
+        {
+          "date": "2023-01-05",
+          "kind": "sip",
+          "amount": "3000",
+          "units": "18.080",
+          "price": "165.9302"
+        },
+        {
+          "date": "2023-02-05",
+          "kind": "sip",
+          "amount": "3000",
+          "units": "17.582",
+          "price": "170.6310"
+        },
+        {
+          "date": "2023-03-05",
+          "kind": "sip",
+          "amount": "3000",
+          "units": "17.693",
+          "price": "169.5610"
+        },
+        {
+          "date": "2023-04-05",
+          "kind": "sip",
+          "amount": "3000",
+          "units": "17.489",
+          "price": "171.5394"
+        },
+        {
+          "date": "2023-05-05",
+          "kind": "sip",
+          "amount": "3000",
+          "units": "17.062",
+          "price": "175.8257"
+        },
+        {
+          "date": "2023-06-05",
+          "kind": "sip",
+          "amount": "3000",
+          "units": "15.973",
+          "price": "187.8167"
+        },
+        {
+          "date": "2023-07-05",
+          "kind": "sip",
+          "amount": "3000",
+          "units": "15.839",
+          "price": "189.4090"
+        },
+        {
+          "date": "2023-08-05",
+          "kind": "sip",
+          "amount": "3000",
+          "units": "15.752",
+          "price": "190.4483"
+        },
+        {
+          "date": "2023-09-05",
+          "kind": "sip",
+          "amount": "3000",
+          "units": "15.581",
+          "price": "192.5387"
+        },
+        {
+          "date": "2023-10-05",
+          "kind": "sip",
+          "amount": "3000",
+          "units": "15.511",
+          "price": "193.4092"
+        },
+        {
+          "date": "2023-11-05",
+          "kind": "sip",
+          "amount": "3000",
+          "units": "15.866",
+          "price": "189.0853"
+        },
+        {
+          "date": "2023-12-05",
+          "kind": "sip",
+          "amount": "3000",
+          "units": "14.878",
+          "price": "201.6380"
+        },
+        {
+          "date": "2024-01-05",
+          "kind": "sip",
+          "amount": "3000",
+          "units": "15.008",
+          "price": "199.8903"
+        },
+        {
+          "date": "2024-02-05",
+          "kind": "sip",
+          "amount": "3000",
+          "units": "15.123",
+          "price": "198.3734"
+        },
+        {
+          "date": "2024-03-05",
+          "kind": "sip",
+          "amount": "3000",
+          "units": "15.297",
+          "price": "196.1162"
+        },
+        {
+          "date": "2024-04-05",
+          "kind": "sip",
+          "amount": "3000",
+          "units": "14.841",
+          "price": "202.1453"
+        },
+        {
+          "date": "2024-05-05",
+          "kind": "sip",
+          "amount": "3000",
+          "units": "13.503",
+          "price": "222.1652"
+        },
+        {
+          "date": "2024-06-05",
+          "kind": "sip",
+          "amount": "3000",
+          "units": "12.263",
+          "price": "244.6293"
+        },
+        {
+          "date": "2024-07-05",
+          "kind": "sip",
+          "amount": "3000",
+          "units": "11.795",
+          "price": "254.3349"
+        },
+        {
+          "date": "2024-08-05",
+          "kind": "sip",
+          "amount": "3000",
+          "units": "11.559",
+          "price": "259.5325"
+        },
+        {
+          "date": "2024-09-05",
+          "kind": "sip",
+          "amount": "3000",
+          "units": "11.453",
+          "price": "261.9462"
+        },
+        {
+          "date": "2024-10-05",
+          "kind": "sip",
+          "amount": "3000",
+          "units": "11.689",
+          "price": "256.6538"
+        },
+        {
+          "date": "2024-11-05",
+          "kind": "sip",
+          "amount": "3000",
+          "units": "11.323",
+          "price": "264.9558"
+        },
+        {
+          "date": "2024-12-05",
+          "kind": "sip",
+          "amount": "3000",
+          "units": "11.240",
+          "price": "266.8941"
+        },
+        {
+          "date": "2025-01-05",
+          "kind": "sip",
+          "amount": "3000",
+          "units": "10.478",
+          "price": "286.3215"
+        },
+        {
+          "date": "2025-02-05",
+          "kind": "sip",
+          "amount": "3000",
+          "units": "10.459",
+          "price": "286.8281"
+        },
+        {
+          "date": "2025-03-05",
+          "kind": "sip",
+          "amount": "3000",
+          "units": "10.676",
+          "price": "281.0169"
+        },
+        {
+          "date": "2025-04-05",
+          "kind": "sip",
+          "amount": "3000",
+          "units": "11.181",
+          "price": "268.3088"
+        },
+        {
+          "date": "2025-05-05",
+          "kind": "sip",
+          "amount": "3000",
+          "units": "11.690",
+          "price": "256.6353"
+        },
+        {
+          "date": "2025-06-05",
+          "kind": "sip",
+          "amount": "3000",
+          "units": "11.367",
+          "price": "263.9327"
+        },
+        {
+          "date": "2025-07-05",
+          "kind": "sip",
+          "amount": "3000",
+          "units": "11.140",
+          "price": "269.2991"
+        },
+        {
+          "date": "2025-08-05",
+          "kind": "sip",
+          "amount": "3000",
+          "units": "11.422",
+          "price": "262.6555"
+        },
+        {
+          "date": "2025-09-05",
+          "kind": "sip",
+          "amount": "3000",
+          "units": "11.850",
+          "price": "253.1632"
+        },
+        {
+          "date": "2025-10-05",
+          "kind": "sip",
+          "amount": "3000",
+          "units": "11.635",
+          "price": "257.8525"
+        },
+        {
+          "date": "2025-11-05",
+          "kind": "sip",
+          "amount": "3000",
+          "units": "11.643",
+          "price": "257.6727"
+        },
+        {
+          "date": "2025-12-05",
+          "kind": "sip",
+          "amount": "3000",
+          "units": "11.449",
+          "price": "262.0215"
+        },
+        {
+          "date": "2026-01-05",
+          "kind": "sip",
+          "amount": "3000",
+          "units": "11.342",
+          "price": "264.5064"
+        },
+        {
+          "date": "2026-02-05",
+          "kind": "sip",
+          "amount": "3000",
+          "units": "11.498",
+          "price": "260.9149"
+        },
+        {
+          "date": "2026-03-05",
+          "kind": "sip",
+          "amount": "3000",
+          "units": "12.007",
+          "price": "249.8611"
+        },
+        {
+          "date": "2026-04-05",
+          "kind": "sip",
+          "amount": "3000",
+          "units": "11.840",
+          "price": "253.3759"
+        },
+        {
+          "date": "2026-05-05",
+          "kind": "sip",
+          "amount": "3000",
+          "units": "11.689",
+          "price": "256.6610"
+        },
+        {
+          "date": "2026-06-05",
+          "kind": "sip",
+          "amount": "3000",
+          "units": "11.509",
+          "price": "260.6570"
+        },
+        {
+          "date": "2026-07-05",
+          "kind": "sip",
+          "amount": "3000",
+          "units": "11.082",
+          "price": "270.7108"
+        },
+        {
+          "date": "2026-08-05",
+          "kind": "sip",
+          "amount": "3000",
+          "units": "10.676",
+          "price": "281.0075"
+        },
+        {
+          "date": "2026-09-05",
+          "kind": "sip",
+          "amount": "3000",
+          "units": "10.728",
+          "price": "279.6492"
+        },
+        {
+          "date": "2026-10-05",
+          "kind": "sip",
+          "amount": "3000",
+          "units": "10.439",
+          "price": "287.3933"
+        },
+        {
+          "date": "2026-11-05",
+          "kind": "sip",
+          "amount": "3000",
+          "units": "11.053",
+          "price": "271.4193"
+        }
+      ]
+    },
+    {
+      "isin": "INF000DEMO03",
+      "amfi_code": "900002",
+      "scheme": "Demo Small Cap Fund - Direct Growth",
+      "amc": "Demo AMC One",
+      "category": "Equity Scheme - Small Cap Fund",
+      "account_ref": "demo00000002",
+      "held_via": "cdsl",
+      "units": "593.426",
+      "nav": "142.4877",
+      "value": "84555.92",
+      "cost": "66000",
+      "price_date": null,
+      "transactions": [
+        {
+          "date": "2024-03-05",
+          "kind": "sip",
+          "amount": "2000",
+          "units": "20.717",
+          "price": "96.5406"
+        },
+        {
+          "date": "2024-04-05",
+          "kind": "sip",
+          "amount": "2000",
+          "units": "20.441",
+          "price": "97.8402"
+        },
+        {
+          "date": "2024-05-05",
+          "kind": "sip",
+          "amount": "2000",
+          "units": "19.169",
+          "price": "104.3355"
+        },
+        {
+          "date": "2024-06-05",
+          "kind": "sip",
+          "amount": "2000",
+          "units": "18.000",
+          "price": "111.1129"
+        },
+        {
+          "date": "2024-07-05",
+          "kind": "sip",
+          "amount": "2000",
+          "units": "18.601",
+          "price": "107.5204"
+        },
+        {
+          "date": "2024-08-05",
+          "kind": "sip",
+          "amount": "2000",
+          "units": "18.442",
+          "price": "108.4471"
+        },
+        {
+          "date": "2024-09-05",
+          "kind": "sip",
+          "amount": "2000",
+          "units": "17.214",
+          "price": "116.1877"
+        },
+        {
+          "date": "2024-10-05",
+          "kind": "sip",
+          "amount": "2000",
+          "units": "17.430",
+          "price": "114.7423"
+        },
+        {
+          "date": "2024-11-05",
+          "kind": "sip",
+          "amount": "2000",
+          "units": "17.110",
+          "price": "116.8906"
+        },
+        {
+          "date": "2024-12-05",
+          "kind": "sip",
+          "amount": "2000",
+          "units": "17.382",
+          "price": "115.0593"
+        },
+        {
+          "date": "2025-01-05",
+          "kind": "sip",
+          "amount": "2000",
+          "units": "16.638",
+          "price": "120.2054"
+        },
+        {
+          "date": "2025-02-05",
+          "kind": "sip",
+          "amount": "2000",
+          "units": "16.155",
+          "price": "123.8000"
+        },
+        {
+          "date": "2025-03-05",
+          "kind": "sip",
+          "amount": "2000",
+          "units": "16.597",
+          "price": "120.5059"
+        },
+        {
+          "date": "2025-04-05",
+          "kind": "sip",
+          "amount": "2000",
+          "units": "17.595",
+          "price": "113.6680"
+        },
+        {
+          "date": "2025-05-05",
+          "kind": "sip",
+          "amount": "2000",
+          "units": "19.482",
+          "price": "102.6569"
+        },
+        {
+          "date": "2025-06-05",
+          "kind": "sip",
+          "amount": "2000",
+          "units": "18.414",
+          "price": "108.6111"
+        },
+        {
+          "date": "2025-07-05",
+          "kind": "sip",
+          "amount": "2000",
+          "units": "18.555",
+          "price": "107.7891"
+        },
+        {
+          "date": "2025-08-05",
+          "kind": "sip",
+          "amount": "2000",
+          "units": "18.934",
+          "price": "105.6295"
+        },
+        {
+          "date": "2025-09-05",
+          "kind": "sip",
+          "amount": "2000",
+          "units": "19.154",
+          "price": "104.4160"
+        },
+        {
+          "date": "2025-10-05",
+          "kind": "sip",
+          "amount": "2000",
+          "units": "19.776",
+          "price": "101.1336"
+        },
+        {
+          "date": "2025-11-05",
+          "kind": "sip",
+          "amount": "2000",
+          "units": "18.843",
+          "price": "106.1407"
+        },
+        {
+          "date": "2025-12-05",
+          "kind": "sip",
+          "amount": "2000",
+          "units": "18.003",
+          "price": "111.0929"
+        },
+        {
+          "date": "2026-01-05",
+          "kind": "sip",
+          "amount": "2000",
+          "units": "19.961",
+          "price": "100.1954"
+        },
+        {
+          "date": "2026-02-05",
+          "kind": "sip",
+          "amount": "2000",
+          "units": "19.693",
+          "price": "101.5568"
+        },
+        {
+          "date": "2026-03-05",
+          "kind": "sip",
+          "amount": "2000",
+          "units": "19.300",
+          "price": "103.6276"
+        },
+        {
+          "date": "2026-04-05",
+          "kind": "sip",
+          "amount": "2000",
+          "units": "19.325",
+          "price": "103.4944"
+        },
+        {
+          "date": "2026-05-05",
+          "kind": "sip",
+          "amount": "2000",
+          "units": "18.939",
+          "price": "105.6020"
+        },
+        {
+          "date": "2026-06-05",
+          "kind": "sip",
+          "amount": "2000",
+          "units": "17.223",
+          "price": "116.1242"
+        },
+        {
+          "date": "2026-07-05",
+          "kind": "sip",
+          "amount": "2000",
+          "units": "16.702",
+          "price": "119.7482"
+        },
+        {
+          "date": "2026-08-05",
+          "kind": "sip",
+          "amount": "2000",
+          "units": "15.527",
+          "price": "128.8077"
+        },
+        {
+          "date": "2026-09-05",
+          "kind": "sip",
+          "amount": "2000",
+          "units": "14.558",
+          "price": "137.3821"
+        },
+        {
+          "date": "2026-10-05",
+          "kind": "sip",
+          "amount": "2000",
+          "units": "15.510",
+          "price": "128.9470"
+        },
+        {
+          "date": "2026-11-05",
+          "kind": "sip",
+          "amount": "2000",
+          "units": "14.036",
+          "price": "142.4877"
+        }
+      ]
+    },
+    {
+      "isin": "INF000DEMO04",
+      "amfi_code": "900003",
+      "scheme": "Demo Banking & PSU Debt Fund - Direct Growth",
+      "amc": "Demo AMC Three",
+      "category": "Debt Scheme - Banking and PSU Fund",
+      "account_ref": "demo00000003",
+      "held_via": "cams",
+      "units": "1771.975",
+      "nav": "24.8669",
+      "value": "44063.48",
+      "cost": "40500",
+      "price_date": null,
+      "transactions": [
+        {
+          "date": "2024-09-05",
+          "kind": "sip",
+          "amount": "1500",
+          "units": "70.953",
+          "price": "21.1407"
+        },
+        {
+          "date": "2024-10-05",
+          "kind": "sip",
+          "amount": "1500",
+          "units": "70.622",
+          "price": "21.2399"
+        },
+        {
+          "date": "2024-11-05",
+          "kind": "sip",
+          "amount": "1500",
+          "units": "69.974",
+          "price": "21.4365"
+        },
+        {
+          "date": "2024-12-05",
+          "kind": "sip",
+          "amount": "1500",
+          "units": "68.946",
+          "price": "21.7563"
+        },
+        {
+          "date": "2025-01-05",
+          "kind": "sip",
+          "amount": "1500",
+          "units": "68.762",
+          "price": "21.8143"
+        },
+        {
+          "date": "2025-02-05",
+          "kind": "sip",
+          "amount": "1500",
+          "units": "68.550",
+          "price": "21.8818"
+        },
+        {
+          "date": "2025-03-05",
+          "kind": "sip",
+          "amount": "1500",
+          "units": "68.053",
+          "price": "22.0417"
+        },
+        {
+          "date": "2025-04-05",
+          "kind": "sip",
+          "amount": "1500",
+          "units": "68.145",
+          "price": "22.0120"
+        },
+        {
+          "date": "2025-05-05",
+          "kind": "sip",
+          "amount": "1500",
+          "units": "68.053",
+          "price": "22.0415"
+        },
+        {
+          "date": "2025-06-05",
+          "kind": "sip",
+          "amount": "1500",
+          "units": "67.643",
+          "price": "22.1753"
+        },
+        {
+          "date": "2025-07-05",
+          "kind": "sip",
+          "amount": "1500",
+          "units": "67.046",
+          "price": "22.3726"
+        },
+        {
+          "date": "2025-08-05",
+          "kind": "sip",
+          "amount": "1500",
+          "units": "66.510",
+          "price": "22.5531"
+        },
+        {
+          "date": "2025-09-05",
+          "kind": "sip",
+          "amount": "1500",
+          "units": "65.899",
+          "price": "22.7621"
+        },
+        {
+          "date": "2025-10-05",
+          "kind": "sip",
+          "amount": "1500",
+          "units": "65.229",
+          "price": "22.9957"
+        },
+        {
+          "date": "2025-11-05",
+          "kind": "sip",
+          "amount": "1500",
+          "units": "64.964",
+          "price": "23.0896"
+        },
+        {
+          "date": "2025-12-05",
+          "kind": "sip",
+          "amount": "1500",
+          "units": "64.677",
+          "price": "23.1923"
+        },
+        {
+          "date": "2026-01-05",
+          "kind": "sip",
+          "amount": "1500",
+          "units": "64.382",
+          "price": "23.2985"
+        },
+        {
+          "date": "2026-02-05",
+          "kind": "sip",
+          "amount": "1500",
+          "units": "64.092",
+          "price": "23.4040"
+        },
+        {
+          "date": "2026-03-05",
+          "kind": "sip",
+          "amount": "1500",
+          "units": "63.433",
+          "price": "23.6469"
+        },
+        {
+          "date": "2026-04-05",
+          "kind": "sip",
+          "amount": "1500",
+          "units": "62.844",
+          "price": "23.8686"
+        },
+        {
+          "date": "2026-05-05",
+          "kind": "sip",
+          "amount": "1500",
+          "units": "63.002",
+          "price": "23.8087"
+        },
+        {
+          "date": "2026-06-05",
+          "kind": "sip",
+          "amount": "1500",
+          "units": "62.513",
+          "price": "23.9950"
+        },
+        {
+          "date": "2026-07-05",
+          "kind": "sip",
+          "amount": "1500",
+          "units": "62.416",
+          "price": "24.0323"
+        },
+        {
+          "date": "2026-08-05",
+          "kind": "sip",
+          "amount": "1500",
+          "units": "62.334",
+          "price": "24.0640"
+        },
+        {
+          "date": "2026-09-05",
+          "kind": "sip",
+          "amount": "1500",
+          "units": "61.649",
+          "price": "24.3315"
+        },
+        {
+          "date": "2026-10-05",
+          "kind": "sip",
+          "amount": "1500",
+          "units": "60.963",
+          "price": "24.6052"
+        },
+        {
+          "date": "2026-11-05",
+          "kind": "sip",
+          "amount": "1500",
+          "units": "60.321",
+          "price": "24.8669"
+        }
+      ]
+    }
+  ],
+  "equities": [
+    {
+      "isin": "INE000DEMO01",
+      "symbol": "DEMOBANK",
+      "exchange": "NSE",
+      "name": "Demo Bank Ltd",
+      "account_ref": "demo-demat",
+      "held_via": "cdsl",
+      "quantity": "12",
+      "price": "1640.00",
+      "value": "19680.00",
+      "price_date": null,
+      "transactions": []
+    },
+    {
+      "isin": "INE000DEMO02",
+      "symbol": "DEMOTECH",
+      "exchange": "NSE",
+      "name": "Demo Technologies Ltd",
+      "account_ref": "demo-demat",
+      "held_via": "cdsl",
+      "quantity": "8",
+      "price": "1810.00",
+      "value": "14480.00",
+      "price_date": null,
+      "transactions": []
+    },
+    {
+      "isin": "INE000DEMO03",
+      "symbol": "DEMOPOWER",
+      "exchange": "NSE",
+      "name": "Demo Power Ltd",
+      "account_ref": "demo-demat",
+      "held_via": "cdsl",
+      "quantity": "40",
+      "price": "352.00",
+      "value": "14080.00",
+      "price_date": null,
+      "transactions": []
+    }
+  ],
+  "warnings": []
+}

@@ -1,0 +1,93 @@
+# Sunday Portfolio: build plan
+
+**One line:** an app that teaches me finance through my own money. Everything starts from what I hold and explains itself as I read it.
+
+**Constraints:** 5–8 hrs/week (weekends), so each milestone (W1, W2, …) is about one weekend. Phase 1 must be useful by the end of W4.
+
+## Decisions (settled 2026-12-07)
+
+| Topic | Decision |
+|---|---|
+| Holdings | MF SIPs via **Groww** and **Zerodha Coin**; direct stocks via **Zerodha Kite** |
+| Frontend / API | Next.js (App Router, TS) on Vercel |
+| DB | Postgres (Neon) + **pgvector**, Drizzle ORM |
+| Worker | Python 3.12: `casparser` for CAS PDFs, ingestion jobs, RAG pipeline, evals. Docker on Fly.io or Railway |
+| LLMs | Claude (reasoning and answers) and Gemini (cheap bulk tagging), behind one provider interface |
+| Tracing | Langfuse (self-hosted or cloud free tier) from the first LLM call |
+| Privacy | Real statements live in `private/` (gitignored, pre-commit hook). Public repo ships a synthetic demo portfolio |
+
+## Data sources (and what each one is for)
+
+| What | Source | Notes |
+|---|---|---|
+| Groww MF holdings + full txn history | CAMS/KFintech **detailed** CAS PDF (camsonline.com → CAS, "Detailed", with transactions) | Covers every non-demat folio across AMCs |
+| Kite stocks + Coin MF holdings | **CDSL CAS** (monthly email from CDSL, or cdslindia.com) | Holdings only, no history. Coin funds ALSO appear in the CAMS CAS, marked "(Demat)" (verified 2026-12-08), so dedupe by ISIN |
+| Coin + Kite transaction history | Zerodha **Console → Reports → Tradebook** CSV (equity and MF segments) | Needed for XIRR on Coin SIPs and stocks |
+| Daily NAVs | AMFI `NAVAll.txt` (official, free) and mfapi.in for history | |
+| Fund holdings ("what's inside") | AMC monthly portfolio disclosures (SEBI-mandated, per-AMC Excel files) | The messiest part. Write one adapter per AMC I actually hold, not all ~45 |
+| Stock prices | NSE bhavcopy (daily EOD file) | EOD is enough. No live ticks |
+| Filings / announcements | NSE and BSE corporate announcements, annual reports, earnings call transcripts (filed with exchanges) | Phase 2–3 corpus |
+| News | Publisher RSS feeds, company IR pages | Store headline + link + summary only. No full-text scraping |
+
+> Verified 2026-12-08: the CAMS CAS lists demat-held (Coin) funds too, with cost. The DETAILED CAS includes transactions for demat funds too (verified). Also, the CAMS CAS only covers folios registered to the email used in the request.
+
+---
+
+## Phase 1: "What do I actually own?" (W1–W4)
+
+**W1: Import pipeline (worker)** ← *scaffolded*
+- [x] Repo, privacy guardrails (`.gitignore`, `.githooks/pre-commit`)
+- [x] Normalized portfolio model with no PII (`services/worker/src/sunday_worker/models.py`)
+- [x] CAS → normalized JSON for CAMS/KFin/CDSL/NSDL (`cas_import.py`)
+- [x] XIRR + per-fund and portfolio summary CLI, tests
+- [x] Synthetic demo portfolio + seed
+- [x] Run it on real CDSL + CAMS (summary) statements: both import cleanly
+- [x] Re-imported the CAMS **detailed** CAS: it includes SIP history for demat (Coin) funds too, so the tradebook is only needed for stock history
+- [x] Returns under 1 year are shown as absolute, not annualised (XIRR exaggerates short periods)
+- [x] Merge sources by ISIN (done in W2)
+- [ ] Zerodha tradebook importer, for stock buy history (so stocks get invested + return too)
+
+**W2: Database + first screen** ← *done 2026-12-08*
+- [x] Local Postgres 17 + pgvector in Docker (`docker-compose.yml`, port 5442)
+- [x] Drizzle schema + migration: `portfolios`, `instruments`, `holdings`, `transactions`, `nav_history`, `imports` (`apps/web/src/db/schema.ts`)
+- [x] Merge statements by ISIN (`merge.py`): prefer the copy with history, then the newest
+- [x] `sunday load --me | --demo` writes to Postgres; cleans CDSL stock names
+- [x] AMFI NAV refresh (`sunday refresh-navs`): clean fund names, plan, SEBI category, daily NAV history
+- [x] `/portfolio` screen: totals, return (plain gain under 1 yr, XIRR after), allocation bar, funds + stocks tables, demo mode, dark mode
+- [ ] Daily stock prices. NSE's archive blocked scripted downloads on 2026-12-08. Try BSE bhavcopy, or the Kite holdings CSV / Kite Connect API, in W3
+- [ ] Deploy: Neon + Vercel with the demo portfolio
+
+**W3: Look-through ("what's inside my funds")**
+- AMC disclosure adapters for the AMCs you hold. Map constituents by ISIN
+- "You own ₹4,200 of HDFC Bank across 3 funds" + sector exposure + fund overlap matrix
+- Stocks from Kite merge into the same look-through (direct + indirect exposure)
+
+**W4: Company pages + what-ifs → Phase 1 done**
+- `/company/[isin]`: what it does, how it makes money, competitors, key numbers. LLM-written from filings, cached, with sources
+- What-ifs: "if I'd put the same SIPs into a Nifty 50 index fund", "if I'd skipped March 2025"
+- **Phase 1 exit test:** you open it on a Sunday and learn something about your own money
+
+## Phase 2: News tied to holdings + jargon layer (W5–W9)
+- Ingest NSE/BSE announcements and RSS feeds. Dedupe (MinHash or embedding similarity). Tag companies (ISIN/name NER + LLM verification)
+- Rank by **₹ exposure** (direct + look-through) × event importance
+- Every story card: *what happened / why it matters to me / what to watch next*
+- Jargon layer: term dictionary plus inline detection. A tap explains the term using your own holding as the example. Track learned terms (spaced repetition)
+
+## Phase 3: Ask anything (RAG + evals + tracing) (W10–W16). Most important for jobs
+- Corpus: annual reports, earnings call transcripts, filings, news summaries
+- Pipeline: chunking strategies (fixed / structure-aware / semantic) → pgvector + Postgres FTS hybrid (RRF) → reranker → cited answers
+- **Evals from day one:** ~100 golden questions, retrieval metrics (recall@k, MRR) per chunking strategy, LLM-as-judge for faithfulness and citation accuracy, CI regression gate
+- Langfuse traces, cost and latency per query, a public eval dashboard page
+- Earnings call **tone tracking** quarter over quarter (the realistic answer to "future insights")
+
+## Phase 4: Fun news + voice (W17+)
+- 5-card daily brief, weekly quiz, story mode, "how one event spreads" graph, streaks
+- 3-minute voice briefing: script → streaming TTS. Then real-time voice Q&A (WebSocket, STT → LLM → TTS, latency budget < 1s to first audio, Hindi + English)
+
+## On "future insights" (kept open, done honestly)
+Not doing: price targets or "will it go up". Doing: scenario ranges (historical return distributions shown as bands, labelled as such), what-ifs on my own cash flows, SIP projection under several return assumptions, management-tone drift, and a "what to watch" list. Revisit later: a backtested, clearly-caveated experiment page, which also makes good eval material.
+
+## Portfolio deliverables (for job applications)
+- Public repo with README, architecture diagram, eval numbers table
+- Live demo on the synthetic portfolio
+- 2-minute demo video at the end of Phase 3

@@ -1,0 +1,29 @@
+# ---- PRIVACY: real financial data never leaves this machine ----
+private/
+*.pdf
+*.PDF
+**/tradebook*.csv
+**/holdings*.csv
+**/*.private.*
+.env
+.env.*
+!.env.example
+
+# node
+node_modules/
+.next/
+out/
+*.tsbuildinfo
+
+# python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+
+# misc
+.DS_Store
+.vercel
+coverage/

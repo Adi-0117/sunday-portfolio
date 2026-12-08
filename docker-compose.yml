@@ -1,0 +1,19 @@
+# Local dev database. Production uses Neon (same Postgres + pgvector).
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    container_name: sunday-db
+    environment:
+      POSTGRES_USER: sunday
+      POSTGRES_PASSWORD: sunday
+      POSTGRES_DB: sunday
+    ports:
+      - "5442:5432"
+    volumes:
+      - sunday-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sunday"]
+      interval: 2s
+      retries: 30
+volumes:
+  sunday-db:
