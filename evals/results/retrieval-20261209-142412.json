@@ -1,0 +1,76 @@
+{
+  "run": "retrieval-20261209-142412",
+  "cases": 32,
+  "corpus": [
+    "HDFC Bank",
+    "ICICI Bank",
+    "Infosys",
+    "ITC Limited",
+    "Coal India",
+    "Titan Company",
+    "Reliance Industries",
+    "Larsen & Toubro"
+  ],
+  "rows": [
+    {
+      "strategy": "fixed",
+      "mode": "keyword",
+      "hit@1": 0.5625,
+      "hit@5": 0.96875,
+      "hit@10": 0.96875,
+      "mrr@10": 0.7171875,
+      "article@5": 1.0,
+      "median_ms": 14.999999984866008
+    },
+    {
+      "strategy": "fixed",
+      "mode": "vector",
+      "hit@1": 0.78125,
+      "hit@5": 1.0,
+      "hit@10": 1.0,
+      "mrr@10": 0.8708333333333333,
+      "article@5": 1.0,
+      "median_ms": 30.999999988125637
+    },
+    {
+      "strategy": "fixed",
+      "mode": "hybrid",
+      "hit@1": 0.8125,
+      "hit@5": 1.0,
+      "hit@10": 1.0,
+      "mrr@10": 0.88125,
+      "article@5": 1.0,
+      "median_ms": 31.000000002677552
+    },
+    {
+      "strategy": "structure",
+      "mode": "keyword",
+      "hit@1": 0.34375,
+      "hit@5": 0.78125,
+      "hit@10": 0.90625,
+      "mrr@10": 0.49903273809523807,
+      "article@5": 1.0,
+      "median_ms": 16.00000000325963
+    },
+    {
+      "strategy": "structure",
+      "mode": "vector",
+      "hit@1": 0.65625,
+      "hit@5": 0.96875,
+      "hit@10": 1.0,
+      "mrr@10": 0.7822916666666667,
+      "article@5": 1.0,
+      "median_ms": 30.999999988125637
+    },
+    {
+      "strategy": "structure",
+      "mode": "hybrid",
+      "hit@1": 0.59375,
+      "hit@5": 0.9375,
+      "hit@10": 1.0,
+      "mrr@10": 0.7453993055555556,
+      "article@5": 1.0,
+      "median_ms": 46.000000002095476
+    }
+  ]
+}

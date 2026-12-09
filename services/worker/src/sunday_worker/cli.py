@@ -713,6 +713,292 @@ def cmd_eval_checker(args: argparse.Namespace) -> int:
     return 0 if fp == 0 else 1
 
 
+def cmd_rag_ingest(args: argparse.Namespace) -> int:
+    """Index what we already have: company articles (Wikipedia bodies) and news."""
+    from .db import connect
+    from .explain import fetch_article_text
+    from .rag import ingest
+
+    added = 0
+    with connect() as conn:
+        cur = conn.cursor()
+        cur.execute("SELECT isin, title, url, body FROM company_profiles WHERE status = 'found'")
+        for isin, title, url, body in cur.fetchall():
+            if not body:
+                try:
+                    body = fetch_article_text(title)
+                except OSError as e:
+                    print(f"  ! {title}: {e}")
+                    continue
+                with conn.transaction():
+                    cur.execute("UPDATE company_profiles SET body = %s WHERE isin = %s", (body, isin))
+            if ingest(conn, kind="wikipedia", title=title, body=body, company_isin=isin, source_url=url):
+                added += 1
+                print(f"  + {title}")
+        # News: headline + the feed's snippet, one small document per story, tagged by company.
+        cur.execute(
+            """
+            SELECT n.id, n.title, coalesce(n.snippet, ''), n.url, n.published_at::date,
+                   (SELECT min(isin) FROM news_mentions m WHERE m.item_id = n.id)
+            FROM news_items n WHERE NOT n.is_tip
+            """
+        )
+        news = 0
+        for _id, title, snippet, url, day, isin in cur.fetchall():
+            if ingest(conn, kind="news", title=title, body=f"{title}. {snippet}".strip(),
+                      company_isin=isin, source_url=url, published_at=day):
+                news += 1
+        cur.execute("SELECT count(*) FROM documents")
+        docs = cur.fetchone()[0]
+        cur.execute("SELECT strategy, count(*) FROM chunks GROUP BY 1 ORDER BY 1")
+        per = ", ".join(f"{s}: {n}" for s, n in cur.fetchall())
+    print(f"Indexed {added} articles and {news} news items; {docs} documents in total ({per} chunks)")
+    return 0
+
+
+def cmd_cost_report(args: argparse.Namespace) -> int:
+    """Cost and latency per LLM feature, straight from llm_traces."""
+    from .db import connect
+
+    with connect() as conn:
+        cur = conn.cursor()
+        cur.execute(
+            """
+            SELECT feature, provider, count(*), avg((status = 'ok')::int),
+                   sum(cost_usd), avg(cost_usd),
+                   percentile_cont(0.5) WITHIN GROUP (ORDER BY latency_ms),
+                   percentile_cont(0.95) WITHIN GROUP (ORDER BY latency_ms),
+                   avg(input_tokens), avg(output_tokens)
+            FROM llm_traces
+            WHERE created_at > now() - make_interval(days => %s) AND feature <> 'smoke'
+            GROUP BY 1, 2 ORDER BY 5 DESC
+            """,
+            (args.days,),
+        )
+        rows = cur.fetchall()
+    if not rows:
+        print("No traced calls in that window.")
+        return 0
+    print(f"LLM calls in the last {args.days} days\n")
+    print("| Feature | Provider | Calls | OK | Total $ | $ per call | p50 s | p95 s | Avg in / out tokens |")
+    print("|---|---|---|---|---|---|---|---|---|")
+    per = {}
+    for f, prov, n, ok, tot, avg, p50, p95, tin, tout in rows:
+        if prov == "claude":
+            per[f] = (float(avg), p50)
+        print(f"| {f} | {prov} | {n} | {ok:.0%} | {tot:.4f} | {avg:.5f} | {p50 / 1000:.1f} | {p95 / 1000:.1f} "
+              f"| {tin or 0:,.0f} / {tout or 0:,.0f} |")
+    total = sum(float(r[4]) for r in rows)
+    print(f"\nTotal: ${total:.4f}")
+    if "ask" in per:
+        cost = per["ask"][0] + per.get("verify_answer", (0.0, 0))[0]
+        secs = (per["ask"][1] + per.get("verify_answer", (0, 0))[1]) / 1000
+        print(f"One Ask question end to end (answer + claim check): about ${cost:.4f} and {secs:.1f} s of model time")
+    return 0
+
+
+CORPUS_INBOX = REPO_ROOT / "data" / "corpus" / "inbox"
+KIND_LABEL = {"transcript": "earnings call", "annual_report": "annual report", "filing": "filing"}
+
+
+def cmd_ingest_docs(args: argparse.Namespace) -> int:
+    """Index transcripts and annual reports downloaded by hand into data/corpus/inbox/."""
+    from .db import connect
+    from .docs import guess_company, guess_kind, guess_period, pdf_text
+    from .news import AliasIndex
+    from .rag import ingest
+
+    inbox = Path(args.dir) if args.dir else CORPUS_INBOX
+    files = sorted(p for p in inbox.glob("*") if p.suffix.lower() in {".pdf", ".txt"})
+    if not files:
+        print(f"No PDFs or .txt files in {inbox}. Download transcripts or annual reports there first.")
+        return 1
+    with connect() as conn:
+        cur = conn.cursor()
+        cur.execute(
+            """
+            SELECT isin, name FROM instruments WHERE kind = 'equity'
+            UNION SELECT DISTINCT ON (isin) isin, name FROM fund_constituents
+            WHERE asset_type = 'equity' AND name <> ''
+            """
+        )
+        names = dict(cur.fetchall())
+        index = AliasIndex.build(names)
+        added = 0
+        for path in files:
+            try:
+                text = pdf_text(path) if path.suffix.lower() == ".pdf" else path.read_text(encoding="utf-8")
+            except Exception as e:  # noqa: BLE001 - a broken PDF should not stop the batch
+                print(f"  ! {path.name}: could not read ({e})")
+                continue
+            if len(text.split()) < 200:
+                print(f"  ! {path.name}: almost no text (a scanned PDF?), skipped")
+                continue
+            kind = guess_kind(path.name, text)
+            period = guess_period(path.name, text)
+            isin = guess_company(index, path.stem, text)
+            company = names.get(isin, "Unknown company") if isin else "Unknown company"
+            title = " ".join(x for x in (company, period, KIND_LABEL[kind]) if x)
+            doc_id = ingest(conn, kind=kind, title=title, body=text, company_isin=isin, period=period)
+            words = len(text.split())
+            if doc_id:
+                added += 1
+                print(f"  + {title} ({words:,} words){'' if isin else '  <- company not recognised'}")
+            else:
+                print(f"  = {title}: already indexed")
+    print(f"Indexed {added} new document(s) from {inbox}")
+    return 0
+
+
+def cmd_search(args: argparse.Namespace) -> int:
+    from .db import connect
+    from .rag import search
+
+    with connect() as conn:
+        for h in search(conn, args.query, mode=args.mode, strategy=args.strategy, k=args.k):
+            where = f"{h.title}" + (f" › {h.heading}" if h.heading else "")
+            print(f"  {h.score:.4f}  [{h.kind}] {where}")
+            print(f"          {h.text[:160]}…")
+    return 0
+
+
+def cmd_build_retrieval_golden(args: argparse.Namespace) -> int:
+    from .db import connect
+    from .eval_retrieval import build_golden
+
+    with connect() as conn:
+        r = build_golden(conn, REPO_ROOT / "evals" / "retrieval_corpus.json",
+                         REPO_ROOT / "evals" / "retrieval_golden.json")
+        cur = conn.cursor()
+        cur.execute("SELECT coalesce(sum(cost_usd), 0) FROM llm_traces WHERE eval_run = 'retrieval-golden'")
+        cost = float(cur.fetchone()[0])
+    print(f"Golden set: {r['cases']} questions ({r['rejected']} rejected: answer not verbatim), cost ${cost:.4f}")
+    return 0
+
+
+def cmd_eval_retrieval(args: argparse.Namespace) -> int:
+    from .db import connect
+    from .eval_retrieval import run_eval
+
+    with connect() as conn:
+        s = run_eval(conn, REPO_ROOT / "evals" / "retrieval_corpus.json",
+                     REPO_ROOT / "evals" / "retrieval_golden.json", REPO_ROOT / "evals" / "results")
+    print(f"Run {s['run']}: {s['cases']} questions over {len(s['corpus'])} articles")
+    print("| Chunking | Search | Hit@1 | Hit@5 | Hit@10 | MRR@10 | Right article@5 | Median ms |")
+    print("|---|---|---|---|---|---|---|---|")
+    for r in s["rows"]:
+        print(f"| {r['strategy']} | {r['mode']} | {r['hit@1']:.0%} | {r['hit@5']:.0%} | {r['hit@10']:.0%} | "
+              f"{r['mrr@10']:.3f} | {r['article@5']:.0%} | {r['median_ms']:.0f} |")
+    return 0
+
+
+def cmd_ask(args: argparse.Namespace) -> int:
+    """Answer a question from indexed documents (+ your portfolio for personal questions)."""
+    from .ask import answer
+    from .db import connect
+
+    with connect() as conn:
+        out = answer(conn, args.question, slug=os.environ.get("PORTFOLIO_SLUG", "me"))
+        cur = conn.cursor()
+        cur.execute("SELECT coalesce(sum(cost_usd), 0) FROM llm_traces WHERE subject = %s "
+                    "AND created_at > now() - interval '5 minutes'", (args.question[:120],))
+        out["cost_usd"] = float(cur.fetchone()[0])
+    if args.json:
+        sys.stdout.write(json.dumps(out, ensure_ascii=False))
+        return 0
+    for b in out["blocks"]:
+        refs = "".join(f"[{c['doc'] + 1}]" for c in b["citations"])
+        print(b["text"].strip() + (f" {refs}" if refs else ""))
+    print()
+    for i, s in enumerate(out["sources"], 1):
+        print(f"  [{i}] {s['title']} ({s['kind']})")
+    print()
+    print(f"  dropped {out['dropped']} unsupported, {out.get('latency_ms', 0) / 1000:.1f}s, "
+          f"${out['cost_usd']:.4f}{', used your portfolio' if out['personal'] else ''}")
+    return 0
+
+
+def cmd_eval_ask(args: argparse.Namespace) -> int:
+    from .db import connect
+    from .eval_ask import run_eval
+
+    with connect() as conn:
+        s = run_eval(conn, REPO_ROOT / "evals" / "ask_cases.json", REPO_ROOT / "evals" / "results")
+    print()
+    print(f"Run {s['run']}: correct {s['correct']:.0%} ({s['cases']} questions; refusals {s['refusals_correct']}), "
+          f"raw faithfulness {s['raw_faithfulness']:.0%}, citation coverage {s['citation_coverage']:.0%}, "
+          f"median {s['median_latency_ms'] / 1000:.1f} s, ${s['cost_per_question']:.4f}/question (total ${s['cost_usd']})")
+    return 0
+
+
+def cmd_tone(args: argparse.Namespace) -> int:
+    """Label tone on transcripts that don't have it yet, then print quarter-over-quarter shifts."""
+    from .db import connect
+    from .tone import analyse, changes, store
+
+    with connect() as conn:
+        cur = conn.cursor()
+        cur.execute(
+            """
+            SELECT d.id, d.company_isin, d.period, d.title, d.body FROM documents d
+            LEFT JOIN transcript_tones t ON t.document_id = d.id
+            WHERE d.kind = 'transcript' AND (t.document_id IS NULL OR %s)
+            ORDER BY d.id
+            """,
+            (args.redo,),
+        )
+        todo = cur.fetchall()
+        for doc_id, isin, period, title, body in todo:
+            out = analyse(conn, body, subject=isin or title)
+            store(conn, doc_id, isin, period, out)
+            print(f"  + {title}: {len(out['topics'])} topics shown, {out['dropped']} dropped by checks, "
+                  f"{out['caution_per_1k']} caution words per 1,000")
+        cur.execute(
+            """
+            SELECT t.company_isin, coalesce(i.name, d.title), t.period, t.topics, t.caution_per_1k
+            FROM transcript_tones t JOIN documents d ON d.id = t.document_id
+            LEFT JOIN instruments i ON i.isin = t.company_isin
+            WHERE t.company_isin IS NOT NULL
+            """
+        )
+        by_company: dict[str, list] = {}
+        names = {}
+        for isin, name, period, topics, caution in cur.fetchall():
+            names[isin] = name
+            by_company.setdefault(isin, []).append(
+                {"period": period, "topics": topics, "caution_per_1k": float(caution)})
+    if not todo:
+        print("No new transcripts. Add PDFs to data/corpus/inbox/ and run `sunday ingest-docs`.")
+    for isin, calls in by_company.items():
+        if len(calls) < 2:
+            print(f"\n{names[isin]}: one call so far ({calls[0]['period']}); tone changes need two.")
+            continue
+        print(f"\n{names[isin]}")
+        for pair in changes(calls):
+            a, b = pair["caution"]
+            print(f"  {pair['from']} -> {pair['to']}: caution words {a} -> {b} per 1,000")
+            for s in pair["shifts"] or []:
+                print(f"    {s['topic']}: {s['was']} -> {s['now']} ({s['direction']})")
+                print(f"      then: \"{s['was_quote']}\"")
+                print(f"      now:  \"{s['now_quote']}\"")
+            if not pair["shifts"]:
+                print("    no topic changed stance")
+    return 0
+
+
+def cmd_eval_tone(args: argparse.Namespace) -> int:
+    from .db import connect
+    from .eval_tone import run_eval
+
+    with connect() as conn:
+        s = run_eval(conn, REPO_ROOT / "evals" / "tone_cases.json", REPO_ROOT / "evals" / "results")
+    print()
+    print(f"Run {s['run']}: stance exact {s['stance_exact']:.0%}, within one step {s['stance_within_one']:.0%}, "
+          f"'not discussed' right {s['not_discussed_correct']:.0%}, shown after checks {s['shown_after_checks']:.0%} "
+          f"({s['cases']} calls, ${s['cost_usd']})")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     load_dotenv(REPO_ROOT / ".env")
     ap = argparse.ArgumentParser(prog="sunday")
@@ -775,6 +1061,45 @@ def main(argv: list[str] | None = None) -> int:
     es = sub.add_parser("eval-stories", help="Run the story card eval")
     es.add_argument("--model")
     es.set_defaults(fn=cmd_eval_stories)
+
+    ri = sub.add_parser("rag-ingest", help="Index articles and news for Ask anything")
+    ri.set_defaults(fn=cmd_rag_ingest)
+
+    idc = sub.add_parser("ingest-docs", help="Index transcripts/annual reports from data/corpus/inbox/")
+    idc.add_argument("--dir", help="folder to read instead of data/corpus/inbox/")
+    idc.set_defaults(fn=cmd_ingest_docs)
+
+    tn = sub.add_parser("tone", help="Earnings-call tone per topic, and how it shifted between calls")
+    tn.add_argument("--redo", action="store_true", help="re-label transcripts that already have tone")
+    tn.set_defaults(fn=cmd_tone)
+
+    et = sub.add_parser("eval-tone", help="Run the tone eval (synthetic calls, hand labels)")
+    et.set_defaults(fn=cmd_eval_tone)
+
+    cr = sub.add_parser("cost-report", help="Cost and latency per LLM feature (from llm_traces)")
+    cr.add_argument("--days", type=int, default=30)
+    cr.set_defaults(fn=cmd_cost_report)
+
+    se = sub.add_parser("search", help="Search the index (debugging retrieval)")
+    se.add_argument("query")
+    se.add_argument("--mode", choices=["hybrid", "vector", "keyword", "rerank"], default="hybrid")
+    se.add_argument("--strategy", choices=["structure", "fixed"], default="structure")
+    se.add_argument("-k", type=int, default=5)
+    se.set_defaults(fn=cmd_search)
+
+    bg = sub.add_parser("build-retrieval-golden", help="Generate the retrieval eval questions")
+    bg.set_defaults(fn=cmd_build_retrieval_golden)
+
+    erv = sub.add_parser("eval-retrieval", help="Score search: chunking strategies x search modes")
+    erv.set_defaults(fn=cmd_eval_retrieval)
+
+    ak = sub.add_parser("ask", help="Ask anything (documents + your portfolio)")
+    ak.add_argument("question")
+    ak.add_argument("--json", action="store_true", help="machine-readable output for the web app")
+    ak.set_defaults(fn=cmd_ask)
+
+    ea = sub.add_parser("eval-ask", help="Run the ask-anything eval")
+    ea.set_defaults(fn=cmd_eval_ask)
 
     hd = sub.add_parser("holdings", help="Look inside your funds (monthly portfolio disclosures)")
     hd.add_argument("--no-fetch", action="store_true", help="only parse files already on disk")

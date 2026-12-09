@@ -43,7 +43,8 @@ def sentences(text: str) -> list[str]:
 
 
 def check_claims(conn, source: str, claims: list[str], *, feature: str, subject: str | None,
-                 eval_run: str | None = None, model: str | None = None) -> list[bool]:
+                 eval_run: str | None = None, model: str | None = None,
+                 contains_personal_data: bool = False) -> list[bool]:
     """One verdict per claim. A claim the checker skips counts as unsupported.
     Raises LLMError if the check itself fails: unchecked content is never shown."""
     if not claims:
@@ -53,7 +54,8 @@ def check_claims(conn, source: str, claims: list[str], *, feature: str, subject:
         feature=feature, system=SYSTEM, model=model or JUDGE_MODEL, json_schema=SCHEMA,
         prompt=f"SOURCE:\n<<<\n{source}\n>>>\n\nCLAIMS:\n{listing}",
         temperature=0.0, subject=subject, eval_run=eval_run,
-        send_to_cloud_ok=True,  # callers pass public source text and public claims only
+        send_to_cloud_ok=not contains_personal_data,
+        contains_personal_data=contains_personal_data,  # e.g. answers about the user's portfolio
     ))
     verdicts = (res.data or {}).get("verdicts", []) if isinstance(res.data, dict) else []
     by_id = {v.get("claim_id"): v.get("verdict") for v in verdicts}

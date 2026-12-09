@@ -1,0 +1,4 @@
+{
+  "description": "Fixed corpus for the retrieval eval: Wikipedia articles on well-known listed companies. The golden questions in retrieval_golden.json are generated from these by `sunday build-retrieval-golden` and checked in code (each answer phrase must appear in its passage).",
+  "articles": ["HDFC Bank", "ICICI Bank", "Infosys", "ITC Limited", "Coal India", "Titan Company", "Reliance Industries", "Larsen & Toubro"]
+}

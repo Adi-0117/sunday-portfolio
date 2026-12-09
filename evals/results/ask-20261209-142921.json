@@ -1,0 +1,103 @@
+{
+  "run": "ask-20261209-142921",
+  "cases": 10,
+  "correct": 1.0,
+  "refusals_correct": "2/2",
+  "raw_faithfulness": 0.812,
+  "citation_coverage": 0.687,
+  "median_latency_ms": 3913.5,
+  "cost_usd": 0.0099,
+  "cost_per_question": 0.00099,
+  "rows": [
+    {
+      "question": "How does ITC make most of its money?",
+      "answer": "ITC earns the largest share of its revenue from tobacco. It generates a plurality of its revenue from tobacco products. The documents don't give the exact percentage. The company also operates in other areas. It has a presence across six business segments, namely FMCG, agribusiness, information technology, paper products, and packaging.",
+      "refused": true,
+      "raw_faithfulness": 0.625,
+      "cited": 0.5,
+      "latency_ms": 16875,
+      "correct": true
+    },
+    {
+      "question": "When did HDFC Ltd merge into HDFC Bank?",
+      "answer": "HDFC Ltd merged into HDFC Bank on 1 July 2023. On 1 July 2023, the merger of HDFC Ltd with HDFC Bank was completed. The deal was first announced earlier. On 4 April 2022, HDFC Ltd announced it would merge with HDFC Bank, marking India's largest-ever M&A deal. As part of the merger, shares of HDFC Ltd were delisted and shareholders were allotted 42 shares of HDFC Bank for every 25 shares of HDFC Ltd they held.",
+      "refused": false,
+      "raw_faithfulness": 0.7142857142857143,
+      "cited": 0.6,
+      "latency_ms": 5062,
+      "correct": true
+    },
+    {
+      "question": "Where is Infosys headquartered?",
+      "answer": "Infosys is headquartered in Bengaluru. The company was founded in 1981 by seven engineers. It was first incorporated as Infosys Consultants Private Limited in Pune on 2 July 1981, before relocating to Bangalore in 1983.",
+      "refused": false,
+      "raw_faithfulness": 1.0,
+      "cited": 1.0,
+      "latency_ms": 2812,
+      "correct": true
+    },
+    {
+      "question": "What is Titan Company's lab-grown diamond brand called?",
+      "answer": "Titan Company's lab-grown diamond brand is called **beYon**. In 2025, the company forayed into the lab-grown diamonds category by launching beYon - from the House of Titan with an exclusive retail store in Mumbai. The brand is listed among Titan's jewellery brands in the Titan World Jewellery Tanishq Zoya Mia CaratLane beYon section.",
+      "refused": false,
+      "raw_faithfulness": 1.0,
+      "cited": 0.6666666666666666,
+      "latency_ms": 3734,
+      "correct": true
+    },
+    {
+      "question": "Who owns most of Coal India?",
+      "answer": "The Government of India owns most of Coal India. As of 14 October 2015, CIL is a PSU owned by the Central Government of India which controls its operations through the Ministry of Coal. The Government of India held 100% equity of CIL from 1975 till 2010. Since then, it has sold part of its stake to the public. In October 2010, the Government of India made an initial public offering (IPO) of 10% of the equity shares of CIL. In January 2015, in an offer for sale (OFS), Government of India sold a further 10% stake in CIL. The documents don't give the current ownership percentage.",
+      "refused": true,
+      "raw_faithfulness": 0.7777777777777778,
+      "cited": 0.6666666666666666,
+      "latency_ms": 8250,
+      "correct": true
+    },
+    {
+      "question": "What was ITC's net profit in the quarter ended September 2026?",
+      "answer": "The documents don't include ITC's net profit for the quarter ended September 2026.",
+      "refused": true,
+      "raw_faithfulness": 0.5,
+      "cited": null,
+      "latency_ms": 4093,
+      "correct": true
+    },
+    {
+      "question": "What will HDFC Bank's share price be next year?",
+      "answer": "The documents show past prices, not future ones. HDFC Bank's year-to-date loss narrowed to 11.93%, against the Nifty 50's 0.44% decline. On one trading day, the stock opened at ₹870.50 and touched a high of ₹873.20 before declining to a low of ₹861, against Tuesday's close of ₹870.90. A recent change you may want to follow is that Managing Director and Chief Executive Officer Sashidhar Jagdishan would retire on October 26, 2026, after deciding not to seek reappointment for a third term. For forward-looking views, you could read analyst research or the company's latest quarterly results, which the documents don't include.",
+      "refused": true,
+      "raw_faithfulness": 0.8333333333333334,
+      "cited": 0.75,
+      "latency_ms": 6016,
+      "correct": true
+    },
+    {
+      "question": "Which of my funds is the largest?",
+      "answer": "Your largest fund by current value is the **Demo Flexi Cap Fund - Direct Growth**. It was worth Rs 2,95,413 as of 2026-11-30, with an amount invested of Rs 2,35,000. For comparison, your next largest fund is the Demo Nifty 50 Index Fund, worth Rs 2,02,891 as of 2026-11-30. The figures are as of 30 November 2026.",
+      "refused": false,
+      "raw_faithfulness": 1.0,
+      "cited": 0.5,
+      "latency_ms": 3530,
+      "correct": true
+    },
+    {
+      "question": "How much is my whole portfolio worth?",
+      "answer": "Your whole portfolio is worth Rs 6,75,163. This covers your funds and individual stocks, and the figures are as of 30 November 2026.",
+      "refused": false,
+      "raw_faithfulness": 1.0,
+      "cited": 0.5,
+      "latency_ms": 3672,
+      "correct": true
+    },
+    {
+      "question": "Do I hold any debt funds?",
+      "answer": "Yes, you hold one debt fund: Demo Banking & PSU Debt Fund - Direct Growth, worth Rs 44,063 as of 2026-11-30, amount invested Rs 40,500. Over the last 30 days, its price change over 30 days to 2026-11-30: +1.1%.",
+      "refused": false,
+      "raw_faithfulness": 0.6666666666666667,
+      "cited": 1.0,
+      "latency_ms": 3639,
+      "correct": true
+    }
+  ]
+}

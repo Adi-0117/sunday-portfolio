@@ -30,3 +30,9 @@ coverage/
 
 # public fund-house disclosure files (large; re-downloadable)
 data/disclosures/
+
+# local model caches (embeddings)
+.cache/
+
+# documents for Ask anything (public, but which ones reveals holdings; large)
+data/corpus/

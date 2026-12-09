@@ -15,6 +15,10 @@
   --series-3: #00b894;
   --series-4: #f2a600;
   --series-5: #ee7fac;
+  /* Tone labels (earnings calls): text on --surface-2, AA contrast in both themes. */
+  --tone-up: #1e7a3c;
+  --tone-warn: #8a5a00;
+  --tone-down: #b3261e;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -31,6 +35,9 @@
     --series-3: #00a888;
     --series-4: #d28e05;
     --series-5: #e24d8b;
+    --tone-up: #6fd394;
+    --tone-warn: #e8b04a;
+    --tone-down: #ff8f85;
   }
 }
 

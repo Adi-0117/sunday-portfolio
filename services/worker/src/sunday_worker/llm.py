@@ -78,6 +78,9 @@ class Call:
     send_to_cloud_ok: bool = False  # caller asserts the prompt holds only public information
     contains_personal_data: bool = False  # holdings/amounts inside: Claude only, never Gemini
     extra: dict = field(default_factory=dict)
+    # Claude only: source documents sent as citable blocks; the answer comes back with
+    # citations (data = {"blocks": [{"text", "citations": [{"doc", "cited_text"}]}]}).
+    documents: list[dict] | None = None  # [{"title": str, "text": str}]
 
 
 def _strip_fences(text: str) -> str:
@@ -92,6 +95,18 @@ def provider_of(model: str) -> str:
     if model.startswith("claude-"):
         return "claude"
     return "ollama" if model.startswith("ollama:") else "gemini"
+
+
+def _user_content(call: Call):
+    """Plain prompt, or citable documents followed by the question."""
+    if not call.documents:
+        return call.prompt
+    blocks = [
+        {"type": "document", "source": {"type": "text", "media_type": "text/plain", "data": d["text"]},
+         "title": d["title"][:500], "citations": {"enabled": True}}
+        for d in call.documents
+    ]
+    return [*blocks, {"type": "text", "text": call.prompt}]
 
 
 def _strict_schema(schema):
@@ -131,7 +146,7 @@ def _claude(call: Call) -> LLMResult:
     kwargs: dict = {
         "model": call.model,
         "max_tokens": 16000,
-        "messages": [{"role": "user", "content": call.prompt}],
+        "messages": [{"role": "user", "content": _user_content(call)}],
         "output_config": {"effort": call.extra.get("effort", CLAUDE_EFFORT)},
     }
     if call.model in _FALLBACK_MODELS:
@@ -164,9 +179,16 @@ def _claude(call: Call) -> LLMResult:
     if resp.stop_reason == "max_tokens":
         raise LLMError("Claude hit max_tokens before finishing")
 
-    text = next((b.text for b in resp.content if b.type == "text"), "")
+    text = "".join(b.text for b in resp.content if b.type == "text")
     data = None
-    if call.json_schema:
+    if call.documents:
+        data = {"blocks": [
+            {"text": b.text,
+             "citations": [{"doc": c.document_index, "cited_text": c.cited_text}
+                           for c in (getattr(b, "citations", None) or [])]}
+            for b in resp.content if b.type == "text"
+        ]}
+    elif call.json_schema:
         try:
             data = json.loads(text)
         except json.JSONDecodeError as e:

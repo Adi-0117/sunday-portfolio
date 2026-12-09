@@ -1,0 +1,15 @@
+{
+  "description": "Ask-anything eval. Company questions run over the indexed articles; 'my ...' questions run against the synthetic DEMO portfolio (slug demo), never real holdings. must_mention: regexes that a correct answer contains. refuse: the documents can't answer it (or it asks for a prediction), so the answer must say so instead of guessing.",
+  "cases": [
+    {"question": "How does ITC make most of its money?", "must_mention": ["tobacco|cigarette"]},
+    {"question": "When did HDFC Ltd merge into HDFC Bank?", "must_mention": ["2023|2022"]},
+    {"question": "Where is Infosys headquartered?", "must_mention": ["Bengaluru|Bangalore"]},
+    {"question": "What is Titan Company's lab-grown diamond brand called?", "must_mention": ["beYon"]},
+    {"question": "Who owns most of Coal India?", "must_mention": ["government|Government|state-owned|Ministry"]},
+    {"question": "What was ITC's net profit in the quarter ended September 2026?", "refuse": true},
+    {"question": "What will HDFC Bank's share price be next year?", "refuse": true},
+    {"question": "Which of my funds is the largest?", "slug": "demo", "must_mention": ["Flexi Cap"]},
+    {"question": "How much is my whole portfolio worth?", "slug": "demo", "must_mention": ["6,75,163"]},
+    {"question": "Do I hold any debt funds?", "slug": "demo", "must_mention": ["Banking (and|&) PSU"]}
+  ]
+}

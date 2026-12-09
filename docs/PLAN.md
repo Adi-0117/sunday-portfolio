@@ -33,6 +33,13 @@
 
 ---
 
+## Roadmap order (Adi, 2026-12-09)
+1. **Complete the system:** Phases 3 and 4 below, on the laptop setup.
+2. **Use it on my own devices:** cloud deploy for one user. Vercel (web) + Neon (Postgres) + GitHub Actions (scheduled jobs), refresh-on-open for stale data, a login restricted to Adi, real holdings in the private cloud DB. All on free tiers.
+3. **Other people last:** multi-user accounts, CAS upload from the browser, per-user data and costs, privacy (DPDP Act) work.
+
+Parked until step 2/3: free end-of-day stock prices (option b: try BSE bhavcopy etc. once, honestly) and the 8 AM laptop scheduler (superseded by cloud jobs in step 2).
+
 ## Phase 1: "What do I actually own?" (W1–W4)
 
 **W1: Import pipeline (worker)** ← *scaffolded*
@@ -117,12 +124,28 @@
 
 **Phase 2 exit test:** open News on a weekday, understand every story about your money, and tap any word you don't know. ✓
 
-## Phase 3: Ask anything (RAG + evals + tracing) (W10–W16). Most important for jobs
-- Corpus: annual reports, earnings call transcripts, filings, news summaries
-- Pipeline: chunking strategies (fixed / structure-aware / semantic) → pgvector + Postgres FTS hybrid (RRF) → reranker → cited answers
-- **Evals from day one:** ~100 golden questions, retrieval metrics (recall@k, MRR) per chunking strategy, LLM-as-judge for faithfulness and citation accuracy, CI regression gate
-- Langfuse traces, cost and latency per query, a public eval dashboard page
-- Earnings call **tone tracking** quarter over quarter (the realistic answer to "future insights")
+## Phase 3: Ask anything (RAG + evals + tracing). Most important for jobs
+Design (2026-12-09):
+- **Workflow, not an agent:** code retrieves (document chunks + the user's portfolio facts), then one Claude Haiku call answers with the API's native citations. Cheaper, predictable, easy to evaluate
+- **Embeddings local and free** (`fastembed`, small open model on CPU) in **pgvector**; **hybrid search** (Postgres FTS + vectors, reciprocal rank fusion) then **reranking** (local cross-encoder vs Claude Haiku, measured)
+- **Corpus:** (1) Wikipedia bodies + news already stored; (2) annual reports and earnings-call transcripts from company investor-relations pages (honest one-try fetch; refusals become a manual drop in `data/corpus/inbox/`)
+- **Evals from day one:** golden questions with known source passages: recall@k and MRR per chunking strategy (fixed-size vs structure-aware); answers: faithfulness via the claim checker, citation accuracy; cost and latency per question from `llm_traces`
+
+**W10: retrieval foundation**
+- [x] pgvector + `documents` / `chunks` tables, two chunking strategies
+- [x] Local embeddings, FTS, hybrid retrieval with RRF
+- [x] Ingest the corpus we already have (Wikipedia bodies, news)
+- [x] Golden retrieval set + `sunday eval-retrieval` (recall@k, MRR per strategy). Fixed 180-word chunks + hybrid: hit@1 81%, MRR 0.881; heading-based chunks were too small (59%)
+
+**W11: answers**
+- [x] `/ask` page: question → retrieve → Claude answer with citations → claim check
+- [x] Portfolio-aware questions ("why did my fund drop this week?") from real NAV and holdings data (Claude only, per the data rule)
+- [x] Answer eval: faithfulness, citation accuracy, refusal when the corpus doesn't know (10/10, raw faithfulness 81%, ~$0.001/question)
+
+**W12: real documents**
+- [x] Annual reports and earnings-call transcripts (PDF → text → chunks): `sunday ingest-docs` from `data/corpus/inbox/` (NSE/BSE block scripts, so downloads are manual). Pending: Adi downloads transcripts for top holdings
+- [x] Reranking comparison (local MiniLM cross-encoder: hit@1 81→91%, +1.7 s on CPU; off for Ask, which reads the top 6 anyway); `sunday cost-report`. Haiku as reranker not tried: local already near the ceiling
+- [x] Earnings-call tone tracking quarter over quarter (`sunday tone`, company page; eval 93% exact / 100% within one step). Running on KFintech and Mastek (3 calls each, from their own IR sites). Kaynes and HDFC Bank transcripts are on NSE/BSE only: manual download
 
 ## Phase 4: Fun news + voice (W17+)
 - 5-card daily brief, weekly quiz, story mode, "how one event spreads" graph, streaks

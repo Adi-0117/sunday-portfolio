@@ -3,6 +3,7 @@
 import { sql } from "drizzle-orm";
 import {
   boolean,
+  customType,
   date,
   index,
   integer,
@@ -14,6 +15,7 @@ import {
   text,
   timestamp,
   uniqueIndex,
+  vector,
 } from "drizzle-orm/pg-core";
 
 const money = (name: string) => numeric(name, { precision: 20, scale: 2, mode: "number" });
@@ -284,3 +286,74 @@ export const learnedTerms = pgTable(
   },
   (t) => [primaryKey({ columns: [t.portfolioSlug, t.term] })],
 );
+
+// ---------------------------------------------------------------- Phase 3: RAG
+
+/** Postgres full-text search vector (for the keyword half of hybrid search). */
+const tsvector = customType<{ data: string }>({ dataType: () => "tsvector" });
+
+/** Embedding size of the local model (BAAI/bge-small-en-v1.5 via fastembed). */
+export const EMBEDDING_DIMS = 384;
+
+/** A source document for "Ask anything": public text only (articles, reports, transcripts, news). */
+export const documents = pgTable(
+  "documents",
+  {
+    id: serial("id").primaryKey(),
+    kind: text("kind", { enum: ["wikipedia", "news", "annual_report", "transcript", "filing", "other"] }).notNull(),
+    companyIsin: text("company_isin"),
+    title: text("title").notNull(),
+    sourceUrl: text("source_url"),
+    publishedAt: date("published_at", { mode: "string" }),
+    /** Reporting period for transcripts and reports, e.g. "Q2 FY27" or "FY26". */
+    period: text("period"),
+    /** sha256 of the body: re-ingesting the same text is a no-op. */
+    contentHash: text("content_hash").notNull().unique(),
+    body: text("body").notNull(),
+    fetchedAt: timestamp("fetched_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("documents_company").on(t.companyIsin), index("documents_kind").on(t.kind)],
+);
+
+/** A searchable passage. Each document is chunked once per strategy, so strategies can be compared. */
+export const chunks = pgTable(
+  "chunks",
+  {
+    id: serial("id").primaryKey(),
+    documentId: integer("document_id")
+      .notNull()
+      .references(() => documents.id, { onDelete: "cascade" }),
+    strategy: text("strategy", { enum: ["fixed", "structure"] }).notNull(),
+    ord: integer("ord").notNull(),
+    heading: text("heading"),
+    text: text("text").notNull(),
+    tokens: integer("tokens").notNull(),
+    embedding: vector("embedding", { dimensions: EMBEDDING_DIMS }),
+    tsv: tsvector("tsv").generatedAlwaysAs(sql`to_tsvector('english', coalesce(heading, '') || ' ' || text)`),
+  },
+  (t) => [
+    index("chunks_doc_strategy").on(t.documentId, t.strategy),
+    index("chunks_embedding").using("hnsw", t.embedding.op("vector_cosine_ops")),
+    index("chunks_tsv").using("gin", t.tsv),
+  ],
+);
+
+/**
+ * Management tone on one earnings call, per topic. Each stance carries a verbatim quote
+ * (checked against the transcript) and passed the claim checker before it is stored.
+ */
+export const transcriptTones = pgTable("transcript_tones", {
+  documentId: integer("document_id")
+    .primaryKey()
+    .references(() => documents.id, { onDelete: "cascade" }),
+  companyIsin: text("company_isin"),
+  period: text("period"),
+  model: text("model").notNull(),
+  /** [{ topic, stance, summary, quote }]: only topics that passed both checks. */
+  topics: jsonb("topics").notNull(),
+  /** Topics the model labelled but that failed the quote or claim check (kept for evals). */
+  dropped: integer("dropped").notNull().default(0),
+  /** Caution words ("headwinds", "challenging", ...) per 1,000 words: counted locally, no AI. */
+  cautionPer1k: numeric("caution_per_1k", { precision: 6, scale: 2, mode: "number" }).notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});

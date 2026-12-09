@@ -61,6 +61,33 @@ The AI features need `ANTHROPIC_API_KEY` in `.env`.
 
 `sunday eval-checker` tests the claim checker itself against known-good and known-bad claims (latest: 10/10).
 
+### Ask anything (RAG)
+
+`/ask` answers questions from the indexed documents and, for "my portfolio" questions, from your own holdings and price moves. The code retrieves passages, then one Claude Haiku call answers with the API's native citations. The claim checker removes any sentence the sources don't support.
+
+- **Index:** `sunday rag-ingest` indexes the Wikipedia articles and news already stored. For transcripts and annual reports, download the PDFs in a browser into `data/corpus/inbox/` (gitignored), then run `sunday ingest-docs`. The command reads the company, quarter ("Q2 FY27") and document type from the file. The exchanges block scripts, so these come in by hand.
+- **Embeddings:** BAAI/bge-small-en-v1.5 via fastembed on the CPU, stored in pgvector. Search combines vectors and Postgres full-text search with reciprocal rank fusion. A local cross-encoder reranker is optional.
+- **Tone:** `sunday tone` labels how management sounded on six topics in each earnings call. Each label must come with a sentence found word for word in the transcript and pass the claim checker. Company pages show how the tone moved from quarter to quarter.
+
+Retrieval (`sunday eval-retrieval`: 32 generated questions with a known answer passage, 8 articles):
+
+| Chunking | Search | Hit@1 | Hit@5 | MRR@10 | Median |
+|---|---|---|---|---|---|
+| fixed (180 words) | keyword | 56% | 97% | 0.717 | 15 ms |
+| fixed | vector | 78% | 100% | 0.871 | 31 ms |
+| fixed | hybrid | 81% | 100% | 0.881 | 32 ms |
+| fixed | hybrid + rerank | 91% | 100% | 0.953 | 1.7 s |
+| by headings | hybrid | 59% | 94% | 0.745 | 47 ms |
+| by headings | hybrid + rerank | 94% | 100% | 0.964 | 1.6 s |
+
+Ask uses fixed chunks with hybrid search, no reranking. It reads the top 6 passages, and hybrid already puts the answer in the top 5 every time, so reranking would mostly reorder what Claude reads, for 1.7 s more on a laptop CPU.
+
+Answers (`sunday eval-ask`, 10 questions including 2 the documents can't answer): 10/10 correct, both refusals right, 81% of sentences supported as written (the rest are removed before showing), median 3.9 s, about $0.001 per question.
+
+Tone (`sunday eval-tone`, 6 synthetic calls with hand labels and traps): 93% exact stance, 100% within one step, 67% right on topics a call never mentions, $0.005 for the run. On 6 real transcripts (KFintech and Mastek, Q4 FY26 to Q2 FY27, from the companies' own sites), 35 of 36 labels passed both checks. The first version checked each label only against the text near its quote and kept 9 of 36; the summaries drew on the whole call, so the checker now reads the whole transcript.
+
+`sunday cost-report` gives cost and p50/p95 latency per AI feature from the trace table.
+
 ### Daily refresh
 
 `scripts/daily-refresh.ps1` updates prices, news and story cards (and fund holdings on Mondays). To run it every morning at 8:00, run `scripts/install-schedule.ps1` once; remove it with `schtasks /Delete /TN "SundayPortfolio\DailyRefresh" /F`.

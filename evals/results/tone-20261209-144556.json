@@ -1,0 +1,281 @@
+{
+  "run": "tone-20261209-144556",
+  "cases": 6,
+  "stance_exact": 0.852,
+  "stance_within_one": 1.0,
+  "not_discussed_correct": 0.667,
+  "shown_after_checks": 1.0,
+  "cost_usd": 0.0043,
+  "rows": [
+    {
+      "id": "strong-quarter",
+      "labelled": {
+        "demand": "positive",
+        "margins": "positive",
+        "outlook": "positive",
+        "costs": "steady",
+        "expansion": "positive",
+        "risks": "not_discussed"
+      },
+      "shown": [
+        {
+          "topic": "demand",
+          "stance": "positive",
+          "summary": "Order inflow rose 32% year on year; order book covers about eighteen months of revenue.",
+          "quote": "Order inflow rose 32% year on year and our order book now covers about eighteen months of revenue."
+        },
+        {
+          "topic": "margins",
+          "stance": "positive",
+          "summary": "EBITDA margin expanded to 17.8% from 15.1%, helped by richer mix and better pricing.",
+          "quote": "EBITDA margin expanded to 17.8% from 15.1% a year ago, helped by a richer product mix and better pricing."
+        },
+        {
+          "topic": "outlook",
+          "stance": "positive",
+          "summary": "Raised full-year revenue growth guidance to 28 to 30 percent.",
+          "quote": "For the full year we are raising our revenue growth guidance to 28 to 30 percent."
+        },
+        {
+          "topic": "costs",
+          "stance": "steady",
+          "summary": "Copper prices broadly stable, so input costs did not move much this quarter.",
+          "quote": "Copper prices were broadly stable this quarter, so input costs did not move much for us."
+        },
+        {
+          "topic": "expansion",
+          "stance": "positive",
+          "summary": "Second Pune plant began commercial production in August, already running at 60% utilisation.",
+          "quote": "Our second plant in Pune began commercial production in August and is already running at 60% utilisation."
+        }
+      ],
+      "dropped": 0,
+      "caution_per_1k": 8.4
+    },
+    {
+      "id": "margin-squeeze",
+      "labelled": {
+        "demand": "steady",
+        "margins": "negative",
+        "outlook": "cautious",
+        "costs": "negative",
+        "expansion": "cautious",
+        "risks": "cautious"
+      },
+      "shown": [
+        {
+          "topic": "demand",
+          "stance": "steady",
+          "summary": "Volumes grew 6%, matching the industry, according to management.",
+          "quote": "Volumes grew 6%, in line with the industry."
+        },
+        {
+          "topic": "margins",
+          "stance": "negative",
+          "summary": "Gross margin fell 310 basis points as palm oil and wheat prices rose.",
+          "quote": "However, gross margin fell 310 basis points because palm oil and wheat prices rose sharply through the quarter."
+        },
+        {
+          "topic": "outlook",
+          "stance": "cautious",
+          "summary": "Management expects input costs to stay high for two more quarters.",
+          "quote": "We expect input costs to stay elevated for at least two more quarters, so margins will remain under pressure in the near term."
+        },
+        {
+          "topic": "costs",
+          "stance": "negative",
+          "summary": "Two price increases did not fully offset the sharp input cost inflation.",
+          "quote": "We took two price increases but they did not fully offset the inflation."
+        },
+        {
+          "topic": "expansion",
+          "stance": "cautious",
+          "summary": "The planned Indore plant is paused until demand visibility improves.",
+          "quote": "We have paused the planned new plant in Indore until demand visibility improves."
+        },
+        {
+          "topic": "risks",
+          "stance": "cautious",
+          "summary": "Management flagged ongoing input cost pressure on margins in the near term.",
+          "quote": "We expect input costs to stay elevated for at least two more quarters, so margins will remain under pressure in the near term."
+        }
+      ],
+      "dropped": 0,
+      "caution_per_1k": 11.63
+    },
+    {
+      "id": "analyst-worry-rebutted",
+      "labelled": {
+        "demand": "positive",
+        "margins": "steady",
+        "outlook": "not_discussed",
+        "costs": "steady",
+        "expansion": "not_discussed",
+        "risks": "steady"
+      },
+      "shown": [
+        {
+          "topic": "demand",
+          "stance": "positive",
+          "summary": "Loans grew 14% and deposits 16%, so management said growth was funded comfortably.",
+          "quote": "Loan growth was 14% and deposits grew 16%, so we funded growth comfortably."
+        },
+        {
+          "topic": "margins",
+          "stance": "steady",
+          "summary": "Net interest margin was 3.9%, unchanged from the previous quarter.",
+          "quote": "Net interest margin was 3.9%, flat on the previous quarter."
+        },
+        {
+          "topic": "costs",
+          "stance": "steady",
+          "summary": "Asset quality described as stable, with gross NPA at 1.4% and slippages lower than last quarter.",
+          "quote": "Asset quality remains stable, with gross NPA at 1.4%."
+        },
+        {
+          "topic": "risks",
+          "stance": "steady",
+          "summary": "Management addressed unsecured loan concerns, citing a small 7% book and lower slippages.",
+          "quote": "Our unsecured book is only 7% of loans and slippages there were lower than last quarter."
+        }
+      ],
+      "dropped": 0,
+      "caution_per_1k": 0.0
+    },
+    {
+      "id": "hedged-outlook",
+      "labelled": {
+        "demand": "cautious",
+        "margins": "steady",
+        "outlook": "cautious",
+        "costs": "steady",
+        "expansion": "positive",
+        "risks": "cautious"
+      },
+      "shown": [
+        {
+          "topic": "demand",
+          "stance": "cautious",
+          "summary": "Domestic demand softened in the second half, especially entry-level models; exports held up well.",
+          "quote": "Domestic demand softened in the second half, especially in entry-level models, and dealer inventory is higher than we would like."
+        },
+        {
+          "topic": "margins",
+          "stance": "steady",
+          "summary": "Margins were stable at 11.2% as commodity costs eased.",
+          "quote": "Margins were stable at 11.2% because commodity costs eased."
+        },
+        {
+          "topic": "outlook",
+          "stance": "cautious",
+          "summary": "Management is cautious about the next two quarters due to rural income and financing uncertainty.",
+          "quote": "We are cautious about the next two quarters given the uncertainty around rural incomes and higher financing rates."
+        },
+        {
+          "topic": "costs",
+          "stance": "steady",
+          "summary": "Commodity costs eased, supporting stable margins.",
+          "quote": "Margins were stable at 11.2% because commodity costs eased."
+        },
+        {
+          "topic": "expansion",
+          "stance": "positive",
+          "summary": "Continued investment in electric vehicle platform, with a new model planned for next year subject to approvals.",
+          "quote": "We continue to invest in our electric vehicle platform, with the new model planned for launch next year, subject to final approvals."
+        },
+        {
+          "topic": "risks",
+          "stance": "cautious",
+          "summary": "Flagged uncertainty around rural incomes, higher financing rates, and elevated dealer inventory.",
+          "quote": "We are cautious about the next two quarters given the uncertainty around rural incomes and higher financing rates."
+        }
+      ],
+      "dropped": 0,
+      "caution_per_1k": 23.81
+    },
+    {
+      "id": "crisis-quarter",
+      "labelled": {
+        "demand": "negative",
+        "margins": "negative",
+        "outlook": "negative",
+        "costs": "not_discussed",
+        "expansion": "not_discussed",
+        "risks": "cautious"
+      },
+      "shown": [
+        {
+          "topic": "demand",
+          "stance": "negative",
+          "summary": "Sales volumes fell 38% after a six-week production halt caused by a blast furnace fire.",
+          "quote": "and sales volumes fell 38%."
+        },
+        {
+          "topic": "margins",
+          "stance": "negative",
+          "summary": "Company reported its first operating loss in five years, with steel prices down due to cheap imports.",
+          "quote": "We reported an operating loss for the first time in five years."
+        },
+        {
+          "topic": "outlook",
+          "stance": "negative",
+          "summary": "Management withdrew full-year guidance, signaling significant uncertainty about the coming year.",
+          "quote": "We have withdrawn our full-year guidance."
+        },
+        {
+          "topic": "risks",
+          "stance": "cautious",
+          "summary": "Insurance claims from the furnace fire are being processed, but settlement timing is unclear.",
+          "quote": "Insurance claims are being processed, but we cannot say when they will be settled."
+        }
+      ],
+      "dropped": 0,
+      "caution_per_1k": 27.4
+    },
+    {
+      "id": "plan-not-done",
+      "labelled": {
+        "demand": "steady",
+        "margins": "steady",
+        "outlook": "steady",
+        "costs": "steady",
+        "expansion": "cautious",
+        "risks": "not_discussed"
+      },
+      "shown": [
+        {
+          "topic": "demand",
+          "stance": "steady",
+          "summary": "Deal wins were steady across banking and retail clients.",
+          "quote": "Deal wins were steady across banking and retail clients."
+        },
+        {
+          "topic": "margins",
+          "stance": "steady",
+          "summary": "Operating margin held at 21%, flat year on year, as better utilisation offset wage hikes.",
+          "quote": "Operating margin was 21%, unchanged from last year, as wage hikes were offset by better utilisation."
+        },
+        {
+          "topic": "outlook",
+          "stance": "steady",
+          "summary": "Revenue growth of 9% was broadly in line with guidance; no forward view was given.",
+          "quote": "Revenue grew 9% in constant currency, broadly in line with our guidance."
+        },
+        {
+          "topic": "costs",
+          "stance": "steady",
+          "summary": "Wage increases were absorbed by better utilisation, leaving margins unchanged.",
+          "quote": "Operating margin was 21%, unchanged from last year, as wage hikes were offset by better utilisation."
+        },
+        {
+          "topic": "expansion",
+          "stance": "cautious",
+          "summary": "Europe acquisition is being explored at an early stage; nothing has been decided.",
+          "quote": "We are exploring an acquisition in Europe to build our cloud practice, but nothing has been decided and talks are at an early stage."
+        }
+      ],
+      "dropped": 0,
+      "caution_per_1k": 0.0
+    }
+  ]
+}

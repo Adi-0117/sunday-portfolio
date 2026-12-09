@@ -1,0 +1,35 @@
+{
+  "note": "Synthetic earnings-call excerpts about made-up companies. Expected stances are hand labels. 'adjacent' accepts a neighbouring stance (positive~steady, steady~cautious, cautious~negative) and is reported separately from exact matches.",
+  "cases": [
+    {
+      "id": "strong-quarter",
+      "text": "Operator: Welcome to the Demotech Widgets Q2 FY27 earnings conference call.\nRavi Menon, CEO: Thank you. This was our best quarter so far. Order inflow rose 32% year on year and our order book now covers about eighteen months of revenue. EBITDA margin expanded to 17.8% from 15.1% a year ago, helped by a richer product mix and better pricing. Our second plant in Pune began commercial production in August and is already running at 60% utilisation. For the full year we are raising our revenue growth guidance to 28 to 30 percent.\nAnalyst: Any pressure from raw material prices?\nPriya Shah, CFO: Copper prices were broadly stable this quarter, so input costs did not move much for us.",
+      "expected": {"demand": "positive", "margins": "positive", "expansion": "positive", "outlook": "positive", "costs": "steady", "risks": "not_discussed"}
+    },
+    {
+      "id": "margin-squeeze",
+      "text": "Sample Foods Limited, Q3 FY27 earnings call.\nAnita Rao, Managing Director: Volumes grew 6%, in line with the industry. However, gross margin fell 310 basis points because palm oil and wheat prices rose sharply through the quarter. We took two price increases but they did not fully offset the inflation. We expect input costs to stay elevated for at least two more quarters, so margins will remain under pressure in the near term. We have paused the planned new plant in Indore until demand visibility improves.",
+      "expected": {"demand": "steady", "margins": "negative", "costs": "negative", "outlook": "cautious", "expansion": "cautious", "risks": "not_discussed"}
+    },
+    {
+      "id": "analyst-worry-rebutted",
+      "text": "Placeholder Bank Q1 FY27 conference call.\nAnalyst: Aren't you worried that unsecured retail loans will turn bad, as several peers have warned?\nKaran Iyer, CEO: We have looked at this carefully. Our unsecured book is only 7% of loans and slippages there were lower than last quarter. Asset quality remains stable, with gross NPA at 1.4%. Loan growth was 14% and deposits grew 16%, so we funded growth comfortably.\nAnalyst: And net interest margin?\nCFO: Net interest margin was 3.9%, flat on the previous quarter.",
+      "expected": {"demand": "positive", "margins": "steady", "risks": "steady", "expansion": "not_discussed", "costs": "not_discussed"}
+    },
+    {
+      "id": "hedged-outlook",
+      "text": "Example Motors Q4 FY26 earnings call.\nVikram Desai, CEO: Domestic demand softened in the second half, especially in entry-level models, and dealer inventory is higher than we would like. Export volumes, though, held up well. We are cautious about the next two quarters given the uncertainty around rural incomes and higher financing rates. Margins were stable at 11.2% because commodity costs eased. We continue to invest in our electric vehicle platform, with the new model planned for launch next year, subject to final approvals.",
+      "expected": {"demand": "cautious", "outlook": "cautious", "margins": "steady", "costs": "positive", "risks": "cautious", "expansion": "steady"}
+    },
+    {
+      "id": "crisis-quarter",
+      "text": "Fictional Steel Works, Q2 FY27 earnings call.\nChairman: This has been a very difficult quarter. A fire at our blast furnace in July halted production for six weeks, and sales volumes fell 38%. We reported an operating loss for the first time in five years. Steel prices also declined because of cheap imports. Insurance claims are being processed, but we cannot say when they will be settled. We have withdrawn our full-year guidance.",
+      "expected": {"demand": "negative", "margins": "negative", "outlook": "negative", "risks": "negative", "expansion": "not_discussed"}
+    },
+    {
+      "id": "plan-not-done",
+      "text": "Imaginary Software Q1 FY27 earnings call.\nCEO: Revenue grew 9% in constant currency, broadly in line with our guidance. Deal wins were steady across banking and retail clients. We are exploring an acquisition in Europe to build our cloud practice, but nothing has been decided and talks are at an early stage. Operating margin was 21%, unchanged from last year, as wage hikes were offset by better utilisation.",
+      "expected": {"demand": "steady", "margins": "steady", "expansion": "steady", "costs": "steady", "risks": "not_discussed"}
+    }
+  ]
+}

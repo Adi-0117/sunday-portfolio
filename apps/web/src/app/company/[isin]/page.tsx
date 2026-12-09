@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { desc, eq } from "drizzle-orm";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
@@ -8,6 +8,7 @@ import { Glossed } from "@/components/glossary";
 import { db, schema } from "@/db";
 import { rupees, share } from "@/lib/format";
 import { getLookThrough } from "@/lib/lookthrough-data";
+import { sortCalls, toneRows, type Stance, type ToneCall, type ToneTopic } from "@/lib/tone";
 
 export const metadata: Metadata = { title: "Company · Sunday" };
 
@@ -28,11 +29,21 @@ async function CompanyContent({ params }: { params: PageProps<"/company/[isin]">
   const { isin } = await params;
   await connection();
   const slug = process.env.PORTFOLIO_SLUG ?? "demo";
-  const [lt, [profile], [explainer]] = await Promise.all([
+  const [lt, [profile], [explainer], tones] = await Promise.all([
     getLookThrough(slug),
     db.select().from(schema.companyProfiles).where(eq(schema.companyProfiles.isin, isin)),
     db.select().from(schema.companyExplainers).where(eq(schema.companyExplainers.isin, isin)),
+    db
+      .select()
+      .from(schema.transcriptTones)
+      .where(eq(schema.transcriptTones.companyIsin, isin))
+      .orderBy(desc(schema.transcriptTones.createdAt)),
   ]);
+  const calls: ToneCall[] = tones.map((t) => ({
+    period: t.period,
+    topics: t.topics as ToneTopic[],
+    cautionPer1k: t.cautionPer1k,
+  }));
   const company = lt?.companies.find((c) => c.isin === isin);
   if (!lt || !company) {
     return <p className="mt-6 text-[var(--text-secondary)]">You don&apos;t own this company, directly or through a fund.</p>;
@@ -151,7 +162,80 @@ async function CompanyContent({ params }: { params: PageProps<"/company/[isin]">
             : "Needs a source article first: there's nothing to explain from without making things up."}
         </section>
       )}
+
+      <ManagementTone calls={calls} />
     </article>
+  );
+}
+
+const STANCE_STYLE: Record<Stance, string> = {
+  positive: "bg-[var(--surface-2)] text-[var(--tone-up)]",
+  steady: "bg-[var(--surface-2)] text-[var(--text-primary)]",
+  cautious: "bg-[var(--surface-2)] text-[var(--tone-warn)]",
+  negative: "bg-[var(--surface-2)] text-[var(--tone-down)]",
+};
+
+function StanceChip({ stance }: { stance: Stance | null }) {
+  if (!stance) {
+    return <span className="rounded px-1.5 py-0.5 text-xs text-[var(--text-secondary)]">not covered</span>;
+  }
+  return <span className={`rounded px-1.5 py-0.5 text-xs font-medium ${STANCE_STYLE[stance]}`}>{stance}</span>;
+}
+
+function ManagementTone({ calls }: { calls: ToneCall[] }) {
+  if (calls.length === 0) {
+    return (
+      <section className="rounded-xl border border-dashed border-[var(--border)] p-5 text-sm text-[var(--text-secondary)]">
+        <h2 className="mb-1 font-medium text-[var(--text-primary)]">How management sounded</h2>
+        No earnings-call transcripts yet. Save one into data/corpus/inbox/, then run `sunday ingest-docs` and `sunday
+        tone` in services/worker.
+      </section>
+    );
+  }
+  const ordered = sortCalls(calls);
+  const rows = toneRows(ordered);
+  const periods = ordered.map((c) => c.period ?? "Undated call");
+  const [first, last] = [ordered[0], ordered[ordered.length - 1]];
+  return (
+    <section aria-labelledby="tone-h" className="space-y-4">
+      <div>
+        <h2 id="tone-h" className="text-lg font-semibold">
+          How management sounded
+        </h2>
+        <p className="mt-1 text-sm text-[var(--text-secondary)]">
+          {ordered.length === 1
+            ? `From the ${periods[0]} earnings call. With a second call, this shows what changed.`
+            : `${periods.join(" → ")} earnings calls. Words like "headwinds" or "challenging": ${first.cautionPer1k} per 1,000 words then, ${last.cautionPer1k} now.`}
+        </p>
+      </div>
+      <ul className="divide-y divide-[var(--border)] rounded-xl border border-[var(--border)] text-sm">
+        {rows.map((r) => (
+          <li key={r.topic} className="space-y-1 px-4 py-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="w-24 font-medium capitalize">{r.topic}</span>
+              {r.stances.map((s, i) => (
+                <span key={i} className="flex items-center gap-2">
+                  {i > 0 && <span className="text-[var(--text-secondary)]">→</span>}
+                  <StanceChip stance={s} />
+                </span>
+              ))}
+              {r.shift && r.shift !== "same" && (
+                <span className="text-xs text-[var(--text-secondary)]">({r.shift} than before)</span>
+              )}
+            </div>
+            <p>
+              <Glossed text={r.latest.summary} />
+            </p>
+            <Quote text={r.latest.quote} />
+          </li>
+        ))}
+      </ul>
+      <p className="text-xs text-[var(--text-secondary)]">
+        Labelled by AI from the transcripts. Each label comes with a sentence found word for word in the call and passed
+        a second check against the whole transcript; labels that failed either check were removed. This describes how
+        management sounded, not where the share price is going.
+      </p>
+    </section>
   );
 }
 
