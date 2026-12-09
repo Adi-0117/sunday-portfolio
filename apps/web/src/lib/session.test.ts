@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { authConfig, isAllowed, isPublicPath, makeSession, readSession, safeNext } from "./session.ts";
+import { authConfig, emailFromIdToken, isAllowed, isPublicPath, makeSession, readSession, safeNext } from "./session.ts";
 
 const SECRET = "s".repeat(40);
-const cfg = { clientId: "id", clientSecret: "sec", secret: SECRET, allowedId: "12345" };
+const cfg = { clientId: "id", clientSecret: "sec", secret: SECRET, allowedEmail: "me@example.com" };
 
 test("a session round-trips and expires", () => {
   const now = 1_800_000_000_000;
@@ -24,19 +24,52 @@ test("tampered, re-signed or garbage cookies are refused", () => {
 });
 
 test("only the allowed account gets in", () => {
-  assert.ok(isAllowed(makeSession("12345", SECRET), cfg));
-  assert.ok(!isAllowed(makeSession("99999", SECRET), cfg));
+  assert.ok(isAllowed(makeSession("me@example.com", SECRET), cfg));
+  assert.ok(!isAllowed(makeSession("someone@example.com", SECRET), cfg));
 });
 
 test("login is off locally with nothing set, and refused on Vercel unless fully set", () => {
   assert.equal(authConfig({}).mode, "off");
   assert.equal(authConfig({ VERCEL: "1" }).mode, "misconfigured");
-  assert.equal(authConfig({ AUTH_GITHUB_ID: "x" }).mode, "misconfigured");
-  const full = { AUTH_GITHUB_ID: "a", AUTH_GITHUB_SECRET: "b", AUTH_SECRET: SECRET, AUTH_ALLOWED_GITHUB_ID: "123" };
+  assert.equal(authConfig({ AUTH_GOOGLE_ID: "x" }).mode, "misconfigured");
+  const full = { AUTH_GOOGLE_ID: "a", AUTH_GOOGLE_SECRET: "b", AUTH_SECRET: SECRET, AUTH_ALLOWED_EMAIL: " Me@Example.com " };
   assert.equal(authConfig(full).mode, "on");
   assert.equal(authConfig({ ...full, VERCEL: "1" }).mode, "on");
   assert.equal(authConfig({ ...full, AUTH_SECRET: "short" }).mode, "misconfigured");
-  assert.equal(authConfig({ ...full, AUTH_ALLOWED_GITHUB_ID: "Adi-0117" }).mode, "misconfigured");
+  assert.equal(authConfig({ ...full, AUTH_ALLOWED_EMAIL: "not-an-email" }).mode, "misconfigured");
+  const on = authConfig(full);
+  assert.ok(on.mode === "on" && on.config.allowedEmail === "me@example.com");
+});
+
+const NOW = 1_800_000_000_000;
+const jwt = (claims: object) =>
+  ["e30", Buffer.from(JSON.stringify(claims)).toString("base64url"), "sig"].join(".");
+const good = {
+  iss: "https://accounts.google.com",
+  aud: "id",
+  exp: NOW / 1000 + 600,
+  nonce: "n0nce",
+  email: "Me@Example.com",
+  email_verified: true,
+};
+const want = { clientId: "id", nonce: "n0nce" };
+
+test("a Google ID token gives its email only when every claim checks out", () => {
+  assert.equal(emailFromIdToken(jwt(good), want, NOW), "me@example.com");
+  assert.equal(emailFromIdToken(jwt({ ...good, iss: "accounts.google.com" }), want, NOW), "me@example.com");
+  const bad: object[] = [
+    { ...good, iss: "https://evil.example" },
+    { ...good, aud: "another-app" },
+    { ...good, exp: NOW / 1000 - 1 },
+    { ...good, nonce: "other" },
+    { ...good, nonce: undefined },
+    { ...good, email_verified: false },
+    { ...good, email_verified: "true" },
+    { ...good, email: undefined },
+  ];
+  for (const claims of bad) assert.equal(emailFromIdToken(jwt(claims), want, NOW), null, JSON.stringify(claims));
+  assert.equal(emailFromIdToken(jwt(good), { clientId: "id", nonce: "" }, NOW), null);
+  for (const junk of [undefined, "", "a.b", "a.b.c", "a.!!!.c"]) assert.equal(emailFromIdToken(junk, want, NOW), null);
 });
 
 test("after login, only go to paths on this site", () => {

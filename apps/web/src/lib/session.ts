@@ -1,6 +1,6 @@
-// Signed session cookie for the one-person login. No database: the cookie holds the GitHub
-// user id and an expiry, signed with AUTH_SECRET (HMAC-SHA256). Pure, so it's unit-tested;
-// the proxy and the server code both use it.
+// Signed session cookie for the one-person login (Sign in with Google). No database: the
+// cookie holds the account's email and an expiry, signed with AUTH_SECRET (HMAC-SHA256).
+// Pure, so it's unit-tested; the proxy and the server code both use it.
 
 import { createHmac, timingSafeEqual } from "node:crypto";
 
@@ -12,7 +12,7 @@ export type AuthConfig = {
   clientId: string;
   clientSecret: string;
   secret: string;
-  allowedId: string; // GitHub numeric user id (stable even if the username changes)
+  allowedEmail: string; // the one Google account let in, lowercased
 };
 
 /**
@@ -24,13 +24,15 @@ export function authConfig(env: Record<string, string | undefined> = process.env
   | { mode: "off" }
   | { mode: "misconfigured" } {
   const c = {
-    clientId: env.AUTH_GITHUB_ID ?? "",
-    clientSecret: env.AUTH_GITHUB_SECRET ?? "",
+    clientId: env.AUTH_GOOGLE_ID ?? "",
+    clientSecret: env.AUTH_GOOGLE_SECRET ?? "",
     secret: env.AUTH_SECRET ?? "",
-    allowedId: env.AUTH_ALLOWED_GITHUB_ID ?? "",
+    allowedEmail: (env.AUTH_ALLOWED_EMAIL ?? "").trim().toLowerCase(),
   };
   const set = Object.values(c).filter(Boolean).length;
-  if (set === 4 && c.secret.length >= 32 && /^\d+$/.test(c.allowedId)) return { mode: "on", config: c };
+  if (set === 4 && c.secret.length >= 32 && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(c.allowedEmail)) {
+    return { mode: "on", config: c };
+  }
   if (set === 0 && !env.VERCEL) return { mode: "off" };
   return { mode: "misconfigured" };
 }
@@ -61,7 +63,35 @@ export function readSession(cookie: string | undefined, secret: string, now = Da
 
 /** Is this cookie a session for the one allowed account? */
 export function isAllowed(cookie: string | undefined, config: AuthConfig, now = Date.now()): boolean {
-  return readSession(cookie, config.secret, now) === config.allowedId;
+  return readSession(cookie, config.secret, now) === config.allowedEmail;
+}
+
+const GOOGLE_ISSUERS = new Set(["https://accounts.google.com", "accounts.google.com"]);
+
+/**
+ * The email in a Google ID token, if it is for this app, unexpired, carries our nonce and a
+ * verified email; otherwise null. The token comes straight from Google's token endpoint
+ * over TLS (never from the browser), so per OpenID Connect the signature check can rest on
+ * TLS; the claims are still checked here.
+ */
+export function emailFromIdToken(
+  idToken: string | undefined,
+  want: { clientId: string; nonce: string },
+  now = Date.now(),
+): string | null {
+  const parts = (idToken ?? "").split(".");
+  if (parts.length !== 3) return null;
+  try {
+    const c = JSON.parse(Buffer.from(parts[1], "base64url").toString("utf8"));
+    const audOk = c.aud === want.clientId || (Array.isArray(c.aud) && c.aud.includes(want.clientId));
+    if (!GOOGLE_ISSUERS.has(c.iss) || !audOk) return null;
+    if (typeof c.exp !== "number" || c.exp * 1000 <= now) return null;
+    if (!want.nonce || c.nonce !== want.nonce) return null;
+    if (c.email_verified !== true || typeof c.email !== "string") return null;
+    return c.email.toLowerCase();
+  } catch {
+    return null;
+  }
 }
 
 /** Where to go after login: only a path on this site, never another site. */

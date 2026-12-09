@@ -7,7 +7,7 @@ runs on Google Cloud Run, whose free tier covers one person's use but needs a bi
 account (a card) on the Google Cloud project. Set a budget alert on it.
 
 ```
-phone / laptop ──► Vercel (Next.js, GitHub sign-in for Adi only)
+phone / laptop ──► Vercel (Next.js, Google sign-in for Adi only)
                       │  pages read the database directly
                       ├──► Neon Postgres + pgvector (your private data)
                       │  Ask, "Refresh from Zerodha", refresh-on-open
@@ -16,7 +16,7 @@ phone / laptop ──► Vercel (Next.js, GitHub sign-in for Adi only)
 GitHub Actions ── 08:00 IST ─────┘ signed "refresh now" ping (prints only the HTTP status)
 ```
 
-- **Login.** `src/proxy.ts` sends anyone without a valid session to `/login`; `currentSlug()` checks the session again next to every data read and Server Function. Sign-in is GitHub OAuth, allowed only for GitHub user id `AUTH_ALLOWED_GITHUB_ID`. The session is an HMAC-signed cookie (30 days). A deployment missing any auth setting refuses to serve data (503), never serves it open.
+- **Login.** `src/proxy.ts` sends anyone without a valid session to `/login`; `currentSlug()` checks the session again next to every data read and Server Function. Sign-in is Google (OpenID Connect, scope `openid email`), allowed only for the verified email in `AUTH_ALLOWED_EMAIL`; the ID token's issuer, audience, expiry and nonce are checked. The session is an HMAC-signed cookie (30 days). A deployment missing any auth setting refuses to serve data (503), never serves it open.
 - **Worker.** The same Python code as on the laptop, as a web service. Its URL is public, so `WORKER_TOKEN` (32+ random characters, compared in constant time) is the gate on every route but `/health`; the docs pages are off. Its logs are private to the Google Cloud project. It scales to zero when idle and runs one instance at most; CPU stays on while an instance is up, so a refresh started by `/refresh` finishes after the answer has gone back.
 - **Deploying the worker.** `scripts/deploy-worker.ps1` uploads `git archive HEAD services/worker data/demo` plus `deploy/cloud-run/Dockerfile`: committed files only, so nothing from `private/` or `.env` reaches Google's build. Commit first; uncommitted worker changes are not deployed. Settings go from `.env` to Cloud Run through a temporary file that is deleted afterwards. Rerun the script after worker changes.
 - **Deploying the web app.** `scripts/deploy-web.ps1` uploads `git archive HEAD apps/web` to Vercel (production), committed files only. `apps/web/vercel.json` pins the framework and the Singapore region. Changing a Vercel env value needs a redeploy.
@@ -37,9 +37,9 @@ GitHub Actions ── 08:00 IST ─────┘ signed "refresh now" ping (pr
 | | `PORTFOLIO_SLUG` | `me` |
 | | `WORKER_URL` | the Cloud Run URL (`CLOUD_WORKER_URL`) |
 | | `WORKER_TOKEN` | same as Cloud Run |
-| | `AUTH_GITHUB_ID`, `AUTH_GITHUB_SECRET` | the GitHub OAuth app (redirect URI exactly `https://<app>/api/auth/callback`, wildcard matching off) |
+| | `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET` | Google OAuth client, type Web application, in project `sundayportfolio` (redirect URI exactly `https://<app>/api/auth/callback`) |
 | | `AUTH_SECRET` | random, 32+ chars (`CLOUD_AUTH_SECRET`) |
-| | `AUTH_ALLOWED_GITHUB_ID` | `131229924` (Adi-0117) |
+| | `AUTH_ALLOWED_EMAIL` | the one Google account let in (`CLOUD_AUTH_ALLOWED_EMAIL`) |
 | | `KITE_API_KEY`, `KITE_REDIRECT_URL` | cloud Kite app's key; `https://<app>.vercel.app/api/kite/callback` |
 | GitHub secrets | `WORKER_URL`, `WORKER_TOKEN` | as above |
 
@@ -47,7 +47,7 @@ GitHub Actions ── 08:00 IST ─────┘ signed "refresh now" ping (pr
 
 1. **Adi:** Neon project; a Google Cloud project with billing and a budget alert; `gcloud auth login` and `vercel login`. Values go in the repo's `.env` (never in chat): `CLOUD_DATABASE_URL`, `CLOUD_DATABASE_URL_POOLED`, `GCP_PROJECT`.
 2. **Claude:** `scripts/copy-db-to-cloud.ps1`; enable the Cloud Run APIs (`run`, `cloudbuild`, `artifactregistry`) and run `scripts/deploy-worker.ps1`; GitHub secrets; Vercel project, env and first deploy. Result: the app's URL.
-3. **Adi:** with that URL, a GitHub OAuth app and a second (free, Personal) Kite app; keys into `.env`: `CLOUD_AUTH_GITHUB_ID`, `CLOUD_AUTH_GITHUB_SECRET`, `KITE_CLOUD_API_KEY`, `KITE_CLOUD_API_SECRET`.
+3. **Adi:** with that URL, a Google OAuth client and a second (free, Personal) Kite app; keys into `.env`: `CLOUD_AUTH_GOOGLE_ID`, `CLOUD_AUTH_GOOGLE_SECRET`, `CLOUD_AUTH_ALLOWED_EMAIL`, `KITE_CLOUD_API_KEY`, `KITE_CLOUD_API_SECRET`.
 4. **Claude:** set those, redeploy both, check sign-in, Ask, refresh and Zerodha end to end.
 
 Why a second Kite app: a Kite app has one redirect URL, so the laptop keeps its own (`127.0.0.1:3000`) and the cloud gets its own.

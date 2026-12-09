@@ -1,12 +1,12 @@
-// GitHub sends the user back here. Check the state, swap the code for a token, read the
-// account's numeric id, and sign in only if it is the one allowed account. The GitHub
-// token is used once and never stored.
+// Google sends the user back here. Check the state, swap the code for an ID token, check
+// the token (our app, unexpired, our nonce, verified email), and sign in only if the email
+// is the one allowed account. Nothing from Google is stored.
 
 import { timingSafeEqual } from "node:crypto";
 
 import { NextResponse, type NextRequest } from "next/server";
 
-import { authConfig, makeSession, safeNext, SESSION_COOKIE, SESSION_DAYS, STATE_COOKIE } from "@/lib/session";
+import { authConfig, emailFromIdToken, makeSession, safeNext, SESSION_COOKIE, SESSION_DAYS, STATE_COOKIE } from "@/lib/session";
 
 const UA = "sunday-portfolio/0.1";
 
@@ -31,29 +31,26 @@ export async function GET(req: NextRequest) {
   if (!code) return refuse(req, "cancelled");
 
   try {
-    const tokenRes = await fetch("https://github.com/login/oauth/access_token", {
+    const tokenRes = await fetch("https://oauth2.googleapis.com/token", {
       method: "POST",
-      headers: { Accept: "application/json", "Content-Type": "application/json", "User-Agent": UA },
-      body: JSON.stringify({
+      headers: { Accept: "application/json", "User-Agent": UA },
+      body: new URLSearchParams({
         client_id: auth.config.clientId,
         client_secret: auth.config.clientSecret,
         code,
+        grant_type: "authorization_code",
         redirect_uri: new URL("/api/auth/callback", req.url).toString(),
       }),
       cache: "no-store",
     });
-    const { access_token } = (await tokenRes.json()) as { access_token?: string };
-    if (!access_token) return refuse(req, "github");
-    const userRes = await fetch("https://api.github.com/user", {
-      headers: { Authorization: `Bearer ${access_token}`, Accept: "application/vnd.github+json", "User-Agent": UA },
-      cache: "no-store",
-    });
-    const user = (await userRes.json()) as { id?: number };
-    if (String(user.id ?? "") !== auth.config.allowedId) return refuse(req, "not-allowed");
+    const { id_token } = (await tokenRes.json()) as { id_token?: string };
+    const email = emailFromIdToken(id_token, { clientId: auth.config.clientId, nonce: state });
+    if (!email) return refuse(req, "google");
+    if (email !== auth.config.allowedEmail) return refuse(req, "not-allowed");
 
     const res = NextResponse.redirect(new URL(safeNext(next), req.url));
     res.cookies.delete({ name: STATE_COOKIE, path: "/api/auth" });
-    res.cookies.set(SESSION_COOKIE, makeSession(auth.config.allowedId, auth.config.secret), {
+    res.cookies.set(SESSION_COOKIE, makeSession(auth.config.allowedEmail, auth.config.secret), {
       httpOnly: true,
       secure: req.nextUrl.protocol === "https:",
       sameSite: "lax",
@@ -62,6 +59,6 @@ export async function GET(req: NextRequest) {
     });
     return res;
   } catch {
-    return refuse(req, "github");
+    return refuse(req, "google");
   }
 }

@@ -1,5 +1,5 @@
 // First gate for the one-person login: every page and API route needs a valid session,
-// except the login page and the GitHub sign-in routes. Pages and Server Functions check
+// except the login page and the Google sign-in routes. Pages and Server Functions check
 // again next to the data (lib/auth.ts), so this is not the only line of defence.
 
 import { NextResponse, type NextRequest } from "next/server";

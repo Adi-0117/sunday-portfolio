@@ -6,8 +6,8 @@ export const metadata: Metadata = { title: "Sign in · Sunday" };
 const ERRORS: Record<string, string> = {
   expired: "That sign-in link expired. Try again.",
   cancelled: "Sign-in was cancelled.",
-  github: "GitHub didn't answer as expected. Try again.",
-  "not-allowed": "This is a private app, and that GitHub account isn't the one it's for.",
+  google: "Google didn't answer as expected. Try again.",
+  "not-allowed": "This is a private app, and that Google account isn't the one it's for.",
 };
 
 export default function LoginPage({ searchParams }: PageProps<"/login">) {
@@ -44,7 +44,7 @@ function SignIn({ next }: { next: string }) {
       href={`/api/auth/login${next ? `?next=${encodeURIComponent(next)}` : ""}`}
       className="mt-6 inline-flex items-center justify-center rounded-md bg-[var(--text-primary)] px-4 py-2.5 text-sm font-medium text-[var(--surface-1)]"
     >
-      Sign in with GitHub
+      Sign in with Google
     </a>
   );
 }
