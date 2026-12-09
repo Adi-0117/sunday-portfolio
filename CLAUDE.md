@@ -16,6 +16,7 @@
 - News: store headline, link and our own summary only. Don't scrape full articles from publishers.
 - Fetching: identify honestly (`sunday-portfolio/0.1` User-Agent). If a site blocks scripts, don't retry, spoof a browser or work around it. Fall back to a manual download into `data/disclosures/inbox/`.
 - Every LLM feature gets tracing and at least a few eval cases when it's built, not later.
-- LLMs must cost $0: Gemini free tier or a local model. Never add a paid provider without asking.
-- Only public information may go to a cloud LLM (the free tier may train on it). Build prompts from public-only types (like `PublicCompanyContext`) and pass `send_to_cloud_ok=True` explicitly. Anything with the user's holdings or amounts goes to a local model only.
+- LLM: Claude API with Adi's own key (`ANTHROPIC_API_KEY` in `.env`), default `claude-haiku-5-5` (Adi: "don't use high costing models"), through `llm.py`. Claude Haiku is also the checker/judge; Gemini is kept only as an optional provider. No other paid providers without asking. Real cost is logged per call in `llm_traces.cost_usd`; say what a bulk run or eval will cost before running it.
+- Data to LLMs: public-only prompts are built from public-only types (like `PublicCompanyContext`) with `send_to_cloud_ok=True`. Holdings and amounts may go to Claude (Adi's decision, 2026-12-09), but only with `contains_personal_data=True`; Gemini refuses those in code.
+- Generated text shown to Adi goes through `verify.check_claims` first (claims the source doesn't support are dropped), and gets an eval with raw and shown faithfulness.
 - All LLM calls go through `llm.generate()` so they're traced in `llm_traces`.

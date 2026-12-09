@@ -13,34 +13,12 @@ from __future__ import annotations
 import json
 import re
 import statistics
-import time
 from datetime import datetime
 from pathlib import Path
 
 from .explain import PublicCompanyContext, explain, fetch_article_text
-from .llm import JUDGE_MODEL, Call, LLMError, generate
-
-JUDGE_SYSTEM = """You are a strict fact-checker. For each CLAIM, decide whether the SOURCE supports it.
-SUPPORTED: the source states it or it follows directly. UNSUPPORTED: not in the source, or contradicts it.
-Judge only against the SOURCE, not your own knowledge."""
-
-JUDGE_SCHEMA = {
-    "type": "OBJECT",
-    "properties": {
-        "verdicts": {
-            "type": "ARRAY",
-            "items": {
-                "type": "OBJECT",
-                "properties": {
-                    "claim_id": {"type": "INTEGER"},
-                    "verdict": {"type": "STRING", "enum": ["SUPPORTED", "UNSUPPORTED"]},
-                },
-                "required": ["claim_id", "verdict"],
-            },
-        }
-    },
-    "required": ["verdicts"],
-}
+from .llm import JUDGE_MODEL, LLMError
+from .verify import check_claims
 
 
 def claims_of(content: dict) -> list[str]:
@@ -51,17 +29,11 @@ def claims_of(content: dict) -> list[str]:
 
 
 def judge(conn, claims: list[str], source: str, run: str, subject: str) -> float | None:
+    """Faithfulness of what is shown, after the app's own check (expected near 1.0)."""
     if not claims:
         return None
-    listing = "\n".join(f"{i}. {c}" for i, c in enumerate(claims))
-    res = generate(conn, Call(
-        feature="eval_judge", system=JUDGE_SYSTEM, model=JUDGE_MODEL, json_schema=JUDGE_SCHEMA,
-        prompt=f"SOURCE:\n<<<\n{source}\n>>>\n\nCLAIMS:\n{listing}", temperature=0.0,
-        subject=subject, eval_run=run, send_to_cloud_ok=True,
-    ))
-    verdicts = (res.data or {}).get("verdicts", []) if isinstance(res.data, dict) else []
-    by_id = {v.get("claim_id"): v.get("verdict") for v in verdicts}
-    return sum(by_id.get(i) == "SUPPORTED" for i in range(len(claims))) / len(claims)
+    ok = check_claims(conn, source, claims, feature="eval_judge", subject=subject, eval_run=run)
+    return sum(ok) / len(ok)
 
 
 def run_eval(conn, cases_path: Path, results_dir: Path, model: str | None = None) -> dict:
@@ -78,6 +50,8 @@ def run_eval(conn, cases_path: Path, results_dir: Path, model: str | None = None
             text = " ".join([content.get("summary", "")] + [b["point"] for b in content.get("business", [])])
             row.update(
                 grounded_rate=m["grounded_rate"],
+                raw_faithfulness=m["verified_rate"],
+                dropped=len(m["dropped_claims"]),
                 specific_peer_rate=m["specific_peer_rate"],
                 must_mention=sum(bool(re.search(p, text, re.IGNORECASE)) for p in c["must_mention"])
                 / len(c["must_mention"]),
@@ -90,7 +64,6 @@ def run_eval(conn, cases_path: Path, results_dir: Path, model: str | None = None
             row["error"] = f"{type(e).__name__}: {e}"[:200]
         if "error" not in row:
             # A judge failure (e.g. the judge model is overloaded) blanks only the judge score.
-            time.sleep(4)  # free-tier pacing
             try:
                 row["faithfulness"] = judge(conn, claims_of(content), source, run, c["name"])
             except LLMError as e:
@@ -98,7 +71,6 @@ def run_eval(conn, cases_path: Path, results_dir: Path, model: str | None = None
                 row["judge_error"] = str(e)[:120]
         rows.append(row)
         print("  " + json.dumps(row, default=str))
-        time.sleep(4)
 
     ok = [r for r in rows if "error" not in r]
 
@@ -117,11 +89,19 @@ def run_eval(conn, cases_path: Path, results_dir: Path, model: str | None = None
         "must_mention": avg("must_mention"),
         "specific_peer_rate": avg("specific_peer_rate"),
         "faithfulness": avg("faithfulness"),
+        "raw_faithfulness": avg("raw_faithfulness"),
         "banned_total": sum(r.get("banned", 0) for r in ok),
         "median_latency_ms": statistics.median([r["latency_ms"] for r in ok]) if ok else None,
-        "cost_usd": 0.0,
+        "cost_usd": _run_cost(conn, run),
         "rows": rows,
     }
     results_dir.mkdir(parents=True, exist_ok=True)
     (results_dir / f"{run}.json").write_text(json.dumps(summary, indent=2, default=str) + "\n", "utf-8")
     return summary
+
+
+def _run_cost(conn, run: str) -> float:
+    """Real spend of this eval run (generator + judge), from the traces."""
+    cur = conn.cursor()
+    cur.execute("SELECT coalesce(sum(cost_usd), 0) FROM llm_traces WHERE eval_run = %s", (run,))
+    return round(float(cur.fetchone()[0]), 6)

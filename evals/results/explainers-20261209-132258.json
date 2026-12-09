@@ -1,0 +1,83 @@
+{
+  "run": "explainers-20261209-132258",
+  "generator": "default",
+  "judge": "claude-haiku-5-5",
+  "cases": 5,
+  "errors": 0,
+  "judge_errors": 0,
+  "grounded_rate": 1.0,
+  "must_mention": 1.0,
+  "specific_peer_rate": 1.0,
+  "faithfulness": 1.0,
+  "raw_faithfulness": 0.918,
+  "banned_total": 0,
+  "median_latency_ms": 4062,
+  "cost_usd": 0.009171,
+  "rows": [
+    {
+      "name": "HDFC Bank Limited",
+      "grounded_rate": 1.0,
+      "raw_faithfulness": 0.8571428571428571,
+      "dropped": 1,
+      "specific_peer_rate": 1.0,
+      "must_mention": 1.0,
+      "banned": 0,
+      "latency_ms": 4437,
+      "output_tokens": 738,
+      "model_version": "claude-haiku-5-5",
+      "faithfulness": 1.0
+    },
+    {
+      "name": "Infosys Limited",
+      "grounded_rate": 1.0,
+      "raw_faithfulness": 0.875,
+      "dropped": 1,
+      "specific_peer_rate": 1.0,
+      "must_mention": 1.0,
+      "banned": 0,
+      "latency_ms": 4062,
+      "output_tokens": 824,
+      "model_version": "claude-haiku-5-5",
+      "faithfulness": 1.0
+    },
+    {
+      "name": "ITC Limited",
+      "grounded_rate": 1.0,
+      "raw_faithfulness": 0.8571428571428571,
+      "dropped": 1,
+      "specific_peer_rate": 1.0,
+      "must_mention": 1.0,
+      "banned": 0,
+      "latency_ms": 3296,
+      "output_tokens": 652,
+      "model_version": "claude-haiku-5-5",
+      "faithfulness": 1.0
+    },
+    {
+      "name": "Coal India Limited",
+      "grounded_rate": 1.0,
+      "raw_faithfulness": 1.0,
+      "dropped": 0,
+      "specific_peer_rate": 1.0,
+      "must_mention": 1.0,
+      "banned": 0,
+      "latency_ms": 3983,
+      "output_tokens": 655,
+      "model_version": "claude-haiku-5-5",
+      "faithfulness": 1.0
+    },
+    {
+      "name": "Titan Company Limited",
+      "grounded_rate": 1.0,
+      "raw_faithfulness": 1.0,
+      "dropped": 0,
+      "specific_peer_rate": 1.0,
+      "must_mention": 1.0,
+      "banned": 0,
+      "latency_ms": 4562,
+      "output_tokens": 586,
+      "model_version": "claude-haiku-5-5",
+      "faithfulness": 1.0
+    }
+  ]
+}

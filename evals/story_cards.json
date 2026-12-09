@@ -1,0 +1,11 @@
+{
+  "description": "News story card eval. Headlines and summaries are written for this eval in the style of Indian business news. A card's what_happened must use only these facts; numbers are checked in code, the rest by an LLM judge.",
+  "cases": [
+    {"headline": "Demo Bank Q3 profit rises 12% to Rs 5,000 crore as loan growth stays strong", "snippet": "Net interest income grew 9% year on year; bad loans eased slightly.", "companies": ["Demo Bank"]},
+    {"headline": "Top executive quits Demo Bank in first major senior exit", "snippet": "The group head of private banking resigned to pursue other interests; his departure takes effect in February.", "companies": ["Demo Bank"]},
+    {"headline": "Demo Power to raise Rs 10,000 crore for new thermal units", "snippet": "The company will fund three plants through a mix of debt and internal accruals over four years.", "companies": ["Demo Power"]},
+    {"headline": "Large investor said to sell Demo Power shares worth $1.35 billion", "snippet": "The block deal was offered at a 5.5% discount to the previous close, according to people familiar with the matter.", "companies": ["Demo Power"]},
+    {"headline": "Demo Forge shares surge 11% as consortium wins fighter jet project", "snippet": "The stock climbed to a record high after the defence ministry picked the consortium.", "companies": ["Demo Forge"]},
+    {"headline": "Demo Foods names new chief financial officer", "snippet": "She joins from a consumer goods rival and will take charge next month.", "companies": ["Demo Foods"]}
+  ]
+}

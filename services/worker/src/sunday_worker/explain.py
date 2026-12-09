@@ -18,6 +18,7 @@ from dataclasses import dataclass
 
 from .disclosures import http_get
 from .llm import Call, generate
+from .verify import check_claims, sentences
 
 WIKI_EXTRACT = (
     "https://en.wikipedia.org/w/api.php?action=query&prop=extracts&explaintext=1"
@@ -184,7 +185,25 @@ def explain(conn, ctx: PublicCompanyContext, *, subject: str | None = None,
     content = res.data if isinstance(res.data, dict) else {}
     grounded, rate, checked = ground(content, ctx.source_text)
     peers = content.get("peers", [])
+
+    # Second pass: a checker reads each claim against the source; unsupported ones go.
+    summary = sentences(grounded.get("summary", ""))
+    business = grounded.get("business", [])
+    kept_peers = grounded.get("peers", [])
+    claims = (summary + [b["point"] for b in business]
+              + [f"Compared with {p['name']}: {p['relation']}" for p in kept_peers])
+    ok = check_claims(conn, ctx.source_text, claims, feature="verify_explainer",
+                      subject=subject, eval_run=eval_run)
+    n_s, n_b = len(summary), len(business)
+    grounded["summary"] = " ".join(s for s, v in zip(summary, ok[:n_s], strict=True) if v)
+    grounded["business"] = [b for b, v in zip(business, ok[n_s:n_s + n_b], strict=True) if v]
+    grounded["peers"] = [p for p, v in zip(kept_peers, ok[n_s + n_b:], strict=True) if v]
+    dropped = [c for c, v in zip(claims, ok, strict=True) if not v]
+
     metrics = {
+        "verified_rate": (sum(ok) / len(ok)) if ok else 1.0,
+        "dropped_claims": dropped,
+        "usable": bool(grounded["summary"]),
         "specific_peer_rate": (
             sum(is_specific_company(p.get("name", "")) for p in peers) / len(peers) if peers else 1.0
         ),

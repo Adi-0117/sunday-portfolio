@@ -12,7 +12,7 @@
 | Frontend / API | Next.js (App Router, TS) on Vercel |
 | DB | Postgres (Neon) + **pgvector**, Drizzle ORM |
 | Worker | Python 3.12: `casparser` for CAS PDFs, ingestion jobs, RAG pipeline, evals. Docker on Fly.io or Railway |
-| LLMs | $0 only: Gemini free tier for public-data features; a local model (Ollama) for anything touching personal data. One provider interface (`llm.py`) |
+| LLMs | Claude API with Adi's own key (`claude-opus-5-5`) for app features; Gemini free tier as the eval judge (another model family). One provider interface (`llm.py`) with tracing + cost. Local model tried and dropped (2026-12-09) |
 | Tracing | Langfuse (self-hosted or cloud free tier) from the first LLM call |
 | Privacy | Real statements live in `private/` (gitignored, pre-commit hook). Public repo ships a synthetic demo portfolio |
 
@@ -80,10 +80,27 @@
 - [x] Grounding by construction: every point carries a verbatim quote, checked in code; unquoted points are dropped
 - [x] Tracing: every LLM call → `llm_traces` (model version, tokens, latency, errors, cost $0)
 - [x] Eval (`sunday eval-explainers`, `evals/explainer_cases.json`, results in `evals/results/`): grounding, must-mention, specific peers, banned phrases (code) + faithfulness judged by Gemma (another model family). Run 3: 5/5 at 100% on every metric, $0. Run 1 caught "competitors" the source never called competitors; run 2 showed category "peers" ("FMCG companies in India"). Both fixed and now measured
-- [ ] Local model (Ollama, qwen3.5:9b) as a second provider: same eval, side-by-side table. Required before any LLM feature touches the user's own holdings
+- [x] Local model tried (Ollama, qwen3.5:9b on an i7-1250U, no GPU): 10.4 min for one explainer (1,255 output tokens) vs ~3 s on Gemini; 1 of 5 eval cases in over an hour. Dropped: too slow, memory-heavy, laptop-only (no phone). Switched to the Claude API
 - **Phase 1 exit test:** open it on a Sunday and learn something about your own money. ✓ (Regular-plan cost, 357 companies, index-fund gap)
 
 ## Phase 2: News tied to holdings + jargon layer (W5–W9)
+
+**W5: News feed v1** ← *in progress 2026-12-09*
+- [x] Sources tested once each with an honest UA: ET (2 feeds), Mint (2), Moneycontrol, BusinessLine ✓; Business Standard and BSE refused (403) → not used. General feeds only, tagged locally, so no site learns what we hold
+- [x] `sunday news`: store headline + link + feed snippet only; group same story across sources (title Jaccard, ±2 days); re-tag the last 30 days every run
+- [x] Company tagging by alias (full names, "&"/"and", L&T/SBI/HUL-style acronyms, never generic single words, venue names like "BSE" only as "BSE Ltd")
+- [x] Tips, brokerage calls and technical screens flagged and hidden (opinions/chart patterns, not news)
+- [x] Eval `evals/news_tagging.json` (in CI): 29 tagging cases P=1.0 R=1.0, 16 tip cases 100%. Real headlines found the BSE-venue, curly-apostrophe and "N largecap stocks" gaps the first eval missed. Tuned on these cases, so keep adding real misses
+- [x] `/news`: one card per story, ranked by log(₹ exposure) × 36 h half-life, market wraps ×0.3; chips link to company pages
+- [x] AI story cards (`sunday story-cards`): what happened / why it matters / worth watching + terms, from headline + snippet only (`PublicStoryContext`); "₹X of yours" added in code. Every number in "what happened" must appear in the source (code check); failing cards are held back
+- [x] Eval `evals/story_cards.json` (`sunday eval-stories`): 6/6, numbers grounded 100%, faithfulness 100% (Gemma judge), 0 banned, $0
+- [ ] Known judge blind spot: "said to sell" became "reportedly sold" (a plan turned into a done deal) and the judge passed it. Add modality cases (plans vs completed, reports vs confirmed) and a stricter judge rubric
+- [ ] Jargon terms are sometimes trivial ("executive"): filter against a beginner glossary in the jargon layer
+- [x] Switched to Claude (2026-12-09): `claude-haiku-5-5` (cheapest; Adi: "don't use high costing models") as writer and as checker/judge (Gemma dropped: overload errors stalled evals). Real cost per call in `llm_traces.cost_usd`; whole day of runs + evals ≈ $0.04
+- [x] Check step before anything is shown (`verify.py`): each claim re-read against the source, unsupported ones dropped. Caught "HDFC Bank larger than SBI by assets" (reversed; quote check had passed). Evals: raw 92% → shown 100% faithful for explainers and story cards
+- [x] Holdings may go to Claude (Adi's decision 2026-12-09) via `contains_personal_data=True`; Gemini refuses such prompts in code
+- [ ] Jargon layer
+- [ ] Schedule `sunday news` (Windows Task Scheduler) so the feed stays fresh
 - Ingest NSE/BSE announcements and RSS feeds. Dedupe (MinHash or embedding similarity). Tag companies (ISIN/name NER + LLM verification)
 - Rank by **₹ exposure** (direct + look-through) × event importance
 - Every story card: *what happened / why it matters to me / what to watch next*

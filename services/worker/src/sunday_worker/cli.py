@@ -8,6 +8,7 @@
     sunday refresh-navs       # pull today's fund prices from AMFI
     sunday holdings           # look inside your funds (monthly portfolio disclosures)
     sunday nav-history        # daily prices for what-ifs (your funds, twins, yardsticks)
+    sunday news               # fetch news feeds, tag stories to your companies
 """
 
 from __future__ import annotations
@@ -15,6 +16,7 @@ from __future__ import annotations
 import argparse
 import getpass
 import json
+import os
 import sys
 from datetime import date
 from pathlib import Path
@@ -426,9 +428,12 @@ def cmd_explain(args: argparse.Namespace) -> int:
                     with conn.transaction():
                         cur.execute("UPDATE company_profiles SET body = %s WHERE isin = %s", (body, isin))
                 ctx = PublicCompanyContext(name or title, industry, title, body, url or "")
-                content, m = explain(conn, ctx, subject=isin)
+                content, m = explain(conn, ctx, subject=isin, model=args.model)
             except (LLMError, OSError) as e:  # OSError: timeouts and network errors
                 print(f"  ! {title}: {type(e).__name__}: {e}")
+                continue
+            if not m["usable"]:
+                print(f"  ✗ {title}: nothing in the summary survived the check; not saved")
                 continue
             with conn.transaction():
                 cur.execute(
@@ -443,9 +448,38 @@ def cmd_explain(args: argparse.Namespace) -> int:
                      url, m["trace_id"]),
                 )
             flag = " ⚠ banned phrase: " + ", ".join(m["banned"]) if m["banned"] else ""
+            if m["dropped_claims"]:
+                print(f"    dropped {len(m['dropped_claims'])} unsupported claim(s)")
             print(f"  ✓ {title}: grounded {m['grounded_rate']:.0%} of {m['evidence_checked']} quotes, "
                   f"{m['latency_ms'] / 1000:.1f}s{flag}")
             time.sleep(4)  # stay well inside the free tier's per-minute limit
+    return 0
+
+
+def cmd_eval_report(args: argparse.Namespace) -> int:
+    """Markdown table: the latest complete eval run per generator model."""
+    results = sorted((REPO_ROOT / "evals" / "results").glob("explainers-*.json"))
+    latest: dict[str, dict] = {}
+    for f in results:
+        d = json.loads(f.read_text("utf-8"))
+        versions = {r.get("model_version") for r in d["rows"] if r.get("model_version")}
+        gen = ", ".join(sorted(v for v in versions if v)) or d["generator"]
+        latest[gen] = d  # files sort by time, so the newest run per generator wins
+    print("| Generator | Judge | Cases ok | Grounded | Must-mention | Specific peers | Faithful (raw) | "
+          "Faithful (shown) | Banned | Median latency | Cost |")
+    print("|---|---|---|---|---|---|---|---|---|---|---|")
+    for gen, d in latest.items():
+        def f(v):
+            return "–" if v is None else f"{v:.0%}"
+        lat = d.get("median_latency_ms")
+        print(f"| {gen} | {d['judge']} | {d['cases'] - d['errors']}/{d['cases']} | {f(d['grounded_rate'])} | "
+              f"{f(d['must_mention'])} | {f(d.get('specific_peer_rate'))} | "
+              f"{f(d.get('raw_faithfulness'))} | {f(d['faithfulness'])} | "
+              f"{d['banned_total']} | {'–' if lat is None else f'{lat / 1000:.1f} s'} | "
+              f"${d.get('cost_usd', 0):.4f} |")
+    print()
+    print("Faithful = share of claims supported by the source: raw = as the model wrote them, "
+          "shown = after the app's check removed unsupported ones (runs before raw was measured show –).")
     return 0
 
 
@@ -460,8 +494,189 @@ def cmd_eval_explainers(args: argparse.Namespace) -> int:
     print(f"Run {s['run']}  generator={s['generator']}  judge={s['judge']}")
     print(f"  cases {s['cases']} (errors {s["errors"]}, judge errors {s["judge_errors"]})  grounded {s['grounded_rate']}  "
           f"must-mention {s['must_mention']}  specific peers {s['specific_peer_rate']}  "
-          f"faithfulness {s['faithfulness']}  "
-          f"banned {s['banned_total']}  median latency {s['median_latency_ms']} ms  cost $0")
+          f"faithfulness raw {s['raw_faithfulness']} → shown {s['faithfulness']}  "
+          f"banned {s['banned_total']}  median latency {s['median_latency_ms']} ms  "
+          f"cost ${s['cost_usd']:.4f}")
+    return 0
+
+
+def cmd_news(args: argparse.Namespace) -> int:
+    """Fetch publisher RSS feeds, flag tips, tag companies, group duplicate stories."""
+    import time
+    from datetime import timedelta
+
+    from .db import connect
+    from .news import FEEDS, AliasIndex, fetch_feed, is_tip, same_story
+
+    with connect() as conn:
+        cur = conn.cursor()
+        # Tag against every company we know: direct stocks and everything inside our funds.
+        cur.execute(
+            """
+            SELECT isin, name FROM instruments WHERE kind = 'equity'
+            UNION SELECT DISTINCT ON (isin) isin, name FROM fund_constituents
+            WHERE asset_type = 'equity' AND name <> ''
+            """
+        )
+        index = AliasIndex.build(dict(cur.fetchall()))
+        new_items = 0
+        for source in FEEDS:
+            try:
+                items = fetch_feed(source)
+            except Exception as e:  # noqa: BLE001 - one feed failing shouldn't stop the rest
+                print(f"  ! {source}: {type(e).__name__}: {e}")
+                continue
+            added = 0
+            for it in items:
+                with conn.transaction():
+                    cur.execute(
+                        """
+                        INSERT INTO news_items (source, url, title, snippet, published_at)
+                        VALUES (%s, %s, %s, %s, %s)
+                        ON CONFLICT (url) DO NOTHING RETURNING id
+                        """,
+                        (source, it.url, it.title, it.snippet, it.published_at),
+                    )
+                    row = cur.fetchone()
+                    if not row:
+                        continue
+                    item_id = row[0]
+                    added += 1
+                    # Same story from another source within two days joins its cluster.
+                    cur.execute(
+                        "SELECT id, title, coalesce(cluster_id, id) FROM news_items "
+                        "WHERE id <> %s AND published_at BETWEEN %s AND %s",
+                        (item_id, it.published_at - timedelta(days=2),
+                         it.published_at + timedelta(days=2)),
+                    )
+                    cluster = next((c for _, t, c in cur.fetchall() if same_story(t, it.title)), item_id)
+                    cur.execute("UPDATE news_items SET cluster_id = %s WHERE id = %s", (cluster, item_id))
+            print(f"  {source}: {len(items)} in feed, {added} new")
+            new_items += added
+            time.sleep(1)
+
+        # Re-tag the last 30 days every run, so better aliases and tip rules apply to old
+        # stories too. Cheap: a few hundred headlines.
+        cur.execute(
+            "SELECT id, title, coalesce(snippet, '') FROM news_items "
+            "WHERE published_at > now() - interval '30 days'"
+        )
+        recent = cur.fetchall()
+        with conn.transaction():
+            cur.execute(
+                "DELETE FROM news_mentions WHERE method = 'alias' AND item_id = ANY(%s)",
+                ([r[0] for r in recent],),
+            )
+            for item_id, title, snippet in recent:
+                cur.execute("UPDATE news_items SET is_tip = %s WHERE id = %s",
+                            (is_tip(title, snippet), item_id))
+                cur.executemany(
+                    "INSERT INTO news_mentions (item_id, isin, matched) VALUES (%s, %s, %s) "
+                    "ON CONFLICT DO NOTHING",
+                    [(item_id, isin, alias) for isin, alias in index.tag(f"{title}. {snippet}").items()],
+                )
+        cur.execute(
+            "SELECT count(*), count(DISTINCT cluster_id), count(*) FILTER (WHERE is_tip), "
+            "(SELECT count(DISTINCT m.item_id) FROM news_mentions m JOIN news_items n "
+            " ON n.id = m.item_id WHERE NOT n.is_tip) FROM news_items"
+        )
+        total, stories, tips, with_mentions = cur.fetchone()
+    print(f"News: {new_items} new; {total} items as {stories} stories; {tips} tips/screens hidden; "
+          f"{with_mentions} news items mention a company we track")
+    return 0
+
+
+def cmd_story_cards(args: argparse.Namespace) -> int:
+    """AI cards for recent stories about companies you own (headline + snippet only)."""
+    import time
+
+    from .db import connect
+    from .llm import LLMError
+    from .news import FEEDS
+    from .story import PublicStoryContext, write_card
+
+    with connect() as conn:
+        cur = conn.cursor()
+        # Which stories: recent, not tips, mentioning a company you hold (directly or via a
+        # fund). Picking them uses your holdings, but that happens here, locally.
+        cur.execute(
+            """
+            WITH me AS (
+              SELECT h.isin, h.value, i.kind FROM holdings h
+              JOIN portfolios p ON p.id = h.portfolio_id JOIN instruments i ON i.isin = h.isin
+              WHERE p.slug = %s),
+            latest AS (SELECT fund_isin, max(as_of) a FROM fund_disclosures GROUP BY 1),
+            exposure AS (
+              SELECT isin, sum(amt) amt FROM (
+                SELECT c.isin, me.value * c.pct_nav AS amt FROM me
+                JOIN latest l ON l.fund_isin = me.isin
+                JOIN fund_constituents c ON c.fund_isin = l.fund_isin AND c.as_of = l.a
+                WHERE c.asset_type = 'equity'
+                UNION ALL SELECT isin, value FROM me WHERE kind = 'equity') x GROUP BY isin),
+            clusters AS (
+              SELECT coalesce(n.cluster_id, n.id) cluster, min(n.id) first_id,
+                     sum(e.amt) touched, max(n.published_at) newest
+              FROM news_items n
+              JOIN news_mentions m ON m.item_id = n.id
+              JOIN exposure e ON e.isin = m.isin
+              WHERE NOT n.is_tip AND n.published_at > now() - interval '3 days'
+              GROUP BY 1)
+            SELECT c.cluster, n.id, n.title, coalesce(n.snippet, ''), n.source,
+              (SELECT array_agg(DISTINCT coalesce(i.name, f.name)) FROM news_mentions mm
+               LEFT JOIN instruments i ON i.isin = mm.isin
+               LEFT JOIN LATERAL (SELECT name FROM fund_constituents WHERE isin = mm.isin LIMIT 1) f ON true
+               WHERE mm.item_id = n.id)
+            FROM clusters c JOIN news_items n ON n.id = c.first_id
+            LEFT JOIN news_cards k ON k.cluster_id = c.cluster
+            WHERE k.cluster_id IS NULL OR %s
+            ORDER BY c.touched DESC, c.newest DESC LIMIT %s
+            """,
+            (os.environ.get("PORTFOLIO_SLUG", "me"), args.force, args.top),
+        )
+        todo = cur.fetchall()
+        for cluster, item_id, title, snippet, source, names in todo:
+            ctx = PublicStoryContext(title, snippet, source if source not in FEEDS else source.split("_")[0],
+                                     tuple(n for n in (names or []) if n))
+            try:
+                content, m = write_card(conn, ctx, subject=str(item_id), model=args.model)
+            except (LLMError, OSError) as e:
+                print(f"  ! {title[:60]}: {type(e).__name__}")
+                continue
+            with conn.transaction():
+                cur.execute(
+                    """
+                    INSERT INTO news_cards (cluster_id, item_id, model, content, numbers_grounded, trace_id)
+                    VALUES (%s, %s, %s, %s::jsonb, %s, %s)
+                    ON CONFLICT (cluster_id) DO UPDATE SET item_id = EXCLUDED.item_id,
+                      model = EXCLUDED.model, content = EXCLUDED.content,
+                      numbers_grounded = EXCLUDED.numbers_grounded, trace_id = EXCLUDED.trace_id,
+                      created_at = now()
+                    """,
+                    (cluster, item_id, m["model_version"] or "unknown", json.dumps(content),
+                     m["numbers_grounded"] and not m["banned"] and m["usable"], m["trace_id"]),
+                )
+            flag = ("" if m["numbers_grounded"] and not m["banned"] and m["usable"]
+                    else "  ⚠ held back (check failed)")
+            if m["dropped_claims"]:
+                flag += f"  (dropped {len(m['dropped_claims'])} unsupported)"
+            print(f"  ✓ {title[:70]}{flag}")
+            time.sleep(4)
+    return 0
+
+
+def cmd_eval_stories(args: argparse.Namespace) -> int:
+    from .db import connect
+    from .eval_story import run_eval
+
+    with connect() as conn:
+        s = run_eval(conn, REPO_ROOT / "evals" / "story_cards.json", REPO_ROOT / "evals" / "results",
+                     model=args.model)
+    print()
+    print(f"Run {s['run']}  generator={s['generator']}  judge={s['judge']}")
+    print(f"  cases {s['cases']} (errors {s['errors']})  numbers grounded {s['numbers_grounded']}  "
+          f"faithfulness raw {s['raw_faithfulness']} → shown {s['faithfulness']}  "
+          f"banned {s['banned_total']}  "
+          f"median latency {s['median_latency_ms']} ms  cost ${s['cost_usd']:.4f}")
     return 0
 
 
@@ -502,11 +717,28 @@ def main(argv: list[str] | None = None) -> int:
     ex = sub.add_parser("explain", help="AI explainers for your top companies (public text only)")
     ex.add_argument("--top", type=int, default=10)
     ex.add_argument("--force", action="store_true", help="rewrite existing explainers")
+    ex.add_argument("--model", help="e.g. ollama:qwen3.5:9b to write locally (default: LLM_MODEL)")
     ex.set_defaults(fn=cmd_explain)
 
     ee = sub.add_parser("eval-explainers", help="Run the explainer eval (grounding, judge, banned)")
     ee.add_argument("--model", help="generator model to test (default: LLM_MODEL)")
     ee.set_defaults(fn=cmd_eval_explainers)
+
+    er = sub.add_parser("eval-report", help="Comparison table of the latest eval run per model")
+    er.set_defaults(fn=cmd_eval_report)
+
+    nw = sub.add_parser("news", help="Fetch news feeds and tag stories to your companies")
+    nw.set_defaults(fn=cmd_news)
+
+    sc = sub.add_parser("story-cards", help="AI cards for recent stories about your companies")
+    sc.add_argument("--top", type=int, default=15)
+    sc.add_argument("--force", action="store_true")
+    sc.add_argument("--model", help="e.g. ollama:qwen3.5:9b to write locally")
+    sc.set_defaults(fn=cmd_story_cards)
+
+    es = sub.add_parser("eval-stories", help="Run the story card eval")
+    es.add_argument("--model")
+    es.set_defaults(fn=cmd_eval_stories)
 
     hd = sub.add_parser("holdings", help="Look inside your funds (monthly portfolio disclosures)")
     hd.add_argument("--no-fetch", action="store_true", help="only parse files already on disk")

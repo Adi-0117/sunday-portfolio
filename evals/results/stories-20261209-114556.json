@@ -1,0 +1,74 @@
+{
+  "run": "stories-20261209-114556",
+  "generator": "default",
+  "judge": "gemma-4-26b-a4b-it",
+  "cases": 6,
+  "errors": 0,
+  "numbers_grounded": 1.0,
+  "faithfulness": 1.0,
+  "banned_total": 0,
+  "median_latency_ms": 2984.5,
+  "cost_usd": 0.0,
+  "rows": [
+    {
+      "case": 0,
+      "headline": "Demo Bank Q3 profit rises 12% to Rs 5,000 crore as loan grow",
+      "numbers_grounded": true,
+      "banned": 0,
+      "latency_ms": 3500,
+      "model_version": "gemini-3.5-flash-lite",
+      "what_happened": "Demo Bank reported a 12% rise in Q3 profit to Rs 5,000 crore, supported by strong loan growth. Net interest income grew 9% year on year and bad loans eased slightly.",
+      "faithfulness": 1.0
+    },
+    {
+      "case": 1,
+      "headline": "Top executive quits Demo Bank in first major senior exit",
+      "numbers_grounded": true,
+      "banned": 0,
+      "latency_ms": 1921,
+      "model_version": "gemini-3.5-flash-lite",
+      "what_happened": "The group head of private banking at Demo Bank resigned to pursue other interests. His departure takes effect in February, marking the first major senior exit at the company.",
+      "faithfulness": 1.0
+    },
+    {
+      "case": 2,
+      "headline": "Demo Power to raise Rs 10,000 crore for new thermal units",
+      "numbers_grounded": true,
+      "banned": 0,
+      "latency_ms": 2937,
+      "model_version": "gemini-3.5-flash-lite",
+      "what_happened": "Demo Power plans to raise Rs 10,000 crore to fund three new thermal units. The funding will come from a mix of debt and internal accruals over a period of four years.",
+      "faithfulness": 1.0
+    },
+    {
+      "case": 3,
+      "headline": "Large investor said to sell Demo Power shares worth $1.35 bi",
+      "numbers_grounded": true,
+      "banned": 0,
+      "latency_ms": 4375,
+      "model_version": "gemini-3.5-flash-lite",
+      "what_happened": "A large investor reportedly sold Demo Power shares worth $1.35 billion through a block deal offered at a 5.5% discount to the previous close.",
+      "faithfulness": 1.0
+    },
+    {
+      "case": 4,
+      "headline": "Demo Forge shares surge 11% as consortium wins fighter jet p",
+      "numbers_grounded": true,
+      "banned": 0,
+      "latency_ms": 2328,
+      "model_version": "gemini-3.5-flash-lite",
+      "what_happened": "Demo Forge shares surged 11% to a record high after a consortium it belongs to was picked by the defence ministry for a fighter jet project.",
+      "faithfulness": 1.0
+    },
+    {
+      "case": 5,
+      "headline": "Demo Foods names new chief financial officer",
+      "numbers_grounded": true,
+      "banned": 0,
+      "latency_ms": 3032,
+      "model_version": "gemini-3.5-flash-lite",
+      "what_happened": "Demo Foods has named a new chief financial officer. The incoming executive joins from a consumer goods rival and will take charge next month.",
+      "faithfulness": 1.0
+    }
+  ]
+}

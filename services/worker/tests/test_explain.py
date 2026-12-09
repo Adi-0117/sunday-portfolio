@@ -69,3 +69,61 @@ def test_generic_peers_are_dropped():
     ]}
     kept, _, _ = ground(content, SOURCE)
     assert [p["name"] for p in kept["peers"]] == ["Sample Bank"]
+
+
+def test_local_models_route_to_ollama_and_schemas_convert():
+    from sunday_worker.llm import _lower_types, provider_of
+
+    assert provider_of("ollama:qwen3.5:9b") == "ollama"
+    assert provider_of("gemini-flash-lite-latest") == "gemini"
+    schema = {"type": "OBJECT", "properties": {"a": {"type": "ARRAY", "items": {"type": "STRING"}}}}
+    assert _lower_types(schema) == {
+        "type": "object", "properties": {"a": {"type": "array", "items": {"type": "string"}}}
+    }
+
+
+def test_claude_routing_and_strict_schema():
+    from sunday_worker.llm import _strict_schema, provider_of
+
+    assert provider_of("claude-opus-5-5") == "claude"
+    schema = {"type": "OBJECT", "properties": {"a": {"type": "ARRAY", "items": {
+        "type": "OBJECT", "properties": {"b": {"type": "STRING"}}}}}}
+    out = _strict_schema(schema)
+    assert out["type"] == "object" and out["additionalProperties"] is False
+    assert out["properties"]["a"]["items"]["additionalProperties"] is False
+
+
+def test_personal_data_never_goes_to_gemini():
+    with pytest.raises(LLMError, match="never goes to Gemini"):
+        generate(None, Call(feature="t", prompt="I hold Rs 2,495 of HDFC Bank",
+                            model="gemini-flash-lite-latest", contains_personal_data=True))
+
+
+def test_default_model_is_the_cheap_claude():
+    from sunday_worker.llm import DEFAULT_MODEL
+
+    assert DEFAULT_MODEL == "claude-haiku-5-5"
+
+
+def test_unsupported_claims_are_dropped_before_showing(monkeypatch):
+    """The check step removes a reversed comparison even though its quote is real."""
+    import sunday_worker.explain as ex
+    from sunday_worker.llm import LLMResult
+
+    content = {
+        "summary": "Demo Bank is an Indian bank. It earns interest on loans.",
+        "business": [{"point": "Interest on loans", "evidence": "interest on loans to households"}],
+        "peers": [{"name": "Sample Bank", "relation": "smaller than Demo Bank",
+                   "evidence": "Its main rivals include Sample Bank"}],
+        "terms": [], "watch": [],
+    }
+    monkeypatch.setattr(ex, "generate", lambda conn, call: LLMResult(
+        text="", data=content, model="m", model_version="m", input_tokens=1, output_tokens=1,
+        thinking_tokens=None, latency_ms=1))
+    # summary sentence 2 and the peer relation are unsupported
+    monkeypatch.setattr(ex, "check_claims", lambda conn, src, claims, **kw: [True, False, True, False])
+    out, m = ex.explain(None, PublicCompanyContext("Demo Bank", "Banks", "Demo Bank", SOURCE, "u"))
+    assert out["summary"] == "Demo Bank is an Indian bank."
+    assert [b["point"] for b in out["business"]] == ["Interest on loans"]
+    assert out["peers"] == []
+    assert m["verified_rate"] == 0.5 and m["usable"] and len(m["dropped_claims"]) == 2

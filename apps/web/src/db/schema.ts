@@ -221,3 +221,51 @@ export const companyExplainers = pgTable("company_explainers", {
   traceId: integer("trace_id"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+/**
+ * One news story from a publisher RSS feed. Per the news rule we keep only the headline,
+ * link and the feed's own short snippet; never the article body.
+ */
+export const newsItems = pgTable(
+  "news_items",
+  {
+    id: serial("id").primaryKey(),
+    source: text("source").notNull(), // "et_markets", "livemint_companies", ...
+    url: text("url").notNull().unique(),
+    title: text("title").notNull(),
+    snippet: text("snippet"), // the feed's description, trimmed
+    publishedAt: timestamp("published_at", { withTimezone: true }).notNull(),
+    /** Same story from several sources shares a cluster (the earliest item's id). */
+    clusterId: integer("cluster_id"),
+    /** Brokerage tips ("Buy X; target Rs Y"): opinions, not news. Hidden by default. */
+    isTip: boolean("is_tip").notNull().default(false),
+    fetchedAt: timestamp("fetched_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("news_items_published").on(t.publishedAt), index("news_items_cluster").on(t.clusterId)],
+);
+
+/** Which companies a story mentions, and how we know. */
+export const newsMentions = pgTable(
+  "news_mentions",
+  {
+    itemId: integer("item_id")
+      .notNull()
+      .references(() => newsItems.id, { onDelete: "cascade" }),
+    isin: text("isin").notNull(),
+    matched: text("matched").notNull(), // the alias that matched, e.g. "HDFC Bank"
+    method: text("method", { enum: ["alias", "llm"] }).notNull().default("alias"),
+  },
+  (t) => [primaryKey({ columns: [t.itemId, t.isin] }), index("news_mentions_isin").on(t.isin)],
+);
+
+/** AI story card for one news story cluster: written from the public headline + snippet only. */
+export const newsCards = pgTable("news_cards", {
+  clusterId: integer("cluster_id").primaryKey(),
+  itemId: integer("item_id").notNull(),
+  model: text("model").notNull(),
+  content: jsonb("content").notNull(), // { what_happened, why_it_matters, watch, terms[] }
+  /** Every number in what_happened appears in the headline/snippet (checked in code). */
+  numbersGrounded: boolean("numbers_grounded").notNull(),
+  traceId: integer("trace_id"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});

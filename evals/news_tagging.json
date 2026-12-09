@@ -1,0 +1,250 @@
+{
+  "description": "Tagging eval: which companies does a headline mention? Headlines are written for this eval (not copied from publishers) and mimic real Indian market headlines, including traps where a company's name is also an ordinary word. 'companies' is the fixed universe to tag against.",
+  "companies": {
+    "INE040A01034": "HDFC Bank Limited",
+    "INE090A01021": "ICICI Bank Limited",
+    "INE062A01020": "State Bank of India",
+    "INE018A01030": "Larsen & Toubro Limited",
+    "INE154A01025": "ITC Limited",
+    "INE522F01014": "Coal India Limited",
+    "INE280A01028": "Titan Company Limited",
+    "INE752E01010": "Power Grid Corporation of India Limited",
+    "INE009A01021": "Infosys Limited",
+    "INE030A01027": "Hindustan Unilever Limited",
+    "INE066F01020": "Hindustan Aeronautics Limited",
+    "INE00H001014": "Swiggy Limited",
+    "INE171A01029": "The Federal Bank Limited",
+    "INE027H01010": "Max Healthcare Institute Limited",
+    "INE019A01038": "JSW Steel Limited",
+    "INE296A01032": "Bajaj Finance Limited",
+    "INE918I01026": "Bajaj Finserv Limited",
+    "INE118H01025": "BSE Limited",
+    "INE814H01029": "ADANI POWER LTD"
+  },
+  "cases": [
+    {
+      "text": "HDFC Bank Q3 profit rises 12% as loan growth stays strong",
+      "expect": [
+        "INE040A01034"
+      ]
+    },
+    {
+      "text": "ICICI Bank and SBI raise fixed deposit rates by 25 bps",
+      "expect": [
+        "INE090A01021",
+        "INE062A01020"
+      ]
+    },
+    {
+      "text": "L&T bags order worth up to Rs 5,000 crore in Middle East",
+      "expect": [
+        "INE018A01030"
+      ]
+    },
+    {
+      "text": "Larsen and Toubro shares hit record high after order win",
+      "expect": [
+        "INE018A01030"
+      ]
+    },
+    {
+      "text": "ITC hotels demerger: what shareholders get",
+      "expect": [
+        "INE154A01025"
+      ]
+    },
+    {
+      "text": "Coal prices rise as winter demand picks up",
+      "expect": []
+    },
+    {
+      "text": "Coal India production up 6% in November",
+      "expect": [
+        "INE522F01014"
+      ]
+    },
+    {
+      "text": "Titan Company jewellery sales grow 20% in festive quarter",
+      "expect": [
+        "INE280A01028"
+      ]
+    },
+    {
+      "text": "A titan of Indian industry steps down after four decades",
+      "expect": []
+    },
+    {
+      "text": "Power Grid to invest Rs 20,000 crore in transmission lines",
+      "expect": [
+        "INE752E01010"
+      ]
+    },
+    {
+      "text": "Power cuts hit northern states as grid demand peaks",
+      "expect": []
+    },
+    {
+      "text": "Infosys wins $500 million deal from European bank",
+      "expect": [
+        "INE009A01021"
+      ]
+    },
+    {
+      "text": "HUL cuts soap prices as palm oil costs ease",
+      "expect": [
+        "INE030A01027"
+      ]
+    },
+    {
+      "text": "Hindustan Unilever names new chief financial officer",
+      "expect": [
+        "INE030A01027"
+      ]
+    },
+    {
+      "text": "HAL gets defence ministry nod for 97 fighter jets",
+      "expect": [
+        "INE066F01020"
+      ]
+    },
+    {
+      "text": "Swiggy's quick commerce arm narrows losses",
+      "expect": [
+        "INE00H001014"
+      ]
+    },
+    {
+      "text": "Federal Bank appoints new MD and CEO",
+      "expect": [
+        "INE171A01029"
+      ]
+    },
+    {
+      "text": "US Federal Reserve holds rates steady; Indian markets rise",
+      "expect": []
+    },
+    {
+      "text": "Max Healthcare to add 1,000 beds in Delhi NCR",
+      "expect": [
+        "INE027H01010"
+      ]
+    },
+    {
+      "text": "Max pain for midcaps as FIIs sell",
+      "expect": []
+    },
+    {
+      "text": "JSW Steel output rises 8% year on year",
+      "expect": [
+        "INE019A01038"
+      ]
+    },
+    {
+      "text": "Steel stocks fall as China exports surge",
+      "expect": []
+    },
+    {
+      "text": "Bajaj Finance AUM crosses Rs 4 lakh crore",
+      "expect": [
+        "INE296A01032"
+      ]
+    },
+    {
+      "text": "Bajaj Finserv stake sale: what it means for Bajaj Finance",
+      "expect": [
+        "INE918I01026",
+        "INE296A01032"
+      ]
+    },
+    {
+      "text": "Sensex, Nifty end flat ahead of RBI policy",
+      "expect": []
+    },
+    {
+      "text": "Demo Engineering shares make strong debut, list 30% higher on BSE",
+      "expect": []
+    },
+    {
+      "text": "Demo Baby Products lists flat on NSE, BSE",
+      "expect": []
+    },
+    {
+      "text": "BSE Ltd shares jump 8% as derivatives volumes hit a record",
+      "expect": [
+        "INE118H01025"
+      ]
+    },
+    {
+      "text": "Adani Power to raise Rs 10,000 crore for new thermal units",
+      "expect": [
+        "INE814H01029"
+      ]
+    }
+  ],
+  "tip_cases": [
+    {
+      "text": "Buy Demo Bank; target of Rs 1,850: Demo Securities",
+      "tip": true
+    },
+    {
+      "text": "Broker's Call: Adani Power (Outperform)",
+      "tip": true
+    },
+    {
+      "text": "Adani Power falls 5% after block deals; should you buy, sell or hold?",
+      "tip": true
+    },
+    {
+      "text": "Demo Cables among four stocks showing RSI trending up",
+      "tip": true
+    },
+    {
+      "text": "Demo Agro among 8 stocks that hit 52-week lows",
+      "tip": true
+    },
+    {
+      "text": "Negative breakout: these 4 stocks closed below their 200 DMA",
+      "tip": true
+    },
+    {
+      "text": "HDFC Bank Q3 profit rises 12% as loan growth stays strong",
+      "tip": false
+    },
+    {
+      "text": "Adani Power to raise Rs 10,000 crore for new thermal units",
+      "tip": false
+    },
+    {
+      "text": "Swiggy shares fall to record low as quick commerce losses widen",
+      "tip": false
+    },
+    {
+      "text": "Godrej Consumer Products names new chief financial officer",
+      "tip": false
+    },
+    {
+      "text": "Broker’s Call: Demo Remedies (Buy)",
+      "tip": true
+    },
+    {
+      "text": "Demo Airtel among 8 largecap stocks Demo Securities sees rising up to 23%",
+      "tip": true
+    },
+    {
+      "text": "Weekly winners: 7 Nifty 500 stocks delivered double-digit returns",
+      "tip": true
+    },
+    {
+      "text": "ONGC, Coal India among top 10 dividend-yield stocks. Do you own any?",
+      "tip": true
+    },
+    {
+      "text": "These three Indian defence firms enter the world's top 100 arms producers",
+      "tip": false
+    },
+    {
+      "text": "HDFC Bank gains modestly despite senior banker's exit",
+      "tip": false
+    }
+  ]
+}

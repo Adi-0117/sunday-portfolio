@@ -43,12 +43,21 @@ Output lands in `private/portfolio/` with personal identifiers stripped. Then:
 
 4. `sunday load --me` merges your latest statements into the database and pulls today's fund prices from AMFI.
 5. Set `PORTFOLIO_SLUG=me` in `.env` and open `/portfolio`.
-6. `sunday holdings` looks inside your funds (monthly SEBI disclosures), `sunday nav-history` fetches daily prices for what-ifs, and `sunday profiles` adds company background.
+6. `sunday news` fetches market news and tags stories to your companies. `sunday holdings` looks inside your funds (monthly SEBI disclosures), `sunday nav-history` fetches daily prices for what-ifs, and `sunday profiles` adds company background.
 
 ### Evals
 
 `sunday eval-profiles` scores the company→Wikipedia matcher on `evals/profile_matching.json`.
-`sunday eval-explainers` scores the AI company explainers (grounding, faithfulness via an LLM judge, banned advice phrases). Needs a free `GEMINI_API_KEY` in `.env`; results land in `evals/results/`.
+`sunday eval-explainers` and `sunday eval-stories` score the AI company explainers and news story cards: quotes and numbers checked in code, plus faithfulness judged claim by claim. `sunday eval-report` prints the comparison. Latest (Claude Haiku 5.5, Dec 2026):
+
+| Generator | Judge | Cases ok | Grounded | Must-mention | Specific peers | Faithful (raw) | Faithful (shown) | Banned | Median latency | Cost |
+|---|---|---|---|---|---|---|---|---|---|---|
+| gemini-3.5-flash-lite | gemma-4-26b-a4b-it | 5/5 | 100% | 100% | 100% | – | 100% | 0 | 3.6 s | $0.0000 |
+| claude-haiku-5-5 | claude-haiku-5-5 | 5/5 | 100% | 100% | 100% | 92% | 100% | 0 | 4.1 s | $0.0092 |
+
+"Raw" is as the model wrote it; "shown" is after the app's own check removes claims the source doesn't support. A local model (qwen3.5:9b via Ollama, laptop CPU) took 10.4 min for one explainer and was dropped.
+
+The AI features need `ANTHROPIC_API_KEY` in `.env`.
 
 ## Privacy
 

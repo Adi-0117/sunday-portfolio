@@ -6,6 +6,7 @@ import { Suspense } from "react";
 
 const LINKS = [
   { href: "/portfolio", label: "Portfolio" },
+  { href: "/news", label: "News" },
   { href: "/companies", label: "Companies" },
   { href: "/what-if", label: "What if" },
 ];

@@ -1,0 +1,72 @@
+{
+  "run": "explainers-20261209-125750",
+  "generator": "default",
+  "judge": "claude-haiku-5-5",
+  "cases": 5,
+  "errors": 0,
+  "judge_errors": 0,
+  "grounded_rate": 1.0,
+  "must_mention": 1.0,
+  "specific_peer_rate": 1.0,
+  "faithfulness": 0.916,
+  "banned_total": 0,
+  "median_latency_ms": 4171,
+  "cost_usd": 0.006893,
+  "rows": [
+    {
+      "name": "HDFC Bank Limited",
+      "grounded_rate": 1.0,
+      "specific_peer_rate": 1.0,
+      "must_mention": 1.0,
+      "banned": 0,
+      "latency_ms": 4641,
+      "output_tokens": 874,
+      "model_version": "claude-haiku-5-5",
+      "faithfulness": 0.8888888888888888
+    },
+    {
+      "name": "Infosys Limited",
+      "grounded_rate": 1.0,
+      "specific_peer_rate": 1.0,
+      "must_mention": 1.0,
+      "banned": 0,
+      "latency_ms": 4171,
+      "output_tokens": 560,
+      "model_version": "claude-haiku-5-5",
+      "faithfulness": 0.8333333333333334
+    },
+    {
+      "name": "ITC Limited",
+      "grounded_rate": 1.0,
+      "specific_peer_rate": 1.0,
+      "must_mention": 1.0,
+      "banned": 0,
+      "latency_ms": 3296,
+      "output_tokens": 682,
+      "model_version": "claude-haiku-5-5",
+      "faithfulness": 1.0
+    },
+    {
+      "name": "Coal India Limited",
+      "grounded_rate": 1.0,
+      "specific_peer_rate": 1.0,
+      "must_mention": 1.0,
+      "banned": 0,
+      "latency_ms": 3733,
+      "output_tokens": 660,
+      "model_version": "claude-haiku-5-5",
+      "faithfulness": 0.8571428571428571
+    },
+    {
+      "name": "Titan Company Limited",
+      "grounded_rate": 1.0,
+      "specific_peer_rate": 1.0,
+      "must_mention": 1.0,
+      "banned": 0,
+      "latency_ms": 4360,
+      "output_tokens": 582,
+      "model_version": "claude-haiku-5-5",
+      "faithfulness": 1.0
+    }
+  ]
+}
