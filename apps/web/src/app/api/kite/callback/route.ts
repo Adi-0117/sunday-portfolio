@@ -1,5 +1,6 @@
 // "Refresh from Zerodha", step 2: Zerodha sends Adi back here with a one-time request
-// token. We check the state from step 1, hand the token to the worker on stdin (it opens
+// token. We check the login and the state from step 1, hand the token to the worker (on
+// stdin locally, in a POST body to the private worker service in the cloud; it opens
 // a session, reads holdings and trades, ends the session, reloads the portfolio), then
 // return to /portfolio with the outcome. No Zerodha token is stored anywhere.
 
@@ -7,8 +8,9 @@ import { timingSafeEqual } from "node:crypto";
 
 import { NextResponse, type NextRequest } from "next/server";
 
+import { currentSlug } from "@/lib/auth";
 import { callbackUrl } from "@/lib/kite";
-import { runWorker } from "@/lib/worker";
+import { callWorker, remoteWorker, runWorker } from "@/lib/worker";
 
 function same(a: string, b: string): boolean {
   const x = Buffer.from(a);
@@ -17,6 +19,7 @@ function same(a: string, b: string): boolean {
 }
 
 export async function GET(request: NextRequest) {
+  await currentSlug();
   const q = request.nextUrl.searchParams;
   const back = new URL("/portfolio", callbackUrl().origin);
   const expected = request.cookies.get("kite_state")?.value ?? "";
@@ -36,8 +39,13 @@ export async function GET(request: NextRequest) {
   if (!/^[A-Za-z0-9]{8,64}$/.test(token)) return done("error", "Zerodha didn't send a usable login token.");
 
   try {
-    const out = await runWorker(["kite-sync", "--json"], token + "\n", 180_000);
-    const result = JSON.parse(out.slice(out.lastIndexOf("{\"ok\"")));
+    let result: { ok: boolean; error?: string };
+    if (remoteWorker()) {
+      result = await callWorker("/kite-sync", { request_token: token }, 180_000);
+    } else {
+      const out = await runWorker(["kite-sync", "--json"], token + "\n", 180_000);
+      result = JSON.parse(out.slice(out.lastIndexOf("{\"ok\"")));
+    }
     return result.ok ? done("ok") : done("error", result.error);
   } catch (e) {
     return done("error", e instanceof Error ? e.message : String(e));

@@ -1,0 +1,54 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+import { authConfig, isAllowed, isPublicPath, makeSession, readSession, safeNext } from "./session.ts";
+
+const SECRET = "s".repeat(40);
+const cfg = { clientId: "id", clientSecret: "sec", secret: SECRET, allowedId: "12345" };
+
+test("a session round-trips and expires", () => {
+  const now = 1_800_000_000_000;
+  const c = makeSession("12345", SECRET, now);
+  assert.equal(readSession(c, SECRET, now + 1000), "12345");
+  assert.equal(readSession(c, SECRET, now + 31 * 86_400_000), null);
+});
+
+test("tampered, re-signed or garbage cookies are refused", () => {
+  const c = makeSession("12345", SECRET);
+  const [payload, mac] = c.split(".");
+  const forged = Buffer.from(JSON.stringify({ uid: "12345", exp: Date.now() + 1e12 })).toString("base64url");
+  assert.equal(readSession(`${forged}.${mac}`, SECRET), null);
+  assert.equal(readSession(`${payload}.${mac}x`, SECRET), null);
+  assert.equal(readSession(c, "t".repeat(40)), null);
+  for (const junk of [undefined, "", ".", "abc", "a.b.c", `${payload}.`]) assert.equal(readSession(junk, SECRET), null);
+});
+
+test("only the allowed account gets in", () => {
+  assert.ok(isAllowed(makeSession("12345", SECRET), cfg));
+  assert.ok(!isAllowed(makeSession("99999", SECRET), cfg));
+});
+
+test("login is off locally with nothing set, and refused on Vercel unless fully set", () => {
+  assert.equal(authConfig({}).mode, "off");
+  assert.equal(authConfig({ VERCEL: "1" }).mode, "misconfigured");
+  assert.equal(authConfig({ AUTH_GITHUB_ID: "x" }).mode, "misconfigured");
+  const full = { AUTH_GITHUB_ID: "a", AUTH_GITHUB_SECRET: "b", AUTH_SECRET: SECRET, AUTH_ALLOWED_GITHUB_ID: "123" };
+  assert.equal(authConfig(full).mode, "on");
+  assert.equal(authConfig({ ...full, VERCEL: "1" }).mode, "on");
+  assert.equal(authConfig({ ...full, AUTH_SECRET: "short" }).mode, "misconfigured");
+  assert.equal(authConfig({ ...full, AUTH_ALLOWED_GITHUB_ID: "Adi-0117" }).mode, "misconfigured");
+});
+
+test("after login, only go to paths on this site", () => {
+  assert.equal(safeNext("/portfolio"), "/portfolio");
+  assert.equal(safeNext("/story/INE040A01034?x=1"), "/story/INE040A01034?x=1");
+  for (const bad of [null, undefined, "", "https://evil.example", "//evil.example", "/\\evil.example", "/api/auth/login"]) {
+    assert.equal(safeNext(bad), "/today");
+  }
+});
+
+test("public paths are only the login page and the auth routes", () => {
+  assert.ok(isPublicPath("/login"));
+  assert.ok(isPublicPath("/api/auth/callback"));
+  for (const p of ["/", "/portfolio", "/api/kite/login", "/login/x", "/api/authx"]) assert.ok(!isPublicPath(p), p);
+});

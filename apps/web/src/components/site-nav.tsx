@@ -48,7 +48,7 @@ function ActiveNavLinks() {
 }
 
 /** The bar is static; only the "you are here" highlight depends on the URL, so it streams. */
-export function SiteNav() {
+export function SiteNav({ right }: { right?: React.ReactNode }) {
   return (
     <header className="border-b border-[var(--border)] bg-[var(--surface-1)]">
       <nav className="mx-auto flex w-full max-w-5xl items-center gap-6 px-5 py-3 sm:px-8">
@@ -58,6 +58,7 @@ export function SiteNav() {
         <Suspense fallback={<NavLinks path={null} />}>
           <ActiveNavLinks />
         </Suspense>
+        {right && <div className="ml-auto">{right}</div>}
       </nav>
     </header>
   );

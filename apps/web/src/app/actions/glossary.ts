@@ -1,13 +1,14 @@
 "use server";
 
 // Server Functions for the jargon layer. They're reachable by any POST to this app, so
-// every input is validated against the glossary. The app has no login yet: it's meant to
-// run on Adi's own machine. On the public demo portfolio nothing is written; the browser
-// keeps learning progress instead.
+// every input is validated against the glossary, and the login is checked first
+// (currentSlug). On the demo portfolio nothing is written; the browser keeps learning
+// progress instead.
 
 import { and, eq, sql } from "drizzle-orm";
 import { connection } from "next/server";
 
+import { currentSlug } from "@/lib/auth";
 import { db, schema } from "@/db";
 import { GLOSSARY_BY_SLUG } from "@/lib/glossary";
 import { loadExampleContext } from "@/lib/glossary-data";
@@ -28,7 +29,7 @@ function slugOk(term: string) {
 
 async function portfolioSlug() {
   await connection();
-  const slug = process.env.PORTFOLIO_SLUG ?? "demo";
+  const slug = await currentSlug();
   const p = await getPortfolio(slug);
   return { slug, demo: !p || p.isDemo };
 }

@@ -11,13 +11,15 @@ private, no API. Search modes (compared by `sunday eval-retrieval`):
 from __future__ import annotations
 
 import hashlib
+import os
 from dataclasses import dataclass
 from pathlib import Path
 
 from .chunking import STRATEGIES
 
 MODEL_NAME = "BAAI/bge-small-en-v1.5"
-CACHE_DIR = Path(__file__).resolve().parents[2] / ".cache" / "fastembed"  # gitignored
+# Local models (gitignored). The cloud image downloads them at build time into the same place.
+CACHE_DIR = Path(os.environ.get("SUNDAY_MODEL_CACHE") or Path(__file__).resolve().parents[2] / ".cache" / "fastembed")
 RRF_K = 60
 CANDIDATES = 30
 

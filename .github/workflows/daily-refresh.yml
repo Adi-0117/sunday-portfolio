@@ -1,0 +1,37 @@
+# Asks the private cloud worker to run the daily refresh. This repo is public, so its
+# Action logs are public too: the job only sends a signed ping and prints the HTTP status.
+# All output stays in the private worker's own logs.
+name: Daily refresh
+
+on:
+  schedule:
+    - cron: "30 2 * * *" # 08:00 in India
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      WORKER_URL: ${{ secrets.WORKER_URL }}
+      WORKER_TOKEN: ${{ secrets.WORKER_TOKEN }}
+      HF_TOKEN: ${{ secrets.HF_TOKEN }}
+    steps:
+      - name: Start the refresh
+        run: |
+          if [ -z "$WORKER_URL" ] || [ -z "$WORKER_TOKEN" ]; then
+            echo "Worker not configured; nothing to do."
+            exit 0
+          fi
+          # A sleeping Space takes a minute or two to wake: try for up to ~6 minutes.
+          for i in 1 2 3 4 5 6 7 8; do
+            code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 40 -X POST "$WORKER_URL/refresh" \
+              -H "Authorization: Bearer $HF_TOKEN" -H "X-Worker-Token: $WORKER_TOKEN" \
+              -H "Content-Type: application/json" -d '{"trigger":"schedule"}' || true)
+            echo "attempt $i: HTTP $code"
+            if [ "$code" = "200" ]; then exit 0; fi
+            sleep 45
+          done
+          exit 1

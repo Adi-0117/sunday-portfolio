@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
 
+import { currentSlug } from "@/lib/auth";
 import { GLOSSARY } from "@/lib/glossary";
 import { termOfDay } from "@/lib/habit";
 import { sourceLabel, timeAgo } from "@/lib/news";
@@ -27,7 +28,7 @@ export default function TodayPage() {
 
 async function TodayContent() {
   await connection();
-  const slug = process.env.PORTFOLIO_SLUG ?? "demo";
+  const slug = await currentSlug();
   const p = await getPortfolio(slug);
   const demo = !p || p.isDemo;
   const [news, habit, learned] = await Promise.all([getNews(slug), habitState(slug, demo), learnedSlugs(slug, demo)]);

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
 
+import { currentSlug } from "@/lib/auth";
 import { getPortfolio } from "@/lib/portfolio";
 import { answeredThisWeek, habitState, loadQuiz, publicView } from "@/lib/quiz-data";
 
@@ -21,7 +22,7 @@ export default function QuizPage() {
 
 async function QuizContent() {
   await connection();
-  const slug = process.env.PORTFOLIO_SLUG ?? "demo";
+  const slug = await currentSlug();
   const p = await getPortfolio(slug);
   const demo = !p || p.isDemo;
   const { week, questions } = await loadQuiz(slug, demo);

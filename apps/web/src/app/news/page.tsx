@@ -3,6 +3,7 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 
+import { currentSlug } from "@/lib/auth";
 import { Glossed, Term } from "@/components/glossary";
 import { SpreadGraph } from "@/components/spread-graph";
 import { displayName, rupees } from "@/lib/format";
@@ -32,7 +33,7 @@ export default function NewsPage() {
 
 async function NewsContent() {
   await connection();
-  const slug = process.env.PORTFOLIO_SLUG ?? "demo";
+  const slug = await currentSlug();
   const [news, threads] = await Promise.all([getNews(slug), getThreads(slug)]);
   if (!news) return <p className="text-[var(--text-secondary)]">No portfolio loaded.</p>;
   const now = new Date();

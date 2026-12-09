@@ -2,6 +2,9 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { GlossaryProvider } from "@/components/glossary";
 import { SiteNav } from "@/components/site-nav";
+import { signedIn } from "@/lib/auth";
+
+import { Suspense } from "react";
 
 import "./globals.css";
 
@@ -28,10 +31,28 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="min-h-full flex flex-col font-sans">
         <GlossaryProvider>
-          <SiteNav />
+          <SiteNav
+            right={
+              <Suspense fallback={null}>
+                <SignOut />
+              </Suspense>
+            }
+          />
           {children}
         </GlossaryProvider>
       </body>
     </html>
+  );
+}
+
+/** Shown only when the login is on and you're signed in. POST, so no link can sign you out. */
+async function SignOut() {
+  if (!(await signedIn())) return null;
+  return (
+    <form action="/api/auth/logout" method="post">
+      <button type="submit" className="text-sm text-[var(--text-secondary)] hover:text-[var(--text-primary)]">
+        Sign out
+      </button>
+    </form>
   );
 }

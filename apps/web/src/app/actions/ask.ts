@@ -1,14 +1,15 @@
 "use server";
 
 // Ask anything: runs the Python worker's `sunday ask --json` (retrieval, Claude answer with
-// citations, claim check) and returns its JSON. The question is passed as an argument to
-// execFile (no shell), so its text can't run commands. Reachable by any POST: fine on
-// Adi's machine; needs auth and rate limits before this is deployed (roadmap step 2).
+// citations, claim check) and returns its JSON: locally as a program (the question is an
+// execFile argument, no shell), in the cloud over HTTP to the worker service. Reachable by
+// any POST, so it checks the login first (currentSlug).
 
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 
-import { workerBin } from "@/lib/worker";
+import { currentSlug } from "@/lib/auth";
+import { callWorker, remoteWorker, workerBin } from "@/lib/worker";
 
 const run = promisify(execFile);
 
@@ -32,14 +33,20 @@ export async function ask(question: string): Promise<AskResult> {
   const q = question.trim();
   if (q.length < 3) return { ok: false, error: "Ask a question first." };
   if (q.length > MAX_QUESTION) return { ok: false, error: `Please keep it under ${MAX_QUESTION} characters.` };
+  await currentSlug();
   try {
-    const { stdout } = await run(workerBin(), ["ask", "--json", q], {
-      env: { ...process.env, PYTHONIOENCODING: "utf-8" },
-      timeout: 120_000,
-      maxBuffer: 4 * 1024 * 1024,
-      windowsHide: true,
-    });
-    const out = JSON.parse(stdout.slice(stdout.indexOf("{")));
+    let out;
+    if (remoteWorker()) {
+      out = await callWorker<Record<string, never>>("/ask", { question: q });
+    } else {
+      const { stdout } = await run(workerBin(), ["ask", "--json", q], {
+        env: { ...process.env, PYTHONIOENCODING: "utf-8" },
+        timeout: 120_000,
+        maxBuffer: 4 * 1024 * 1024,
+        windowsHide: true,
+      });
+      out = JSON.parse(stdout.slice(stdout.indexOf("{")));
+    }
     return {
       ok: true,
       sentences: out.blocks,

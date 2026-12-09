@@ -417,3 +417,36 @@ export const storyThreads = pgTable("story_threads", {
   traceId: integer("trace_id"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+/**
+ * The private, PII-free summary of each imported statement (CAS, tradebook, Zerodha
+ * snapshot): what `sunday load --me` merges. Kept here rather than only as files on the
+ * laptop so the cloud worker can re-merge after a Zerodha refresh. No PAN, folio or demat
+ * numbers: importers strip those before this point.
+ */
+export const portfolioImports = pgTable(
+  "portfolio_imports",
+  {
+    source: text("source").notNull(), // "cams", "cdsl", "zerodha_tradebook", "kite", ...
+    asOf: date("as_of", { mode: "string" }).notNull(),
+    data: jsonb("data").notNull(), // the normalized Portfolio model
+    importedAt: timestamp("imported_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.source, t.asOf] })],
+);
+
+/** Every trade and fund order seen at a Zerodha refresh (keys are salted hashes, no IDs). */
+export const kiteTradeLog = pgTable("kite_trade_log", {
+  key: text("key").primaryKey(),
+  entry: jsonb("entry").notNull(),
+  seenAt: timestamp("seen_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** Daily refresh runs (prices, news, cards, stories, quiz): when, and which steps failed. */
+export const refreshRuns = pgTable("refresh_runs", {
+  id: serial("id").primaryKey(),
+  trigger: text("trigger").notNull(), // "schedule", "open", "manual"
+  startedAt: timestamp("started_at", { withTimezone: true }).notNull().defaultNow(),
+  finishedAt: timestamp("finished_at", { withTimezone: true }),
+  failed: jsonb("failed").notNull().default([]), // step names that failed
+});

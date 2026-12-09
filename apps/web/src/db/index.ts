@@ -17,7 +17,9 @@ if (!url) throw new Error("DATABASE_URL is not set (see .env.example at the repo
 
 // Reuse one client across hot reloads in dev.
 const globalForDb = globalThis as unknown as { pg?: ReturnType<typeof postgres> };
-const client = globalForDb.pg ?? postgres(url, { max: 5 });
+// Neon's pooled endpoint (PgBouncer, transaction mode) can't keep prepared statements.
+const pooled = url.includes("-pooler.");
+const client = globalForDb.pg ?? postgres(url, { max: pooled ? 3 : 5, prepare: !pooled });
 if (process.env.NODE_ENV !== "production") globalForDb.pg = client;
 
 export const db = drizzle(client, { schema });

@@ -43,6 +43,7 @@ def cmd_import_cas(args: argparse.Namespace) -> int:
     PRIVATE_DIR.mkdir(parents=True, exist_ok=True)
     out = PRIVATE_DIR / f"{portfolio.sources[0]}-{portfolio.as_of.isoformat()}.json"
     out.write_text(portfolio.model_dump_json(indent=2), encoding="utf-8")
+    save_private(portfolio)
     print(
         f"Imported {len(portfolio.funds)} funds, {len(portfolio.equities)} stocks "
         f"(₹{portfolio.total_value:,.0f}) -> {out.relative_to(REPO_ROOT)}"
@@ -68,6 +69,7 @@ def cmd_import_tradebook(args: argparse.Namespace) -> int:
     PRIVATE_DIR.mkdir(parents=True, exist_ok=True)
     out = PRIVATE_DIR / f"{portfolio.sources[0]}-{portfolio.as_of.isoformat()}.json"
     out.write_text(portfolio.model_dump_json(indent=2), encoding="utf-8")
+    save_private(portfolio)
     trades = sum(len(e.transactions) for e in portfolio.equities)
     held = sum(1 for e in portfolio.equities if e.quantity > 0)
     print(f"Read {trades} trades in {len(portfolio.equities)} stocks ({held} still held) "
@@ -95,20 +97,39 @@ def cmd_summary(args: argparse.Namespace) -> int:
     return 0
 
 
-def latest_private_imports() -> list[Path]:
-    """Newest JSON per source (files are named <source>-<as_of>.json)."""
-    newest: dict[str, Path] = {}
-    for f in sorted(PRIVATE_DIR.glob("*.json")):
-        source = f.stem.rsplit("-", 3)[0]
-        newest[source] = f  # sorted by name, so later dates win
-    return list(newest.values())
+def save_private(portfolio: Portfolio) -> None:
+    """Statement summaries live in the database (the cloud worker reads them from there)."""
+    from .db import connect
+    from .private_store import save_import
+
+    with connect() as conn:
+        save_import(conn, portfolio)
 
 
-KITE_LOG = PRIVATE_DIR / "kite-trades.jsonl"  # every trade and fund order seen at a sync (no PII)
+KITE_LOG = PRIVATE_DIR / "kite-trades.jsonl"  # old local trade log; `upload-private` moves it
+
+
+def cmd_upload_private(args: argparse.Namespace) -> int:
+    """One-time: copy private/portfolio/*.json and the trade log into the database."""
+    from .db import connect
+    from .private_store import upload_files
+
+    with connect() as conn:
+        n, t = upload_files(conn, PRIVATE_DIR, KITE_LOG)
+    print(f"Saved {n} statement summaries and {t} new trade-log entries to the database.")
+    return 0
 
 
 def cmd_kite_sync(args: argparse.Namespace) -> int:
     """One Zerodha refresh: request token on stdin (never argv) -> snapshot + trades -> reload."""
+    out = kite_sync(sys.stdin.readline().strip())
+    print(json.dumps(out) if args.json else (out.get("error") or out))
+    return 0 if out["ok"] else 1
+
+
+def kite_sync(request_token: str) -> dict:
+    """Exchange the one-time token, read holdings and trades, end the session, reload.
+    Returns {"ok": bool, ...}. The Zerodha access token lives only inside this call."""
     import contextlib
     import io
     from datetime import date as _date
@@ -116,24 +137,19 @@ def cmd_kite_sync(args: argparse.Namespace) -> int:
     from .db import connect
     from .kite import (
         KiteError,
-        append_log,
         close_session,
         fetch_all,
         open_session,
         snapshot,
         trade_log_entries,
     )
+    from .private_store import append_trades, save_import
 
-    def done(ok: bool, **kw) -> int:
-        if args.json:
-            print(json.dumps({"ok": ok, **kw}))
-        else:
-            print(kw.get("error") or kw)
-        return 0 if ok else 1
+    def done(ok: bool, **kw) -> dict:
+        return {"ok": ok, **kw}
 
     if not (os.environ.get("KITE_API_KEY") and os.environ.get("KITE_API_SECRET")):
-        return done(False, error="KITE_API_KEY and KITE_API_SECRET are not set in .env")
-    request_token = sys.stdin.readline().strip()
+        return done(False, error="KITE_API_KEY and KITE_API_SECRET are not set")
     if not request_token.isalnum():
         return done(False, error="no request token received")
     try:
@@ -153,10 +169,10 @@ def cmd_kite_sync(args: argparse.Namespace) -> int:
         cur.execute("SELECT symbol, isin FROM instruments WHERE kind = 'equity' AND symbol IS NOT NULL")
         for sym, isin in cur.fetchall():
             isin_of.setdefault(sym, isin)
-    PRIVATE_DIR.mkdir(parents=True, exist_ok=True)
-    (PRIVATE_DIR / f"kite-{today.isoformat()}.json").write_text(snap.model_dump_json(indent=2), encoding="utf-8")
     entries = trade_log_entries(raw, today, isin_of)
-    new = append_log(KITE_LOG, entries)
+    with connect() as conn:
+        save_import(conn, snap)
+        new = append_trades(conn, entries)
     unmapped = sum(1 for t in raw["trades"] if t.get("tradingsymbol") not in isin_of)
 
     buf_out, buf_err = io.StringIO(), io.StringIO()
@@ -177,24 +193,27 @@ def cmd_load(args: argparse.Namespace) -> int:
     from .nav import refresh_navs
 
     if args.demo:
-        files, slug, name = [DEMO_FILE], "demo", "Demo portfolio"
+        slug, name = "demo", "Demo portfolio"
+        labels = [DEMO_FILE.name]
+        p = merge([Portfolio.model_validate_json(DEMO_FILE.read_text(encoding="utf-8"))])
     else:
-        files, slug, name = latest_private_imports(), "me", "My portfolio"
-        if not files:
-            print(f"No imports in {PRIVATE_DIR}. Run `sunday import-cas` first.", file=sys.stderr)
-            return 1
-    parts = [Portfolio.model_validate_json(f.read_text(encoding="utf-8")) for f in files]
-    if args.demo:
-        p = merge(parts)
-    else:
-        from .kite import log_transactions, read_log
+        from .kite import log_transactions
+        from .private_store import latest_imports, read_trades
 
-        log = read_log(KITE_LOG)
-        p = merge(parts, stock_log=log_transactions(log, "stock"), fund_log=log_transactions(log, "fund"))
+        slug, name = "me", "My portfolio"
+        with connect() as conn:
+            found, log = latest_imports(conn), read_trades(conn)
+        if not found:
+            print("No statements imported yet. Run `sunday import-cas` (or `sunday upload-private` once "
+                  "to move older imports from private/portfolio into the database).", file=sys.stderr)
+            return 1
+        labels = [label for label, _ in found]
+        p = merge([part for _, part in found], stock_log=log_transactions(log, "stock"),
+                  fund_log=log_transactions(log, "fund"))
     with connect() as conn:
         load_portfolio(conn, p, slug, name)
         print(
-            f"Loaded '{slug}' from {', '.join(f.name for f in files)}: "
+            f"Loaded '{slug}' from {', '.join(labels)}: "
             f"{len(p.funds)} funds, {len(p.equities)} stocks"
         )
         if args.demo and DEMO_DISCLOSURES.exists():
@@ -1026,15 +1045,7 @@ def cmd_eval_retrieval(args: argparse.Namespace) -> int:
 
 def cmd_ask(args: argparse.Namespace) -> int:
     """Answer a question from indexed documents (+ your portfolio for personal questions)."""
-    from .ask import answer
-    from .db import connect
-
-    with connect() as conn:
-        out = answer(conn, args.question, slug=os.environ.get("PORTFOLIO_SLUG", "me"))
-        cur = conn.cursor()
-        cur.execute("SELECT coalesce(sum(cost_usd), 0) FROM llm_traces WHERE subject = %s "
-                    "AND created_at > now() - interval '5 minutes'", (args.question[:120],))
-        out["cost_usd"] = float(cur.fetchone()[0])
+    out = ask_json(args.question)
     if args.json:
         sys.stdout.write(json.dumps(out, ensure_ascii=False))
         return 0
@@ -1048,6 +1059,19 @@ def cmd_ask(args: argparse.Namespace) -> int:
     print(f"  dropped {out['dropped']} unsupported, {out.get('latency_ms', 0) / 1000:.1f}s, "
           f"${out['cost_usd']:.4f}{', used your portfolio' if out['personal'] else ''}")
     return 0
+
+
+def ask_json(question: str) -> dict:
+    from .ask import answer
+    from .db import connect
+
+    with connect() as conn:
+        out = answer(conn, question, slug=os.environ.get("PORTFOLIO_SLUG", "me"))
+        cur = conn.cursor()
+        cur.execute("SELECT coalesce(sum(cost_usd), 0) FROM llm_traces WHERE subject = %s "
+                    "AND created_at > now() - interval '5 minutes'", (question[:120],))
+        out["cost_usd"] = float(cur.fetchone()[0])
+    return out
 
 
 def cmd_eval_ask(args: argparse.Namespace) -> int:
@@ -1305,6 +1329,20 @@ def cmd_eval_quiz(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_refresh(args: argparse.Namespace) -> int:
+    from .service import refresh
+
+    out = refresh(args.trigger, log=lambda m: print(m, flush=True))
+    return 0 if out["started"] and not out.get("failed") else 1
+
+
+def cmd_serve(args: argparse.Namespace) -> int:
+    from .server import serve
+
+    serve(args.host, args.port)
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     load_dotenv(REPO_ROOT / ".env")
     ap = argparse.ArgumentParser(prog="sunday")
@@ -1314,6 +1352,18 @@ def main(argv: list[str] | None = None) -> int:
     a.add_argument("pdf")
     a.add_argument("--password", help="omit to be prompted (keeps it out of shell history)")
     a.set_defaults(fn=cmd_import_cas)
+
+    rf = sub.add_parser("refresh", help="The daily refresh: prices, news, cards, stories, quiz (+ holdings Mondays)")
+    rf.add_argument("--trigger", default="manual", choices=["schedule", "open", "manual"])
+    rf.set_defaults(fn=cmd_refresh)
+
+    sv = sub.add_parser("serve", help="Run the worker as a private web service (cloud)")
+    sv.add_argument("--host", default="127.0.0.1")
+    sv.add_argument("--port", type=int, default=7860)
+    sv.set_defaults(fn=cmd_serve)
+
+    up = sub.add_parser("upload-private", help="One-time: move private/portfolio JSON + trade log into the DB")
+    up.set_defaults(fn=cmd_upload_private)
 
     ks = sub.add_parser("kite-sync", help="Refresh from Zerodha (request token on stdin; used by the web app)")
     ks.add_argument("--json", action="store_true")

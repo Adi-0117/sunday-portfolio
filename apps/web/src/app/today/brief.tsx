@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState, useTransition } from "react";
 
 import { finishBrief } from "@/app/actions/habit";
+import { Freshness } from "@/components/freshness";
 import { Glossed, Term } from "@/components/glossary";
 import { StreakBadge, useHabit } from "@/components/habit";
 import { displayName, rupees } from "@/lib/format";
@@ -53,6 +54,7 @@ export function Brief({ cards, term, initial }: { cards: BriefCard[]; term: Term
           <p className="mt-1 text-[var(--text-secondary)]">
             {cards.length ? `${cards.length} stories about your money, then one word. About two minutes.` : "One word for today."}
           </p>
+          <Freshness />
         </div>
         <StreakBadge habit={habit} />
       </header>

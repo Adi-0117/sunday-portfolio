@@ -1,13 +1,13 @@
 // "Refresh from Zerodha", step 1: send Adi to Zerodha's own login page. A random state
 // value rides along (cookie here, redirect_params there) so the callback only accepts a
-// login that started from this button. Local-only for now: before this app is deployed it
-// needs a real login of its own (roadmap step 2).
+// login that started from this button. Needs our own login first (currentSlug).
 
 import { randomBytes } from "node:crypto";
 
 import { NextResponse, type NextRequest } from "next/server";
 
-import { callbackUrl, kiteEnv } from "@/lib/kite";
+import { currentSlug } from "@/lib/auth";
+import { callbackUrl, kiteApiKey } from "@/lib/kite";
 
 export async function GET(request: NextRequest) {
   const cb = callbackUrl();
@@ -15,7 +15,8 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(new URL("/api/kite/login", cb.origin));
   }
   const back = new URL("/portfolio", cb.origin);
-  const { apiKey, slug } = kiteEnv();
+  const slug = await currentSlug();
+  const apiKey = kiteApiKey();
   if (slug !== "me") {
     back.searchParams.set("kite", "demo");
     return NextResponse.redirect(back);

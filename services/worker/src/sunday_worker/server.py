@@ -1,0 +1,112 @@
+"""The worker as a small private web service, for the cloud (`sunday serve`).
+
+The web app calls it for Ask and "Refresh from Zerodha"; a daily GitHub Action calls
+/refresh. Every route except /health needs the shared secret in X-Worker-Token, compared
+in constant time; with no WORKER_TOKEN set, every call is refused. It also runs inside a
+private Hugging Face Space, which demands an HF token before a request even arrives.
+
+Nothing personal is ever written to a response that isn't for the signed-in owner, and the
+interactive docs pages are off.
+"""
+
+from __future__ import annotations
+
+import hmac
+import logging
+import os
+import threading
+
+from fastapi import Depends, FastAPI, Header, HTTPException
+from pydantic import BaseModel, Field
+
+log = logging.getLogger("sunday.server")
+app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+_refresh_lock = threading.Lock()
+
+
+def require_token(x_worker_token: str | None = Header(default=None)) -> None:
+    want = os.environ.get("WORKER_TOKEN", "")
+    if len(want) < 32 or not x_worker_token or not hmac.compare_digest(x_worker_token, want):
+        raise HTTPException(status_code=401, detail="unauthorized")
+
+
+class AskIn(BaseModel):
+    question: str = Field(min_length=3, max_length=500)
+
+
+class KiteIn(BaseModel):
+    request_token: str = Field(pattern=r"^[A-Za-z0-9]{8,64}$")
+
+
+class RefreshIn(BaseModel):
+    trigger: str = Field(default="schedule", pattern=r"^(schedule|open|manual)$")
+
+
+@app.get("/health")
+def health() -> dict:
+    return {"ok": True}
+
+
+@app.post("/ask", dependencies=[Depends(require_token)])
+def ask(body: AskIn) -> dict:
+    from .cli import ask_json
+
+    return ask_json(body.question)
+
+
+@app.post("/kite-sync", dependencies=[Depends(require_token)])
+def kite(body: KiteIn) -> dict:
+    from .cli import kite_sync
+
+    return kite_sync(body.request_token)
+
+
+@app.post("/refresh", dependencies=[Depends(require_token)])
+def refresh(body: RefreshIn | None = None) -> dict:
+    """Starts the daily refresh in the background and answers at once."""
+    from .service import refresh as run
+
+    trigger = body.trigger if body else "schedule"
+    if not _refresh_lock.acquire(blocking=False):
+        return {"started": False, "running": True}
+
+    def go() -> None:
+        try:
+            run(trigger, log=log.info)
+        except Exception:
+            log.exception("refresh failed")
+        finally:
+            _refresh_lock.release()
+
+    threading.Thread(target=go, daemon=True).start()
+    return {"started": True, "running": True}
+
+
+@app.get("/refresh", dependencies=[Depends(require_token)])
+def refresh_status() -> dict:
+    from .db import connect
+    from .service import last_run
+
+    with connect() as conn:
+        return {"running": _refresh_lock.locked(), "last": last_run(conn)}
+
+
+def warm_up() -> None:
+    """Load the embedding model once at start, so the first question isn't slow."""
+    try:
+        from .rag import embed_query
+
+        embed_query("warm up")
+        log.info("embedding model ready")
+    except Exception:
+        log.exception("warm-up failed")
+
+
+def serve(host: str, port: int) -> None:
+    import uvicorn
+
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
+    if len(os.environ.get("WORKER_TOKEN", "")) < 32:
+        log.warning("WORKER_TOKEN is missing or shorter than 32 characters: every call will be refused")
+    threading.Thread(target=warm_up, daemon=True).start()
+    uvicorn.run(app, host=host, port=port, log_level="info", access_log=False)

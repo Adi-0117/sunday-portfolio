@@ -1,0 +1,34 @@
+# Rebuilds the private Hugging Face Space after the worker's code changes on main.
+# The Space's Dockerfile clones this repo, so a rebuild picks up the new code.
+name: Deploy worker
+
+on:
+  push:
+    branches: [main]
+    paths: ["services/worker/**", "deploy/hf-space/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  rebuild:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      HF_DEPLOY_TOKEN: ${{ secrets.HF_DEPLOY_TOKEN }}
+      HF_SPACE: ${{ vars.HF_SPACE }}
+    steps:
+      - name: Rebuild the Space
+        run: |
+          if [ -z "$HF_DEPLOY_TOKEN" ] || [ -z "$HF_SPACE" ]; then
+            echo "Space not configured; nothing to do."
+            exit 0
+          fi
+          pip install -q "huggingface_hub>=0.24"
+          python - <<'EOF'
+          import os
+          from huggingface_hub import HfApi
+          HfApi(token=os.environ["HF_DEPLOY_TOKEN"]).restart_space(os.environ["HF_SPACE"], factory_reboot=True)
+          print("rebuild started")
+          EOF

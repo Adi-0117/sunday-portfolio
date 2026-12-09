@@ -1,4 +1,4 @@
-# Daily refresh for Sunday Portfolio: prices, news and story cards.
+# Daily refresh for Sunday Portfolio on the laptop (the cloud worker runs the same steps).
 # Registered with Windows Task Scheduler by scripts/install-schedule.ps1 (8:00 every day).
 # Log: private/logs/daily-<date>.log (gitignored). Cost: a few paise of Claude per day.
 
@@ -24,20 +24,8 @@ if ($LASTEXITCODE -ne 0) { Log "database not available; stopping"; exit 1 }
 
 $env:PYTHONIOENCODING = "utf-8"
 $sunday = Join-Path $root "services\worker\.venv\Scripts\sunday.exe"
-function Run($label, [string[]]$cmdArgs) {
-    Log "== $label"
-    & $sunday @cmdArgs 2>&1 | ForEach-Object { Log $_ }
-    if ($LASTEXITCODE -ne 0) { Log "!! $label exited with $LASTEXITCODE" }
-}
-
-Run "fund prices" @("nav-history")
-Run "stock prices" @("stock-prices")
-Run "news" @("news")
-Run "story cards" @("story-cards", "--top", "15")
-Run "story threads" @("story-threads")  # rewritten only when a company's stories change
-Run "news quiz" @("quiz")  # tops the week up to 5 questions; a no-op once it has them
-if ((Get-Date).DayOfWeek -eq "Monday") {
-    # Fund houses publish monthly; a weekly look is plenty.
-    Run "fund holdings" @("holdings")
-}
+# The steps (prices, news, cards, stories, quiz; fund holdings on Mondays) live in
+# services/worker/src/sunday_worker/service.py, shared with the cloud worker.
+& $sunday refresh --trigger schedule 2>&1 | ForEach-Object { Log $_ }
+if ($LASTEXITCODE -ne 0) { Log "!! some steps failed (see above)" }
 Log "done"

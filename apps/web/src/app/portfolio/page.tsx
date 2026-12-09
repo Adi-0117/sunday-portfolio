@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
 
+import { currentSlug } from "@/lib/auth";
+import { Freshness } from "@/components/freshness";
 import { Glossed } from "@/components/glossary";
 import {
   pct,
@@ -25,6 +27,9 @@ export default function PortfolioPage({ searchParams }: PageProps<"/portfolio">)
     <main className="mx-auto w-full max-w-5xl px-5 py-10 sm:px-8">
       <header className="mb-8">
         <h1 className="text-3xl font-semibold tracking-tight">What do I actually own?</h1>
+        <div className="mt-1">
+          <Freshness />
+        </div>
       </header>
       <Suspense fallback={<PortfolioSkeleton />}>
         <PortfolioContent searchParams={searchParams} />
@@ -35,7 +40,7 @@ export default function PortfolioPage({ searchParams }: PageProps<"/portfolio">)
 
 async function PortfolioContent({ searchParams }: { searchParams: PageProps<"/portfolio">["searchParams"] }) {
   await connection(); // personal data: always read fresh, never prerendered
-  const slug = process.env.PORTFOLIO_SLUG ?? "demo";
+  const slug = await currentSlug();
   const q = await searchParams;
   const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
   const p = await getPortfolio(slug);
