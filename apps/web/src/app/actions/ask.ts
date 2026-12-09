@@ -6,9 +6,9 @@
 // Adi's machine; needs auth and rate limits before this is deployed (roadmap step 2).
 
 import { execFile } from "node:child_process";
-import { existsSync } from "node:fs";
-import path from "node:path";
 import { promisify } from "node:util";
+
+import { workerBin } from "@/lib/worker";
 
 const run = promisify(execFile);
 
@@ -27,13 +27,6 @@ export type AskResult =
   | { ok: false; error: string };
 
 const MAX_QUESTION = 500;
-
-function workerBin(): string {
-  if (process.env.WORKER_BIN) return process.env.WORKER_BIN;
-  const venv = path.resolve(process.cwd(), "../../services/worker/.venv");
-  const win = path.join(venv, "Scripts", "sunday.exe");
-  return existsSync(win) ? win : path.join(venv, "bin", "sunday");
-}
 
 export async function ask(question: string): Promise<AskResult> {
   const q = question.trim();

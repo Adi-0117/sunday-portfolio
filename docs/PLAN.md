@@ -62,6 +62,7 @@ Parked until step 2/3: free end-of-day stock prices (option b: try BSE bhavcopy 
 - [x] AMFI NAV refresh (`sunday refresh-navs`): clean fund names, plan, SEBI category, daily NAV history
 - [x] `/portfolio` screen: totals, return (plain gain under 1 yr, XIRR after), allocation bar, funds + stocks tables, demo mode, dark mode
 - [x] Daily stock prices: BSE's public end-of-day file serves honest scripts (`sunday stock-prices`, in the daily refresh; `--days N` backfills). NSE blocks scripts
+- [x] Zerodha refresh without downloads (2026-12-09): Kite Connect Personal (free), "Refresh from Zerodha" button, one login per day (Zerodha asks that the login is not automated), no token stored; trades logged without IDs; merge rolls stocks and Coin funds forward only when the trades/orders explain the change
 - [ ] Deploy: Neon + Vercel with the demo portfolio
 
 **W3: Look-through ("what's inside my funds")** ← *in progress 2026-12-08*

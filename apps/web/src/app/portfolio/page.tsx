@@ -16,25 +16,28 @@ import {
 import { getPortfolio, type HoldingView } from "@/lib/portfolio";
 
 import { AllocationBar } from "./allocation-bar";
+import { ZerodhaBar } from "./zerodha-bar";
 
 export const metadata: Metadata = { title: "Portfolio · Sunday" };
 
-export default function PortfolioPage() {
+export default function PortfolioPage({ searchParams }: PageProps<"/portfolio">) {
   return (
     <main className="mx-auto w-full max-w-5xl px-5 py-10 sm:px-8">
       <header className="mb-8">
         <h1 className="text-3xl font-semibold tracking-tight">What do I actually own?</h1>
       </header>
       <Suspense fallback={<PortfolioSkeleton />}>
-        <PortfolioContent />
+        <PortfolioContent searchParams={searchParams} />
       </Suspense>
     </main>
   );
 }
 
-async function PortfolioContent() {
+async function PortfolioContent({ searchParams }: { searchParams: PageProps<"/portfolio">["searchParams"] }) {
   await connection(); // personal data: always read fresh, never prerendered
   const slug = process.env.PORTFOLIO_SLUG ?? "demo";
+  const q = await searchParams;
+  const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
   const p = await getPortfolio(slug);
   if (!p) return <EmptyState slug={slug} />;
 
@@ -43,6 +46,7 @@ async function PortfolioContent() {
 
   return (
     <div className="space-y-10">
+      {!p.isDemo && <ZerodhaBar slug={slug} outcome={one(q.kite)} msg={one(q.msg)} />}
       {p.isDemo && (
         <p className="rounded-lg border border-[var(--border)] bg-[var(--surface-2)] px-4 py-3 text-sm text-[var(--text-secondary)]">
           You&apos;re looking at a <strong className="text-[var(--text-primary)]">demo portfolio</strong>.

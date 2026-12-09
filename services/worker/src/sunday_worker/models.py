@@ -22,6 +22,7 @@ class Source(StrEnum):
     CDSL = "cdsl"
     NSDL = "nsdl"
     ZERODHA_TRADEBOOK = "zerodha_tradebook"
+    KITE = "kite"  # Zerodha Kite Connect API: holdings snapshot + trades seen at each sync
     DEMO = "demo"
 
 
@@ -70,6 +71,7 @@ class EquityHolding(BaseModel):
     price: Decimal
     value: Decimal
     price_date: date | None = None
+    cost: Decimal | None = None  # quantity x broker's average buy price, when trades are incomplete
     transactions: list[Transaction] = Field(default_factory=list)
 
 

@@ -42,6 +42,7 @@ cd ../../apps/web && pnpm dev                # http://localhost:3000/portfolio
 Output lands in `private/portfolio/` with personal identifiers stripped. For what you paid for your stocks, also download the Zerodha tradebook (Console → Reports → Tradebook, segment Equity, one file per financial year) into `private/statements/` and run `sunday import-tradebook ../../private/statements/<file>.csv [more files]`. Only date, buy/sell, quantity and price are kept. Then:
 
 4. `sunday load --me` merges your latest statements into the database and pulls today's fund prices from AMFI.
+   - **Zerodha, automatically:** create a free *Personal* app at developers.kite.trade with redirect URL `http://127.0.0.1:3000/api/kite/callback`, and put `KITE_API_KEY` / `KITE_API_SECRET` in `.env`. Then "Refresh from Zerodha" on `/portfolio` logs in on Zerodha's own page (once per day, as Zerodha requires) and pulls stock and Coin fund holdings, today's trades and the week's fund orders. No Zerodha token is stored, and trades are kept in `private/portfolio/kite-trades.jsonl` without IDs.
 5. Set `PORTFOLIO_SLUG=me` in `.env` and open `/portfolio`.
 6. `sunday news` fetches market news and tags stories to your companies. `sunday holdings` looks inside your funds (monthly SEBI disclosures), `sunday nav-history` fetches daily fund prices for what-ifs, `sunday stock-prices` fetches stock closing prices from BSE, and `sunday profiles` adds company background.
 

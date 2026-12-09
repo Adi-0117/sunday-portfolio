@@ -78,7 +78,7 @@ def test_merge_attaches_history_but_keeps_statement_prices():
 def test_merge_refuses_history_that_does_not_add_up():
     m = merge([_stmt("24"), _trades()])  # e.g. a 1:1 bonus the tradebook doesn't show
     assert m.equities[0].transactions == []
-    assert any("add up to 12 shares but the statement shows 24" in w for w in m.warnings)
+    assert any("add up to 12 shares but the holding shows 24" in w for w in m.warnings)
 
 
 def test_trades_after_the_statement_roll_holdings_forward():
@@ -88,8 +88,8 @@ def test_trades_after_the_statement_roll_holdings_forward():
             row("DEMOTECH", "INE000DEMO02", "2026-12-10", "buy", "4", "900", "3")]      # bought after statement
     m = merge([_stmt("12"), parse([rows])])
     assert [(e.isin, e.quantity) for e in m.equities] == [("INE000DEMO02", Decimal(4))]
-    assert any("DEMOBANK traded since the statement" in w and "sold out" in w for w in m.warnings)
-    assert any("DEMOTECH bought after the last statement" in w for w in m.warnings)
+    assert any("DEMOBANK traded since" in w and "sold out" in w for w in m.warnings)
+    assert any("DEMOTECH bought after the last holdings statement" in w for w in m.warnings)
 
 
 def test_trade_on_the_day_before_a_weekend_statement_counts_as_unsettled():

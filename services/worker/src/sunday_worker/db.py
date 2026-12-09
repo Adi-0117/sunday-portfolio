@@ -119,7 +119,7 @@ def load_portfolio(conn: psycopg.Connection, p: Portfolio, slug: str, name: str)
                 VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
                 """,
                 (pid, e.isin, e.held_via, e.quantity, e.price, e.price_date or p.as_of, e.value,
-                 _net_invested(e.transactions)),
+                 _net_invested(e.transactions) if e.transactions else e.cost),
             )
             cur.executemany(
                 """

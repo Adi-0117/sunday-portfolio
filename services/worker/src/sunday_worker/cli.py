@@ -104,6 +104,73 @@ def latest_private_imports() -> list[Path]:
     return list(newest.values())
 
 
+KITE_LOG = PRIVATE_DIR / "kite-trades.jsonl"  # every trade and fund order seen at a sync (no PII)
+
+
+def cmd_kite_sync(args: argparse.Namespace) -> int:
+    """One Zerodha refresh: request token on stdin (never argv) -> snapshot + trades -> reload."""
+    import contextlib
+    import io
+    from datetime import date as _date
+
+    from .db import connect
+    from .kite import (
+        KiteError,
+        append_log,
+        close_session,
+        fetch_all,
+        open_session,
+        snapshot,
+        trade_log_entries,
+    )
+
+    def done(ok: bool, **kw) -> int:
+        if args.json:
+            print(json.dumps({"ok": ok, **kw}))
+        else:
+            print(kw.get("error") or kw)
+        return 0 if ok else 1
+
+    if not (os.environ.get("KITE_API_KEY") and os.environ.get("KITE_API_SECRET")):
+        return done(False, error="KITE_API_KEY and KITE_API_SECRET are not set in .env")
+    request_token = sys.stdin.readline().strip()
+    if not request_token.isalnum():
+        return done(False, error="no request token received")
+    try:
+        token = open_session(request_token)
+        try:
+            raw = fetch_all(token)
+        finally:
+            close_session(token)
+    except (KiteError, OSError) as e:
+        return done(False, error=str(e))
+
+    today = _date.today()
+    snap = snapshot(raw, today)
+    isin_of = {e.symbol: e.isin for e in snap.equities if e.symbol}
+    with connect() as conn:  # symbols of stocks sold today are no longer in holdings
+        cur = conn.cursor()
+        cur.execute("SELECT symbol, isin FROM instruments WHERE kind = 'equity' AND symbol IS NOT NULL")
+        for sym, isin in cur.fetchall():
+            isin_of.setdefault(sym, isin)
+    PRIVATE_DIR.mkdir(parents=True, exist_ok=True)
+    (PRIVATE_DIR / f"kite-{today.isoformat()}.json").write_text(snap.model_dump_json(indent=2), encoding="utf-8")
+    entries = trade_log_entries(raw, today, isin_of)
+    new = append_log(KITE_LOG, entries)
+    unmapped = sum(1 for t in raw["trades"] if t.get("tradingsymbol") not in isin_of)
+
+    buf_out, buf_err = io.StringIO(), io.StringIO()
+    with contextlib.redirect_stdout(buf_out), contextlib.redirect_stderr(buf_err):
+        rc = cmd_load(argparse.Namespace(demo=False, no_navs=False))
+    notes = [ln.strip().removeprefix("warning: ") for ln in (buf_out.getvalue() + buf_err.getvalue()).splitlines()
+             if ln.strip().startswith(("note:", "warning:"))]
+    if unmapped:
+        notes.append(f"warning: {unmapped} of today's trades had a symbol we couldn't match to a stock")
+    if rc != 0:
+        return done(False, error="Zerodha data saved, but reloading the portfolio failed", notes=notes)
+    return done(True, stocks=len(snap.equities), funds=len(snap.funds), new_trades=new, notes=notes)
+
+
 def cmd_load(args: argparse.Namespace) -> int:
     from .db import connect, load_portfolio
     from .merge import merge
@@ -117,7 +184,13 @@ def cmd_load(args: argparse.Namespace) -> int:
             print(f"No imports in {PRIVATE_DIR}. Run `sunday import-cas` first.", file=sys.stderr)
             return 1
     parts = [Portfolio.model_validate_json(f.read_text(encoding="utf-8")) for f in files]
-    p = merge(parts)
+    if args.demo:
+        p = merge(parts)
+    else:
+        from .kite import log_transactions, read_log
+
+        log = read_log(KITE_LOG)
+        p = merge(parts, stock_log=log_transactions(log, "stock"), fund_log=log_transactions(log, "fund"))
     with connect() as conn:
         load_portfolio(conn, p, slug, name)
         print(
@@ -1067,6 +1140,10 @@ def main(argv: list[str] | None = None) -> int:
     a.add_argument("pdf")
     a.add_argument("--password", help="omit to be prompted (keeps it out of shell history)")
     a.set_defaults(fn=cmd_import_cas)
+
+    ks = sub.add_parser("kite-sync", help="Refresh from Zerodha (request token on stdin; used by the web app)")
+    ks.add_argument("--json", action="store_true")
+    ks.set_defaults(fn=cmd_kite_sync)
 
     tb = sub.add_parser("import-tradebook", help="Zerodha tradebook CSV/XLSX(s) -> stock buy history")
     tb.add_argument("files", nargs="*",
