@@ -38,7 +38,7 @@
 2. **Use it on my own devices:** cloud deploy for one user. Vercel (web) + Neon (Postgres) + GitHub Actions (scheduled jobs), refresh-on-open for stale data, a login restricted to Adi, real holdings in the private cloud DB. Free tiers (the worker's host needs a card on file).
 3. **Other people last:** multi-user accounts, CAS upload from the browser, per-user data and costs, privacy (DPDP Act) work.
 
-**Step 2 status (2026-12-09):** code done and tested locally in cloud mode; deploy waits on Adi's accounts (see `docs/DEPLOY.md`). Decisions: worker on Google Cloud Run (Hugging Face Docker Spaces turned out to need PRO; Adi chose Cloud Run's free tier with a card on file), sign in with Google (Adi's one email only; switched from GitHub on 2026-12-09). Found while planning: the worker can't be a Vercel function (150 MB of local models), and Action logs will be public once the repo is (it's the public showcase), so the daily job is a signed ping to the worker, never the refresh itself.
+**Step 2 status (2026-12-09): done.** Live at https://sunday-portfolio-alpha.vercel.app (see `docs/DEPLOY.md`). Decisions: worker on Google Cloud Run (Hugging Face Docker Spaces turned out to need PRO; Adi chose Cloud Run's free tier with a card on file), sign in with Google (Adi's one email only; switched from GitHub on 2026-12-09). Found while planning: the worker can't be a Vercel function (150 MB of local models), and Action logs will be public once the repo is (it's the public showcase), so the daily job is a signed ping to the worker, never the refresh itself.
 - [x] Worker as a service (`sunday serve`: /ask, /kite-sync, /refresh; shared secret, docs pages off; 9 tests)
 - [x] One refresh routine for laptop and cloud (`sunday refresh`, `service.py`); runs are recorded in `refresh_runs` and never overlap
 - [x] Statement summaries and the Zerodha trade log moved into the DB (`portfolio_imports`, `kite_trade_log`; `sunday upload-private`); the reloaded portfolio matched before/after exactly
@@ -47,7 +47,7 @@
 - [x] Deploy files: Cloud Run Dockerfile + `scripts/deploy-worker.ps1`, daily-refresh Action, `scripts/copy-db-to-cloud.ps1`
 - [x] Worker live on Cloud Run (asia-southeast1; `scripts/deploy-worker.ps1` uploads committed files only; health, token check, Ask and the Neon connection verified)
 - [x] Web live on Vercel (`scripts/deploy-web.ps1`); login gate checked live (redirects, 401, forged cookie refused); cloud Kite app keys on both sides
-- [ ] Adi's first sign-in, then Ask, refresh-on-open and Zerodha from the phone
+- [x] Adi signed in with Google from the phone; portfolio, Ask, refresh-on-open and Zerodha all work (2026-12-09)
 - [x] Accounts + first deploy (Adi: Neon, Google Cloud project with billing, `gcloud auth login`, `vercel login`, Google OAuth client, cloud Kite app)
 
 Parked until step 2/3: free end-of-day stock prices (option b: try BSE bhavcopy etc. once, honestly) and the 8 AM laptop scheduler (superseded by cloud jobs in step 2).
