@@ -357,3 +357,63 @@ export const transcriptTones = pgTable("transcript_tones", {
   cautionPer1k: numeric("caution_per_1k", { precision: 6, scale: 2, mode: "number" }).notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+/** One row per day the user did something in the daily habit loop (brief, quiz). Streaks come from this. */
+export const dailyActivity = pgTable(
+  "daily_activity",
+  {
+    portfolioSlug: text("portfolio_slug").notNull(),
+    day: date("day", { mode: "string" }).notNull(),
+    briefDone: boolean("brief_done").notNull().default(false),
+    quizDone: boolean("quiz_done").notNull().default(false),
+  },
+  (t) => [primaryKey({ columns: [t.portfolioSlug, t.day] })],
+);
+
+/**
+ * Weekly quiz questions about the news, written by AI from public story text. Stored only if
+ * the claim checker agreed the right answer is in the story and every wrong option is not.
+ */
+export const quizQuestions = pgTable(
+  "quiz_questions",
+  {
+    id: serial("id").primaryKey(),
+    week: date("week", { mode: "string" }).notNull(), // Monday of the quiz week
+    itemId: integer("item_id").notNull(), // the news item the question is about
+    question: text("question").notNull(),
+    options: jsonb("options").notNull(), // string[4], already shuffled
+    answerIndex: integer("answer_index").notNull(),
+    explanation: text("explanation").notNull(),
+    model: text("model").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("quiz_questions_week_item").on(t.week, t.itemId), index("quiz_questions_week").on(t.week)],
+);
+
+/** Quiz answers. questionKey: "news:<id>" or "term:<glossary slug>"; one answer per question per week. */
+export const quizAnswers = pgTable(
+  "quiz_answers",
+  {
+    portfolioSlug: text("portfolio_slug").notNull(),
+    week: date("week", { mode: "string" }).notNull(),
+    questionKey: text("question_key").notNull(),
+    correct: boolean("correct").notNull(),
+    answeredAt: timestamp("answered_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.portfolioSlug, t.week, t.questionKey] })],
+);
+
+/**
+ * Story mode: "the story so far" for a company with several stories in the news window.
+ * Written by AI from the public headlines + summaries only, in date order; each sentence
+ * passed the claim check against those texts. Rewritten when the set of stories changes.
+ */
+export const storyThreads = pgTable("story_threads", {
+  isin: text("isin").primaryKey(),
+  itemIds: integer("item_ids").array().notNull(), // the stories it was written from, oldest first
+  content: jsonb("content").notNull(), // { so_far: string[], open_question: string | null }
+  dropped: integer("dropped").notNull().default(0), // sentences the checker removed
+  model: text("model").notNull(),
+  traceId: integer("trace_id"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});

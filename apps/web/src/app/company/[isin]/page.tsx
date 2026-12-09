@@ -29,7 +29,7 @@ async function CompanyContent({ params }: { params: PageProps<"/company/[isin]">
   const { isin } = await params;
   await connection();
   const slug = process.env.PORTFOLIO_SLUG ?? "demo";
-  const [lt, [profile], [explainer], tones] = await Promise.all([
+  const [lt, [profile], [explainer], tones, [thread]] = await Promise.all([
     getLookThrough(slug),
     db.select().from(schema.companyProfiles).where(eq(schema.companyProfiles.isin, isin)),
     db.select().from(schema.companyExplainers).where(eq(schema.companyExplainers.isin, isin)),
@@ -38,6 +38,7 @@ async function CompanyContent({ params }: { params: PageProps<"/company/[isin]">
       .from(schema.transcriptTones)
       .where(eq(schema.transcriptTones.companyIsin, isin))
       .orderBy(desc(schema.transcriptTones.createdAt)),
+    db.select({ itemIds: schema.storyThreads.itemIds }).from(schema.storyThreads).where(eq(schema.storyThreads.isin, isin)),
   ]);
   const calls: ToneCall[] = tones.map((t) => ({
     period: t.period,
@@ -58,6 +59,13 @@ async function CompanyContent({ params }: { params: PageProps<"/company/[isin]">
         <p className="mt-1 text-sm text-[var(--text-secondary)]">
           {[company.industry, stock?.symbol, isin].filter(Boolean).join(" · ")}
         </p>
+        {thread && (
+          <p className="mt-2 text-sm">
+            <Link href={`/story/${isin}`} className="font-medium underline">
+              In the news: read the story so far ({thread.itemIds.length} stories) →
+            </Link>
+          </p>
+        )}
       </header>
 
       <section aria-labelledby="stake-h">

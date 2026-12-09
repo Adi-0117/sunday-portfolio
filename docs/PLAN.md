@@ -149,8 +149,14 @@ Design (2026-12-09):
 - [x] Earnings-call tone tracking quarter over quarter (`sunday tone`, company page; eval 93% exact / 100% within one step). Running on KFintech and Mastek (3 calls each, from their own IR sites). Kaynes and HDFC Bank transcripts are on NSE/BSE only: manual download
 
 ## Phase 4: Fun news + voice (W17+)
-- 5-card daily brief, weekly quiz, story mode, "how one event spreads" graph, streaks
-- 3-minute voice briefing: script → streaming TTS. Then real-time voice Q&A (WebSocket, STT → LLM → TTS, latency budget < 1s to first audio, Hindi + English)
+- [x] 5-card daily brief (`/today`): top 5 stories by money touched, checked cards first, then a word of the day (preferring unlearned words). No new AI cost
+- [x] Streaks (`daily_activity`): finishing the brief or the quiz counts for the day (India dates); a streak breaks only after a whole missed day. Demo portfolio keeps it in the browser
+- [x] Weekly quiz (`/quiz`): 5 glossary questions built in code (learned words first, wrong options from the same topic) + 5 news questions from `sunday quiz` (Haiku, headline + snippet only, kept only if the checker supports the right answer and the explanation and rejects all 3 wrong ones). News questions shown only for stories touching the viewed portfolio. Eval `sunday eval-quiz`: 6/6 kept, 100%/100%, 0 banned, $0.0025; real week: 5/5 kept, ~$0.002
+- [x] Story mode (`/story/[isin]`, `sunday story-threads`): for companies you own with 2+ stories in 14 days (market wraps excluded), Haiku writes "the story so far" in date order from headlines + snippets only, plus one open question. Each sentence is checked against all the stories; numbers must appear in them; advice and remarks about the reporting itself are dropped. Events are never linked as cause and effect unless a story says so. Entry points: "Running stories" on /news, "Follow the story" on cards and in /today, a link on the company page. Rewritten only when a company's set of stories changes
+- [x] Eval `sunday eval-threads` (5 synthetic runs with traps: unlinked events, a plan that must stay a plan, a passing mention to leave out, a stated cause that may be kept): raw faithfulness 91–100%, shown 100% on an independent re-check, 0 invented causal links, off-topic story left out 100%, 0 banned, ~$0.002 a run. Found and fixed: zero-padded dates ("05 December") made the number check drop true sentences
+- [x] "How one event spreads" graph: story → companies it names → your shares and funds, band thickness in rupees (`lib/spread.ts`, tested; tails fold into "Other"). On every news card ("How this reaches your money") and on story pages, with hover tooltips and a table view. Code only, no AI
+- Voice (skipped for now, Adi 2026-12-09):
+  - 3-minute voice briefing: script → streaming TTS. Then real-time voice Q&A (WebSocket, STT → LLM → TTS, latency budget < 1s to first audio, Hindi + English)
 
 ## On "future insights" (kept open, done honestly)
 Not doing: price targets or "will it go up". Doing: scenario ranges (historical return distributions shown as bands, labelled as such), what-ifs on my own cash flows, SIP projection under several return assumptions, management-tone drift, and a "what to watch" list. Revisit later: a backtested, clearly-caveated experiment page, which also makes good eval material.

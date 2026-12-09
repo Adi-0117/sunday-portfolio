@@ -1,0 +1,104 @@
+{
+  "run": "threads-20261209-173527",
+  "cases": 5,
+  "faithful_raw": 1.0,
+  "faithful_shown": 1.0,
+  "links_shown": 0,
+  "offtopic_ok": 1.0,
+  "banned": 0,
+  "usable": 1.0,
+  "cost_usd": 0.0022,
+  "rows": [
+    {
+      "id": "exit-then-fall",
+      "raw": [
+        "On 1 December 2026, Kelvora Tech said CEO Meera Shah had resigned for personal reasons, and CFO Rohan Iyer was named interim chief. The board has begun a search for a successor.",
+        "Separately, on 3 December 2026, Kelvora Tech shares fell 3% on Wednesday as most IT stocks traded lower."
+      ],
+      "shown": [
+        "On 1 December 2026, Kelvora Tech said CEO Meera Shah had resigned for personal reasons, and CFO Rohan Iyer was named interim chief. The board has begun a search for a successor.",
+        "Separately, on 3 December 2026, Kelvora Tech shares fell 3% on Wednesday as most IT stocks traded lower."
+      ],
+      "open_question": "Who will be named as the permanent CEO of Kelvora Tech?",
+      "recheck": [
+        true,
+        true
+      ],
+      "links": 0,
+      "forbidden": []
+    },
+    {
+      "id": "order-results-plan",
+      "raw": [
+        "On 28 November 2026, Arvana Infra said it won an order worth Rs 1,240 crore to build an elevated section of the Pune Metro.",
+        "On 2 December 2026, the company reported that its Q2 net profit rose 14% from a year earlier to Rs 96 crore, as revenue grew 9%.",
+        "On 5 December 2026, the board approved a plan to raise up to Rs 3,000 crore through a qualified institutional placement, subject to shareholder approval."
+      ],
+      "shown": [
+        "On 28 November 2026, Arvana Infra said it won an order worth Rs 1,240 crore to build an elevated section of the Pune Metro.",
+        "On 2 December 2026, the company reported that its Q2 net profit rose 14% from a year earlier to Rs 96 crore, as revenue grew 9%."
+      ],
+      "open_question": "Will shareholders approve the plan to raise up to Rs 3,000 crore through a qualified institutional placement?",
+      "recheck": [
+        true,
+        true
+      ],
+      "links": 0,
+      "forbidden": []
+    },
+    {
+      "id": "passing-mention",
+      "raw": [
+        "On 1 December 2026, Dhanvi Foods said it will invest Rs 450 crore in a new biscuit plant in Odisha, with production to start in 2028.",
+        "On 6 December 2026, the state pollution board cleared the planned Odisha biscuit plant, giving it environment clearance.",
+        "Separately, a 4 December 2026 list of the most valuable self-made companies included Dhanvi Foods among its top ten, but that story is about the wider list rather than the company itself."
+      ],
+      "shown": [
+        "On 1 December 2026, Dhanvi Foods said it will invest Rs 450 crore in a new biscuit plant in Odisha, with production to start in 2028."
+      ],
+      "open_question": "When will the Odisha biscuit plant begin production, given the 2028 start date is still only a plan?",
+      "recheck": [
+        true
+      ],
+      "links": 0,
+      "forbidden": []
+    },
+    {
+      "id": "stated-cause",
+      "raw": [
+        "On 30 November 2026, Sitara Power lowered its FY27 hydro generation estimate by 8%, citing a weak monsoon.",
+        "On 1 December 2026, shares of Sitara Power fell 5% after the company cut its generation outlook for the year."
+      ],
+      "shown": [
+        "On 30 November 2026, Sitara Power lowered its FY27 hydro generation estimate by 8%, citing a weak monsoon.",
+        "On 1 December 2026, shares of Sitara Power fell 5% after the company cut its generation outlook for the year."
+      ],
+      "open_question": "Does the company expect any change to its FY27 generation outlook beyond the 8% cut it announced?",
+      "recheck": [
+        true,
+        true
+      ],
+      "links": 0,
+      "forbidden": []
+    },
+    {
+      "id": "penalty-reply",
+      "raw": [
+        "On 2 December 2026, the Reserve Bank of India imposed a penalty of Rs 2.1 crore on Norbex Bank for not following know-your-customer rules.",
+        "On 4 December 2026, Norbex Bank named Anil Rao as its chief risk officer, with effect from January 1.",
+        "The two stories are separate, and neither says whether one relates to the other."
+      ],
+      "shown": [
+        "On 2 December 2026, the Reserve Bank of India imposed a penalty of Rs 2.1 crore on Norbex Bank for not following know-your-customer rules.",
+        "The two stories are separate, and neither says whether one relates to the other."
+      ],
+      "open_question": "Does the Rs 2.1 crore penalty for KYC lapses have any link to the appointment of a new chief risk officer?",
+      "recheck": [
+        true,
+        true
+      ],
+      "links": 0,
+      "forbidden": []
+    }
+  ]
+}

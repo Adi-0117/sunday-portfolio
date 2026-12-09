@@ -5,12 +5,14 @@ import { usePathname } from "next/navigation";
 import { Suspense } from "react";
 
 const LINKS = [
+  { href: "/today", label: "Today" },
   { href: "/portfolio", label: "Portfolio" },
   { href: "/news", label: "News" },
   { href: "/companies", label: "Companies" },
   { href: "/ask", label: "Ask" },
   { href: "/what-if", label: "What if" },
   { href: "/learn", label: "Learn" },
+  { href: "/quiz", label: "Quiz" },
 ];
 
 const isActive = (href: string, path: string) =>

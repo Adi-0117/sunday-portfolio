@@ -89,9 +89,21 @@ Tone (`sunday eval-tone`, 6 synthetic calls with hand labels and traps): 93% exa
 
 `sunday cost-report` gives cost and p50/p95 latency per AI feature from the trace table.
 
+### Daily habit
+
+`/today` is a two-minute brief: the five stories that touch the most of your money, one card at a time, then a word of the day. `/quiz` is the weekly quiz: five questions about the week's news and five about glossary words (ones you've learned come first). Finishing either counts toward your streak.
+
+The news questions come from `sunday quiz` (run by the daily refresh, five a week). Claude Haiku writes each one from the story's headline and summary, and the claim checker must agree the right answer is in the story, every wrong answer is not, and the explanation holds, or the question is dropped. Each portfolio only sees questions about stories that touch it. Eval (`sunday eval-quiz`, 6 synthetic stories): 6/6 kept, right answer supported 100%, wrong answers unsupported 100%, numbers in answers all from the story, 0 banned phrases, $0.0025 for the run. The first run kept 5/6: for "how much did profit rise?" the writer offered the story's other true figures as wrong answers, and the checker rejected the question; the prompt now forbids that.
+
+### Story mode
+
+When a company you own keeps coming up in the news, `/story/<isin>` tells it as one story: "the story so far" in date order, the question it leaves open, each chapter with its source, and a graph of how the company reaches your money (your own shares, or which funds hold it, in rupees). The same graph opens under every news card. `sunday story-threads` writes the stories with Claude Haiku from headlines and feed summaries only. Every sentence is checked against them, and two events are never joined as cause and effect unless a story says so.
+
+Eval (`sunday eval-threads`, 5 synthetic story runs with traps): 91–100% of written sentences supported, 100% of shown ones on an independent re-check, no invented cause-and-effect links, the passing mention left out every time, 0 banned phrases, about $0.002 a run. The first run dropped true sentences: the sources gave dates as "05 December", the model wrote "5 December", and the number check counted "5" as new. The dates are now written without the zero.
+
 ### Daily refresh
 
-`scripts/daily-refresh.ps1` updates prices, news and story cards (and fund holdings on Mondays). To run it every morning at 8:00, run `scripts/install-schedule.ps1` once; remove it with `schtasks /Delete /TN "SundayPortfolio\DailyRefresh" /F`.
+`scripts/daily-refresh.ps1` updates prices, news, story cards, running stories and the week's quiz (and fund holdings on Mondays). To run it every morning at 8:00, run `scripts/install-schedule.ps1` once; remove it with `schtasks /Delete /TN "SundayPortfolio\DailyRefresh" /F`.
 
 ## Privacy
 

@@ -6,6 +6,7 @@ import { db } from "@/db";
 
 import { getLookThrough } from "./lookthrough-data";
 import { rankStories, type Exposure, type RankedStory, type StoryInput } from "./news";
+import { layoutSpread, type Spread } from "./spread";
 
 export const NEWS_WINDOW_DAYS = 14;
 
@@ -20,6 +21,10 @@ export type NewsView = {
   stories: RankedStory[];
   /** AI cards by cluster id; only cards that passed the numbers check. */
   cards: Record<number, { content: StoryCardContent; model: string }>;
+  /** How each story reaches your money: companies it names -> your shares and funds. */
+  spreads: Record<number, Spread>;
+  /** Companies with a running story (story mode), by ISIN: how many stories it has. */
+  threads: Record<string, number>;
   other: StoryInput[]; // market news that doesn't mention anything you own
   tipsHidden: number;
   newest: Date | null;
@@ -88,5 +93,24 @@ export async function getNews(slug: string): Promise<NewsView | null> {
     : [];
   const cards = Object.fromEntries(cardRows.map((c) => [c.cluster_id, { content: c.content, model: c.model }]));
 
-  return { stories, cards, other: other.slice(0, 12), tipsHidden: tips, newest: items[0]?.publishedAt ?? null };
+  const byIsin = new Map(lt.companies.map((c) => [c.isin, c]));
+  const spreads: Record<number, Spread> = {};
+  for (const s of stories) {
+    const sp = layoutSpread(s.touches.flatMap((t) => byIsin.get(t.isin) ?? []));
+    if (sp) spreads[s.clusterId] = sp;
+  }
+  const threadRows = (await db.execute(sql`
+    SELECT isin, cardinality(item_ids) AS n FROM story_threads
+  `)) as unknown as { isin: string; n: number }[];
+  const threads = Object.fromEntries(threadRows.filter((t) => byIsin.has(t.isin)).map((t) => [t.isin, Number(t.n)]));
+
+  return {
+    stories,
+    cards,
+    spreads,
+    threads,
+    other: other.slice(0, 12),
+    tipsHidden: tips,
+    newest: items[0]?.publishedAt ?? null,
+  };
 }

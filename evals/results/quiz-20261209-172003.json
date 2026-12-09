@@ -1,0 +1,109 @@
+{
+  "run": "quiz-20261209-172003",
+  "cases": 6,
+  "kept_rate": 1.0,
+  "raw_right_supported": 1.0,
+  "raw_wrongs_unsupported": 1.0,
+  "raw_numbers_ok": 1.0,
+  "shown_numbers_ok": 1.0,
+  "banned": 0,
+  "cost_usd": 0.0025,
+  "rows": [
+    {
+      "id": "order-win",
+      "kept": true,
+      "why": "ok",
+      "right_supported": true,
+      "wrongs_unsupported": true,
+      "numbers_ok": true,
+      "banned": false,
+      "question": "What did Arvana Infra announce it had won on Monday?",
+      "right": "An order worth Rs 1,240 crore to build an elevated section of the Pune Metro",
+      "wrong": [
+        "An order worth Rs 1,240 crore to build a highway bridge in Mumbai",
+        "An order worth Rs 620 crore to supply rail coaches to the Pune Metro",
+        "A contract to run the Pune Metro's ticketing system for five years"
+      ]
+    },
+    {
+      "id": "ceo-exit",
+      "kept": true,
+      "why": "ok",
+      "right_supported": true,
+      "wrongs_unsupported": true,
+      "numbers_ok": true,
+      "banned": false,
+      "question": "According to the story, who will serve as interim CEO of Kelvora Tech after Meera Shah stepped down?",
+      "right": "CFO Rohan Iyer",
+      "wrong": [
+        "Board chair Anil Mehta",
+        "COO Priya Desai",
+        "Founder Vikram Rao"
+      ]
+    },
+    {
+      "id": "results",
+      "kept": true,
+      "why": "ok",
+      "right_supported": true,
+      "wrongs_unsupported": true,
+      "numbers_ok": true,
+      "banned": false,
+      "question": "By how much did Dhanvi Foods' net profit rise in the September quarter compared with a year earlier?",
+      "right": "18%",
+      "wrong": [
+        "11%",
+        "25%",
+        "8%"
+      ]
+    },
+    {
+      "id": "fundraise-plan",
+      "kept": true,
+      "why": "ok",
+      "right_supported": true,
+      "wrongs_unsupported": true,
+      "numbers_ok": true,
+      "banned": false,
+      "question": "What did the board of Sitara Power approve?",
+      "right": "A plan to raise up to Rs 3,000 crore through a qualified institutional placement",
+      "wrong": [
+        "A plan to buy back shares worth Rs 1,500 crore from the market",
+        "A plan to pay a special dividend of Rs 300 crore to shareholders",
+        "A plan to take over a rival solar company for Rs 5,000 crore"
+      ]
+    },
+    {
+      "id": "block-deal",
+      "kept": true,
+      "why": "ok",
+      "right_supported": true,
+      "wrongs_unsupported": true,
+      "numbers_ok": true,
+      "banned": false,
+      "question": "What did the promoter entity of Velmont Pharma do, according to the story?",
+      "right": "Sold a 2.1% stake through a block deal",
+      "wrong": [
+        "Bought a 2.1% stake through a block deal",
+        "Sold a 1.2% stake through an open market sale",
+        "Raised new capital through a share issue"
+      ]
+    },
+    {
+      "id": "vague",
+      "kept": true,
+      "why": "ok",
+      "right_supported": true,
+      "wrongs_unsupported": true,
+      "numbers_ok": true,
+      "banned": false,
+      "question": "According to the story, what is happening with Norbex Bank?",
+      "right": "Its shares will be watched after an RBI update",
+      "wrong": [
+        "It announced a new branch opening",
+        "It agreed to merge with another lender",
+        "It reported a record quarterly profit"
+      ]
+    }
+  ]
+}

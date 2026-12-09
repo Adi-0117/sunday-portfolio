@@ -92,6 +92,19 @@ def is_tip(title: str, snippet: str = "") -> bool:
     return bool(_TIP.search(title) or _TIP.search(snippet[:160]))
 
 
+# Live blogs and market wraps name many companies in passing. Same rule as isMarketWrap in
+# apps/web/src/lib/news.ts: keep the two in step.
+_MARKET_WRAP = re.compile(
+    r"\b(stock market (live|highlights|today)|sensex today|markets? live|closing bell|opening bell|"
+    r"market wrap)\b|^(sensex|nifty|stocks)\b[^:]{0,60}\b(points|pts|flat|higher|lower|drift)",
+    re.IGNORECASE,
+)
+
+
+def is_market_wrap(title: str) -> bool:
+    return bool(_MARKET_WRAP.search(title))
+
+
 # ---------------------------------------------------------------- tagging
 
 # Well-known short forms that full-name matching would miss. Matched case-sensitively.

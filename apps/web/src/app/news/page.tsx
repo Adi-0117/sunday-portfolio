@@ -4,10 +4,12 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 
 import { Glossed, Term } from "@/components/glossary";
-import { rupees } from "@/lib/format";
+import { SpreadGraph } from "@/components/spread-graph";
+import { displayName, rupees } from "@/lib/format";
 import { glossarySlugFor } from "@/lib/glossary-match";
 import { sourceLabel, timeAgo, type RankedStory } from "@/lib/news";
 import { getNews, NEWS_WINDOW_DAYS, type NewsView } from "@/lib/news-data";
+import { getThreads, type ThreadSummary } from "@/lib/story-data";
 
 export const metadata: Metadata = { title: "News · Sunday" };
 
@@ -31,12 +33,13 @@ export default function NewsPage() {
 async function NewsContent() {
   await connection();
   const slug = process.env.PORTFOLIO_SLUG ?? "demo";
-  const news = await getNews(slug);
+  const [news, threads] = await Promise.all([getNews(slug), getThreads(slug)]);
   if (!news) return <p className="text-[var(--text-secondary)]">No portfolio loaded.</p>;
   const now = new Date();
 
   return (
     <div className="space-y-12">
+      {threads.length > 0 && <RunningStories threads={threads} />}
       {news.stories.length === 0 ? (
         <p className="rounded-xl border border-dashed border-[var(--border)] p-6 text-sm text-[var(--text-secondary)]">
           No recent stories mention companies you own. Run <code className="font-mono text-xs">sunday news</code> to
@@ -45,7 +48,14 @@ async function NewsContent() {
       ) : (
         <ol className="space-y-4">
           {news.stories.map((s) => (
-            <StoryCard key={s.clusterId} s={s} now={now} card={news.cards[s.clusterId]} />
+            <StoryCard
+              key={s.clusterId}
+              s={s}
+              now={now}
+              card={news.cards[s.clusterId]}
+              spread={news.spreads[s.clusterId]}
+              thread={s.touches.find((t) => news.threads[t.isin])}
+            />
           ))}
         </ol>
       )}
@@ -83,7 +93,50 @@ async function NewsContent() {
   );
 }
 
-function StoryCard({ s, now, card }: { s: RankedStory; now: Date; card?: NewsView["cards"][number] }) {
+/** Story mode entry: companies you own that keep coming up, with the first line of their story. */
+function RunningStories({ threads }: { threads: ThreadSummary[] }) {
+  return (
+    <section aria-labelledby="running-h">
+      <h2 id="running-h" className="mb-1 text-lg font-semibold">
+        Running stories
+      </h2>
+      <p className="mb-3 text-sm text-[var(--text-secondary)]">
+        Companies you own that have been in the news more than once: read them as one story.
+      </p>
+      <ul className="grid gap-3 sm:grid-cols-2">
+        {threads.slice(0, 6).map((t) => (
+          <li key={t.isin}>
+            <Link
+              href={`/story/${t.isin}`}
+              className="block h-full rounded-xl border border-[var(--border)] bg-[var(--surface-1)] p-4 hover:bg-[var(--surface-2)]"
+            >
+              <span className="flex items-baseline justify-between gap-2">
+                <span className="font-medium">{displayName(t.name)}</span>
+                <span className="shrink-0 text-xs text-[var(--text-secondary)]">{t.chapters} stories</span>
+              </span>
+              <span className="mt-1 line-clamp-2 text-sm text-[var(--text-secondary)]">{t.soFar[0]}</span>
+              <span className="mt-2 block text-xs tabular-nums text-[var(--text-secondary)]">{rupees(t.yours)} of yours</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function StoryCard({
+  s,
+  now,
+  card,
+  spread,
+  thread,
+}: {
+  s: RankedStory;
+  now: Date;
+  card?: NewsView["cards"][number];
+  spread?: NewsView["spreads"][number];
+  thread?: { isin: string; name: string };
+}) {
   const total = s.touches.reduce((sum, t) => sum + t.amount, 0);
   return (
     <li className="rounded-xl border border-[var(--border)] bg-[var(--surface-1)] p-4">
@@ -131,17 +184,30 @@ function StoryCard({ s, now, card }: { s: RankedStory; now: Date; card?: NewsVie
           </Link>
         ))}
       </div>
+      {(spread || thread) && (
+        <div className="mt-3 flex flex-wrap items-start gap-x-4 gap-y-2 text-xs">
+          {spread && (
+            <details className="w-full sm:w-auto sm:flex-1 [&[open]]:w-full">
+              <summary className="cursor-pointer text-[var(--text-secondary)] hover:text-[var(--text-primary)]">
+                How this reaches your money
+              </summary>
+              <div className="mt-3">
+                <SpreadGraph
+                  spread={spread}
+                  caption={`This story names companies holding ${rupees(total)} of your money. Band thickness is rupees.`}
+                />
+              </div>
+            </details>
+          )}
+          {thread && (
+            <Link href={`/story/${thread.isin}`} className="font-medium underline">
+              Follow the {displayName(thread.name)} story →
+            </Link>
+          )}
+        </div>
+      )}
     </li>
   );
-}
-
-/** Some fund files shout names in capitals ("ADANI POWER LTD"): show them in title case. */
-function displayName(name: string) {
-  if (name !== name.toUpperCase()) return name;
-  return name
-    .toLowerCase()
-    .replace(/\b\w/g, (c) => c.toUpperCase())
-    .replace(/\bLtd\b\.?/g, "Ltd");
 }
 
 /** Words too ordinary to teach; AI cards sometimes suggest them. */

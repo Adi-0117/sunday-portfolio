@@ -1,0 +1,35 @@
+{
+  "about": "Synthetic news stories (invented companies) for the weekly quiz eval. Each should yield one question with exactly one answer the story supports.",
+  "cases": [
+    {
+      "id": "order-win",
+      "headline": "Arvana Infra bags Rs 1,240 crore metro rail order from Pune Metro",
+      "snippet": "Arvana Infra said on Monday it has won an order worth Rs 1,240 crore to build an elevated section of the Pune Metro. The work is to be completed in 30 months."
+    },
+    {
+      "id": "ceo-exit",
+      "headline": "Kelvora Tech CEO Meera Shah steps down; CFO named interim chief",
+      "snippet": "Kelvora Tech said CEO Meera Shah has resigned for personal reasons. CFO Rohan Iyer will serve as interim CEO while the board searches for a successor."
+    },
+    {
+      "id": "results",
+      "headline": "Dhanvi Foods Q2 net profit rises 18% to Rs 212 crore",
+      "snippet": "Dhanvi Foods reported a net profit of Rs 212 crore for the September quarter, up 18% from a year earlier, as revenue grew 11% to Rs 2,950 crore on higher volumes in biscuits."
+    },
+    {
+      "id": "fundraise-plan",
+      "headline": "Sitara Power board approves plan to raise up to Rs 3,000 crore via QIP",
+      "snippet": "The board of Sitara Power has approved a proposal to raise up to Rs 3,000 crore through a qualified institutional placement, subject to shareholder approval."
+    },
+    {
+      "id": "block-deal",
+      "headline": "Promoter sells 2.1% stake in Velmont Pharma via block deal",
+      "snippet": "A promoter entity of Velmont Pharma sold a 2.1% stake in the company through a block deal on Tuesday, exchange data showed. The buyers were not disclosed."
+    },
+    {
+      "id": "vague",
+      "headline": "Norbex Bank shares in focus after RBI update",
+      "snippet": "Shares of Norbex Bank will be watched on Thursday after an update from the Reserve Bank of India."
+    }
+  ]
+}

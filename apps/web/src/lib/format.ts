@@ -50,3 +50,12 @@ export function compactRupees(n: number): string {
 
 const monthFmt = new Intl.DateTimeFormat("en-IN", { month: "short", year: "2-digit", timeZone: "UTC" });
 export const monthLabel = (iso: string) => monthFmt.format(new Date(iso + "T00:00:00Z"));
+
+/** Some fund files shout names in capitals ("ADANI POWER LTD"): show them in title case. */
+export function displayName(name: string) {
+  if (name !== name.toUpperCase()) return name;
+  return name
+    .toLowerCase()
+    .replace(/\b\w/g, (c) => c.toUpperCase())
+    .replace(/\bLtd\b\.?/g, "Ltd");
+}

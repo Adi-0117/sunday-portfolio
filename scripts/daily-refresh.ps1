@@ -34,6 +34,8 @@ Run "fund prices" @("nav-history")
 Run "stock prices" @("stock-prices")
 Run "news" @("news")
 Run "story cards" @("story-cards", "--top", "15")
+Run "story threads" @("story-threads")  # rewritten only when a company's stories change
+Run "news quiz" @("quiz")  # tops the week up to 5 questions; a no-op once it has them
 if ((Get-Date).DayOfWeek -eq "Monday") {
     # Fund houses publish monthly; a weekly look is plenty.
     Run "fund holdings" @("holdings")

@@ -1131,6 +1131,180 @@ def cmd_eval_tone(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_quiz(args: argparse.Namespace) -> int:
+    """This week's news quiz: one checked question per top story (headline + snippet only)."""
+    from datetime import date
+
+    from .db import connect
+    from .llm import LLMError
+    from .quiz import PublicQuizStory, store, week_of, write_question
+
+    week = week_of(date.today())
+    with connect() as conn:
+        cur = conn.cursor()
+        cur.execute("SELECT count(*) FROM quiz_questions WHERE week = %s", (week,))
+        have = cur.fetchone()[0]
+        room = args.top if args.force else max(0, args.top - have)  # --top is the weekly total
+        if room == 0:
+            print(f"Week of {week}: {have} question(s) already; that's the week's quiz.")
+            return 0
+        # Stories this week that have a shown card, most money touched first. Ranking uses
+        # your holdings, locally; the model sees only the story text.
+        cur.execute(
+            """
+            WITH me AS (
+              SELECT h.isin, h.value, i.kind FROM holdings h
+              JOIN portfolios p ON p.id = h.portfolio_id JOIN instruments i ON i.isin = h.isin
+              WHERE p.slug = %s),
+            latest AS (SELECT fund_isin, max(as_of) a FROM fund_disclosures GROUP BY 1),
+            exposure AS (
+              SELECT isin, sum(amt) amt FROM (
+                SELECT c.isin, me.value * c.pct_nav AS amt FROM me
+                JOIN latest l ON l.fund_isin = me.isin
+                JOIN fund_constituents c ON c.fund_isin = l.fund_isin AND c.as_of = l.a
+                WHERE c.asset_type = 'equity'
+                UNION ALL SELECT isin, value FROM me WHERE kind = 'equity') x GROUP BY isin)
+            SELECT k.item_id, n.title, coalesce(n.snippet, ''),
+              coalesce((SELECT sum(e.amt) FROM news_mentions m JOIN exposure e ON e.isin = m.isin
+                        WHERE m.item_id = n.id), 0) touched
+            FROM news_cards k JOIN news_items n ON n.id = k.item_id
+            LEFT JOIN quiz_questions q ON q.week = %s AND q.item_id = k.item_id
+            WHERE k.numbers_grounded AND coalesce(k.content->>'what_happened', '') <> ''
+              AND n.published_at >= %s::date - interval '1 day'
+              AND (q.id IS NULL OR %s)
+            ORDER BY touched DESC, n.published_at DESC LIMIT %s
+            """,
+            (os.environ.get("PORTFOLIO_SLUG", "me"), week, week, args.force, room),
+        )
+        todo = cur.fetchall()
+        if not todo:
+            print(f"Week of {week}: {have} question(s) already; no new stories to ask about.")
+            return 0
+        kept = 0
+        for item_id, title, snippet, _ in todo:
+            story = PublicQuizStory(item_id, title, snippet)
+            try:
+                out = write_question(conn, story, week)
+            except LLMError as e:
+                print(f"  ! {title[:70]}: {e}")
+                continue
+            if out["kept"]:
+                store(conn, story, week, out)
+                conn.commit()
+                kept += 1
+            print(f"  {'kept' if out['kept'] else 'drop'}  {title[:70]}  ({out['why']})")
+        print(f"Week of {week}: {kept} new question(s), {have + kept} in all.")
+    return 0
+
+
+def cmd_story_threads(args: argparse.Namespace) -> int:
+    """Story mode: 'the story so far' for companies you own that keep coming up in the news."""
+    import json
+    from collections import defaultdict
+
+    from .db import connect
+    from .llm import LLMError
+    from .news import is_market_wrap
+    from .thread import MAX_CHAPTERS, Chapter, PublicThreadContext, write_thread
+
+    with connect() as conn:
+        cur = conn.cursor()
+        # Companies you hold (directly or via funds), most money first; ranking stays local.
+        cur.execute(
+            """
+            WITH me AS (
+              SELECT h.isin, h.value, i.kind FROM holdings h
+              JOIN portfolios p ON p.id = h.portfolio_id JOIN instruments i ON i.isin = h.isin
+              WHERE p.slug = %s),
+            latest AS (SELECT fund_isin, max(as_of) a FROM fund_disclosures GROUP BY 1),
+            exposure AS (
+              SELECT isin, sum(amt) amt FROM (
+                SELECT c.isin, me.value * c.pct_nav AS amt FROM me
+                JOIN latest l ON l.fund_isin = me.isin
+                JOIN fund_constituents c ON c.fund_isin = l.fund_isin AND c.as_of = l.a
+                WHERE c.asset_type = 'equity'
+                UNION ALL SELECT isin, value FROM me WHERE kind = 'equity') x GROUP BY isin)
+            SELECT e.isin, e.amt, n.id, n.published_at, n.title, coalesce(n.snippet, ''),
+              coalesce((SELECT name FROM instruments WHERE isin = e.isin),
+                       (SELECT name FROM fund_constituents WHERE isin = e.isin LIMIT 1))
+            FROM exposure e
+            JOIN news_mentions m ON m.isin = e.isin
+            JOIN news_items n ON n.id = m.item_id
+            WHERE NOT n.is_tip AND n.published_at > now() - interval '14 days'
+              AND n.id = coalesce(n.cluster_id, n.id)  -- one item per story
+            ORDER BY e.amt DESC, n.published_at
+            """,
+            (os.environ.get("PORTFOLIO_SLUG", "me"),),
+        )
+        by_isin: dict[str, list[Chapter]] = defaultdict(list)
+        names, amounts = {}, {}
+        for isin, amt, item_id, published, title, snippet, name in cur.fetchall():
+            if is_market_wrap(title):
+                continue
+            by_isin[isin].append(Chapter(item_id, published.date(), title, snippet))
+            names[isin], amounts[isin] = name or isin, float(amt)
+        todo = sorted((i for i, ch in by_isin.items() if len(ch) >= 2), key=lambda i: -amounts[i])[: args.top]
+        cur.execute("SELECT isin, item_ids FROM story_threads")
+        have = dict(cur.fetchall())
+        written = 0
+        for isin in todo:
+            chapters = tuple(by_isin[isin][-MAX_CHAPTERS:])
+            ids = [c.item_id for c in chapters]
+            if have.get(isin) == ids and not args.force:
+                continue
+            ctx = PublicThreadContext(names[isin], chapters)
+            try:
+                content, m = write_thread(conn, ctx, subject=isin)
+            except LLMError as e:
+                print(f"  ! {names[isin]}: {e}")
+                continue
+            if not m["usable"]:
+                print(f"  drop  {names[isin]}: nothing survived the check")
+                continue
+            conn.execute(
+                """
+                INSERT INTO story_threads (isin, item_ids, content, dropped, model, trace_id)
+                VALUES (%s, %s, %s, %s, %s, %s)
+                ON CONFLICT (isin) DO UPDATE SET item_ids = excluded.item_ids, content = excluded.content,
+                  dropped = excluded.dropped, model = excluded.model, trace_id = excluded.trace_id,
+                  created_at = now()
+                """,
+                (isin, ids, json.dumps(content, ensure_ascii=False), m["dropped"], m["model"], m["trace_id"]),
+            )
+            conn.commit()
+            written += 1
+            print(f"  {names[isin][:40]:40} {len(chapters)} stories, kept {len(content['so_far'])}"
+                  f"/{len(m['raw'])} sentences")
+        print(f"{len(todo)} companies with a running story; {written} written or updated.")
+    return 0
+
+
+def cmd_eval_threads(args: argparse.Namespace) -> int:
+    from .db import connect
+    from .eval_thread import run_eval
+
+    with connect() as conn:
+        s = run_eval(conn, REPO_ROOT / "evals" / "thread_cases.json", REPO_ROOT / "evals" / "results")
+    print()
+    print(f"Run {s['run']}: raw faithfulness {s['faithful_raw']:.0%}, shown {s['faithful_shown']:.0%}; "
+          f"invented links shown {s['links_shown']}, kept left-out stories out {s['offtopic_ok']:.0%}, "
+          f"usable {s['usable']:.0%}; banned {s['banned']} (${s['cost_usd']})")
+    return 0
+
+
+def cmd_eval_quiz(args: argparse.Namespace) -> int:
+    from .db import connect
+    from .eval_quiz import run_eval
+
+    with connect() as conn:
+        s = run_eval(conn, REPO_ROOT / "evals" / "quiz_cases.json", REPO_ROOT / "evals" / "results")
+    print()
+    print(f"Run {s['run']}: kept {s['kept_rate']:.0%} of {s['cases']}; raw: right answer supported "
+          f"{s['raw_right_supported']:.0%}, wrong answers unsupported {s['raw_wrongs_unsupported']:.0%}, "
+          f"numbers ok {s['raw_numbers_ok']:.0%}; banned {s['banned']} (${s['cost_usd']})")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     load_dotenv(REPO_ROOT / ".env")
     ap = argparse.ArgumentParser(prog="sunday")
@@ -1220,6 +1394,22 @@ def main(argv: list[str] | None = None) -> int:
 
     et = sub.add_parser("eval-tone", help="Run the tone eval (synthetic calls, hand labels)")
     et.set_defaults(fn=cmd_eval_tone)
+
+    qz = sub.add_parser("quiz", help="This week's news quiz questions (checked; headline + snippet only)")
+    qz.add_argument("--top", type=int, default=5, help="questions per week")
+    qz.add_argument("--force", action="store_true", help="rewrite questions that already exist this week")
+    qz.set_defaults(fn=cmd_quiz)
+
+    th = sub.add_parser("story-threads", help="Story mode: 'the story so far' per company (headlines only)")
+    th.add_argument("--top", type=int, default=8)
+    th.add_argument("--force", action="store_true", help="rewrite threads whose stories haven't changed")
+    th.set_defaults(fn=cmd_story_threads)
+
+    ev = sub.add_parser("eval-threads", help="Run the story-mode eval (synthetic story runs, traps)")
+    ev.set_defaults(fn=cmd_eval_threads)
+
+    eq = sub.add_parser("eval-quiz", help="Run the quiz eval (synthetic stories)")
+    eq.set_defaults(fn=cmd_eval_quiz)
 
     cr = sub.add_parser("cost-report", help="Cost and latency per LLM feature (from llm_traces)")
     cr.add_argument("--days", type=int, default=30)

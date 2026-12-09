@@ -92,6 +92,20 @@
       "when": 1796807665681,
       "tag": "0012_same_prowler",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1796816718360,
+      "tag": "0013_yielding_sentinels",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1796817826019,
+      "tag": "0014_loose_slapstick",
+      "breakpoints": true
     }
   ]
 }
