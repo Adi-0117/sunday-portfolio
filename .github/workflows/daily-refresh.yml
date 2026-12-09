@@ -17,7 +17,6 @@ jobs:
     env:
       WORKER_URL: ${{ secrets.WORKER_URL }}
       WORKER_TOKEN: ${{ secrets.WORKER_TOKEN }}
-      HF_TOKEN: ${{ secrets.HF_TOKEN }}
     steps:
       - name: Start the refresh
         run: |
@@ -25,13 +24,13 @@ jobs:
             echo "Worker not configured; nothing to do."
             exit 0
           fi
-          # A sleeping Space takes a minute or two to wake: try for up to ~6 minutes.
-          for i in 1 2 3 4 5 6 7 8; do
-            code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 40 -X POST "$WORKER_URL/refresh" \
-              -H "Authorization: Bearer $HF_TOKEN" -H "X-Worker-Token: $WORKER_TOKEN" \
+          # A cold start takes a few seconds; retry a few times in case of a hiccup.
+          for i in 1 2 3 4 5; do
+            code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 60 -X POST "$WORKER_URL/refresh" \
+              -H "X-Worker-Token: $WORKER_TOKEN" \
               -H "Content-Type: application/json" -d '{"trigger":"schedule"}' || true)
             echo "attempt $i: HTTP $code"
             if [ "$code" = "200" ]; then exit 0; fi
-            sleep 45
+            sleep 30
           done
           exit 1

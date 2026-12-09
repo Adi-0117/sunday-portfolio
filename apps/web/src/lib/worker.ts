@@ -43,9 +43,9 @@ export function runWorker(args: string[], stdin = "", timeoutMs = 120_000): Prom
 }
 
 /**
- * In the cloud the worker is a small private web service (`sunday serve`), not a local
- * program. WORKER_URL points at it; WORKER_TOKEN is the shared secret it checks; HF_TOKEN
- * opens the private Hugging Face Space it runs in. Locally, none of these are set.
+ * In the cloud the worker is a small web service on Google Cloud Run (`sunday serve`), not a
+ * local program. WORKER_URL points at it; WORKER_TOKEN is the shared secret it checks on
+ * every route. Locally, neither is set.
  */
 export const remoteWorker = () => !!process.env.WORKER_URL;
 
@@ -53,11 +53,9 @@ export async function callWorker<T>(route: string, body: unknown, timeoutMs = 12
   const base = process.env.WORKER_URL;
   const token = process.env.WORKER_TOKEN;
   if (!base || !token) throw new Error("WORKER_URL and WORKER_TOKEN must both be set");
-  const headers: Record<string, string> = { "Content-Type": "application/json", "X-Worker-Token": token };
-  if (process.env.HF_TOKEN) headers.Authorization = `Bearer ${process.env.HF_TOKEN}`;
   const res = await fetch(new URL(route, base), {
     method: body === undefined ? "GET" : "POST",
-    headers,
+    headers: { "Content-Type": "application/json", "X-Worker-Token": token },
     body: body === undefined ? undefined : JSON.stringify(body),
     signal: AbortSignal.timeout(timeoutMs),
     cache: "no-store",

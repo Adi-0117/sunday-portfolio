@@ -2,8 +2,9 @@
 
 The web app calls it for Ask and "Refresh from Zerodha"; a daily GitHub Action calls
 /refresh. Every route except /health needs the shared secret in X-Worker-Token, compared
-in constant time; with no WORKER_TOKEN set, every call is refused. It also runs inside a
-private Hugging Face Space, which demands an HF token before a request even arrives.
+in constant time; with no WORKER_TOKEN set, every call is refused. In the cloud it runs on
+Google Cloud Run (deploy/cloud-run), where the token is the only gate, so it must be long
+and random.
 
 Nothing personal is ever written to a response that isn't for the signed-in owner, and the
 interactive docs pages are off.
