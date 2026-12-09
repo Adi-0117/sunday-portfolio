@@ -13,9 +13,11 @@ import { authConfig, isAllowed, SESSION_COOKIE } from "./session";
  */
 export async function currentSlug(): Promise<string> {
   const auth = authConfig();
+  // With a login (or a broken one) nothing may be prerendered at build time: decide per
+  // request. The session check also reads the clock.
+  if (auth.mode !== "off") await connection();
   if (auth.mode === "misconfigured") throw new Error("Login is not configured; refusing to serve portfolio data.");
   if (auth.mode === "on") {
-    await connection(); // request time: the session check reads the clock
     const cookie = (await cookies()).get(SESSION_COOKIE)?.value;
     if (!isAllowed(cookie, auth.config)) redirect("/login");
   }
