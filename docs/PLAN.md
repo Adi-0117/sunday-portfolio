@@ -46,6 +46,8 @@
 - [x] Web calls the worker over HTTP when `WORKER_URL` is set; refresh-on-open when data is 20 h old; "Updated 5 h ago" line
 - [x] Deploy files: Cloud Run Dockerfile + `scripts/deploy-worker.ps1`, daily-refresh Action, `scripts/copy-db-to-cloud.ps1`
 - [x] Worker live on Cloud Run (asia-southeast1; `scripts/deploy-worker.ps1` uploads committed files only; health, token check, Ask and the Neon connection verified)
+- [x] Web live on Vercel (`scripts/deploy-web.ps1`); login gate checked live (redirects, 401, forged cookie refused); cloud Kite app keys on both sides
+- [ ] Adi's first sign-in, then Ask, refresh-on-open and Zerodha from the phone
 - [ ] Accounts + first deploy (Adi: Neon, Google Cloud project with billing, `gcloud auth login`, `vercel login`, GitHub OAuth app, cloud Kite app)
 
 Parked until step 2/3: free end-of-day stock prices (option b: try BSE bhavcopy etc. once, honestly) and the 8 AM laptop scheduler (superseded by cloud jobs in step 2).

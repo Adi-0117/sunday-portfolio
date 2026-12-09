@@ -1,5 +1,7 @@
 # Running Sunday in the cloud (one user)
 
+Live: https://sunday-portfolio-alpha.vercel.app (web, Vercel `sin1`) and a Cloud Run worker in `asia-southeast1`, Google project `sundayportfolio`.
+
 Roadmap step 2: use the app from any device. Vercel and Neon are on free plans; the worker
 runs on Google Cloud Run, whose free tier covers one person's use but needs a billing
 account (a card) on the Google Cloud project. Set a budget alert on it.
@@ -17,6 +19,7 @@ GitHub Actions ── 08:00 IST ─────┘ signed "refresh now" ping (pr
 - **Login.** `src/proxy.ts` sends anyone without a valid session to `/login`; `currentSlug()` checks the session again next to every data read and Server Function. Sign-in is GitHub OAuth, allowed only for GitHub user id `AUTH_ALLOWED_GITHUB_ID`. The session is an HMAC-signed cookie (30 days). A deployment missing any auth setting refuses to serve data (503), never serves it open.
 - **Worker.** The same Python code as on the laptop, as a web service. Its URL is public, so `WORKER_TOKEN` (32+ random characters, compared in constant time) is the gate on every route but `/health`; the docs pages are off. Its logs are private to the Google Cloud project. It scales to zero when idle and runs one instance at most; CPU stays on while an instance is up, so a refresh started by `/refresh` finishes after the answer has gone back.
 - **Deploying the worker.** `scripts/deploy-worker.ps1` uploads `git archive HEAD services/worker data/demo` plus `deploy/cloud-run/Dockerfile`: committed files only, so nothing from `private/` or `.env` reaches Google's build. Commit first; uncommitted worker changes are not deployed. Settings go from `.env` to Cloud Run through a temporary file that is deleted afterwards. Rerun the script after worker changes.
+- **Deploying the web app.** `scripts/deploy-web.ps1` uploads `git archive HEAD apps/web` to Vercel (production), committed files only. `apps/web/vercel.json` pins the framework and the Singapore region. Changing a Vercel env value needs a redeploy.
 - **Scheduled jobs.** `daily-refresh.yml` only pings `/refresh` and prints the status code; all output stays in the worker's private logs. The repo is private today, but it is meant to become a public showcase, and then its Action logs will be public too.
 - **Data.** Statement summaries (no PAN, folio or demat numbers) and the Zerodha trade log are in the database (`portfolio_imports`, `kite_trade_log`), so the cloud can re-merge after a Zerodha refresh. Statement PDFs stay on the laptop; import new ones there (`sunday import-cas` with `DATABASE_URL` pointing at Neon), or by browser upload in step 3.
 - **Laptop.** Keeps working as before against the local Docker database.
@@ -34,8 +37,8 @@ GitHub Actions ── 08:00 IST ─────┘ signed "refresh now" ping (pr
 | | `PORTFOLIO_SLUG` | `me` |
 | | `WORKER_URL` | the Cloud Run URL (`CLOUD_WORKER_URL`) |
 | | `WORKER_TOKEN` | same as Cloud Run |
-| | `AUTH_GITHUB_ID`, `AUTH_GITHUB_SECRET` | the GitHub OAuth app |
-| | `AUTH_SECRET` | random, 32+ chars |
+| | `AUTH_GITHUB_ID`, `AUTH_GITHUB_SECRET` | the GitHub OAuth app (redirect URI exactly `https://<app>/api/auth/callback`, wildcard matching off) |
+| | `AUTH_SECRET` | random, 32+ chars (`CLOUD_AUTH_SECRET`) |
 | | `AUTH_ALLOWED_GITHUB_ID` | `131229924` (Adi-0117) |
 | | `KITE_API_KEY`, `KITE_REDIRECT_URL` | cloud Kite app's key; `https://<app>.vercel.app/api/kite/callback` |
 | GitHub secrets | `WORKER_URL`, `WORKER_TOKEN` | as above |
