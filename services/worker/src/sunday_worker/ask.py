@@ -55,7 +55,7 @@ def portfolio_document(conn, slug: str) -> str:
     cur = conn.cursor()
     cur.execute(
         """
-        SELECT i.kind, i.name, h.value, h.cost, h.price_date, i.growth_isin, i.category, i.plan
+        SELECT i.kind, i.name, h.value, h.cost, h.price_date, i.growth_isin, i.category, i.plan, h.isin
         FROM holdings h JOIN portfolios p ON p.id = h.portfolio_id JOIN instruments i ON i.isin = h.isin
         WHERE p.slug = %s ORDER BY h.value DESC
         """,
@@ -64,22 +64,23 @@ def portfolio_document(conn, slug: str) -> str:
     rows = cur.fetchall()
     total = sum(r[2] for r in rows)
     lines = [f"Total value: {_rupees(total)}."]
-    for kind, name, value, cost, price_date, growth, category, plan in rows:
+    for kind, name, value, cost, price_date, growth, category, plan, isin in rows:
+        series = growth or (isin if kind == "equity" else None)  # funds: growth NAV; stocks: BSE close
         line = f"{'Fund' if kind == 'fund' else 'Stock'}: {name}"
         if plan:
             line += f" ({plan}; {category or 'category unknown'})"
         line += f", worth {_rupees(value)} as of {price_date}"
         if cost:
             line += f", amount invested {_rupees(cost)}"
-        if growth:
-            # NAV change over the last 7 and 30 days, from AMFI's daily prices.
-            cur.execute("SELECT date, nav FROM nav_history WHERE isin = %s ORDER BY date DESC LIMIT 1", (growth,))
+        if series:
+            # Price change over the last 7 and 30 days (AMFI NAVs for funds, BSE closes for stocks).
+            cur.execute("SELECT date, nav FROM nav_history WHERE isin = %s ORDER BY date DESC LIMIT 1", (series,))
             latest = cur.fetchone()
             if latest:
                 for days in (7, 30):
                     cur.execute(
                         "SELECT nav FROM nav_history WHERE isin = %s AND date <= %s ORDER BY date DESC LIMIT 1",
-                        (growth, latest[0] - timedelta(days=days)),
+                        (series, latest[0] - timedelta(days=days)),
                     )
                     old = cur.fetchone()
                     if old and old[0]:

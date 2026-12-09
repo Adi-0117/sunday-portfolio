@@ -31,6 +31,7 @@ function Run($label, [string[]]$cmdArgs) {
 }
 
 Run "fund prices" @("nav-history")
+Run "stock prices" @("stock-prices")
 Run "news" @("news")
 Run "story cards" @("story-cards", "--top", "15")
 if ((Get-Date).DayOfWeek -eq "Monday") {

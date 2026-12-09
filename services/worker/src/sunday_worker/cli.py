@@ -52,6 +52,31 @@ def cmd_import_cas(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_import_tradebook(args: argparse.Namespace) -> int:
+    """Zerodha Console tradebook(s) -> private/portfolio/zerodha_tradebook-<last trade>.json."""
+    from .tradebook import parse, read_table
+
+    files = [Path(f) for f in args.files] or sorted(
+        f for f in (REPO_ROOT / "private" / "statements").glob("tradebook*")
+        if f.suffix.lower() in {".csv", ".xlsx"}
+    )
+    if not files:
+        print("No tradebook files in private/statements/. In Zerodha Console: Reports -> Tradebook, "
+              "segment Equity, one download per financial year; save them there.", file=sys.stderr)
+        return 1
+    portfolio = parse([read_table(f) for f in files])
+    PRIVATE_DIR.mkdir(parents=True, exist_ok=True)
+    out = PRIVATE_DIR / f"{portfolio.sources[0]}-{portfolio.as_of.isoformat()}.json"
+    out.write_text(portfolio.model_dump_json(indent=2), encoding="utf-8")
+    trades = sum(len(e.transactions) for e in portfolio.equities)
+    held = sum(1 for e in portfolio.equities if e.quantity > 0)
+    print(f"Read {trades} trades in {len(portfolio.equities)} stocks ({held} still held) "
+          f"-> {out.relative_to(REPO_ROOT)}. Run `sunday load --me` to attach them.")
+    for w in portfolio.warnings:
+        print(f"  warning: {w}", file=sys.stderr)
+    return 0
+
+
 def cmd_summary(args: argparse.Namespace) -> int:
     p = Portfolio.model_validate_json(Path(args.json).read_text(encoding="utf-8"))
     print(f"As of {p.as_of}   total ₹{p.total_value:,.0f}   return {_ret(portfolio_return(p))}\n")
@@ -106,6 +131,18 @@ def cmd_load(args: argparse.Namespace) -> int:
         if not args.no_navs:
             n = refresh_navs(conn)
             print(f"Updated {n} fund prices from AMFI")
+            if not args.demo:
+                from .stock_prices import Blocked, latest, store
+
+                try:
+                    print(f"Updated {store(conn, latest())} stock prices from BSE")
+                except (Blocked, OSError) as e:
+                    print(f"Stock prices not updated ({e}); run `sunday stock-prices` later", file=sys.stderr)
+        for w in p.warnings:
+            if w.startswith("note: "):
+                print(f"  {w}")
+            else:
+                print(f"  warning: {w}", file=sys.stderr)
     return 0
 
 
@@ -156,6 +193,28 @@ def cmd_refresh_navs(args: argparse.Namespace) -> int:
 
     with connect() as conn:
         print(f"Updated {refresh_navs(conn)} fund prices from AMFI")
+    return 0
+
+
+def cmd_stock_prices(args: argparse.Namespace) -> int:
+    from .db import connect
+    from .stock_prices import Blocked, backfill, latest, store
+
+    try:
+        with connect() as conn:
+            if args.days > 1:
+                n = backfill(conn, args.days)
+                print(f"Stored closing prices for {n} trading days (last {args.days} days) from BSE")
+            else:
+                rows = latest()
+                if not rows:
+                    print("No BSE price file in the last week")
+                    return 1
+                day = next(iter(rows.values())).date
+                print(f"Updated {store(conn, rows)} stock prices from BSE (close of {day})")
+    except Blocked as e:
+        print(f"{e}. Not retrying. Use the Kite holdings CSV instead.")
+        return 1
     return 0
 
 
@@ -1009,6 +1068,11 @@ def main(argv: list[str] | None = None) -> int:
     a.add_argument("--password", help="omit to be prompted (keeps it out of shell history)")
     a.set_defaults(fn=cmd_import_cas)
 
+    tb = sub.add_parser("import-tradebook", help="Zerodha tradebook CSV/XLSX(s) -> stock buy history")
+    tb.add_argument("files", nargs="*",
+                    help="default: every tradebook*.csv/xlsx in private/statements/ (overlaps are dropped)")
+    tb.set_defaults(fn=cmd_import_tradebook)
+
     s = sub.add_parser("summary", help="Print value and XIRR for a normalized portfolio JSON")
     s.add_argument("json")
     s.set_defaults(fn=cmd_summary)
@@ -1022,6 +1086,10 @@ def main(argv: list[str] | None = None) -> int:
 
     rn = sub.add_parser("refresh-navs", help="Update fund prices from AMFI")
     rn.set_defaults(fn=cmd_refresh_navs)
+
+    sp = sub.add_parser("stock-prices", help="Daily stock closing prices from BSE")
+    sp.add_argument("--days", type=int, default=1, help="backfill this many past days (one request each)")
+    sp.set_defaults(fn=cmd_stock_prices)
 
     nh = sub.add_parser("nav-history", help="Daily fund prices since your first investment")
     nh.set_defaults(fn=cmd_nav_history)

@@ -3,8 +3,10 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 
+import { Glossed } from "@/components/glossary";
 import { SegmentedBar, type Segment } from "@/components/segmented-bar";
 import { rupees, share, shortDate } from "@/lib/format";
+import { GRADE_LABEL, type Lending as LendingView } from "@/lib/lending";
 import type { CompanyExposure } from "@/lib/lookthrough";
 import { getLookThrough, type LookThroughView } from "@/lib/lookthrough-data";
 
@@ -76,6 +78,13 @@ async function CompaniesContent() {
         <section aria-labelledby="sec-h">
           <SectionTitle id="sec-h" title="Which industries" />
           <SectorBars sectors={lt.sectors} equity={equity} />
+        </section>
+      )}
+
+      {lt.lending.total > 0.5 && (
+        <section aria-labelledby="debt-h">
+          <SectionTitle id="debt-h" title="Who your debt money is lent to" aside={`${rupees(lt.lending.total)} lent`} />
+          <Lending lending={lt.lending} />
         </section>
       )}
 
@@ -257,6 +266,71 @@ function SectorBars({ sectors, equity }: { sectors: LookThroughView["sectors"]; 
       <p className="mt-3 text-xs text-[var(--text-secondary)]">
         Share of the money you have in company shares (directly and through funds). Industries are the
         ones fund houses report, using AMFI&apos;s standard list.
+      </p>
+    </div>
+  );
+}
+
+const TOP_BORROWERS = 10;
+
+function Lending({ lending }: { lending: LendingView }) {
+  const max = Math.max(...lending.grades.map((g) => g.amount));
+  const top = lending.borrowers.slice(0, TOP_BORROWERS);
+  const rest = lending.borrowers.slice(TOP_BORROWERS);
+  const restAmount = rest.reduce((s, b) => s + b.amount, 0);
+  return (
+    <div className="space-y-6">
+      <p className="max-w-3xl text-sm text-[var(--text-secondary)]">
+        <Glossed
+          text={`Your ${lending.funds.join(" and ")} ${lending.funds.length > 1 ? "lend" : "lends"} money to these borrowers and earn interest on it. The credit rating is an agency's view of how likely the borrower is to repay: A1+ is the safest short-term grade, and Treasury bills are loans to the Government of India.`}
+        />
+      </p>
+      <div>
+        <h3 className="mb-2 text-sm font-medium">By rating</h3>
+        <ul className="space-y-2">
+          {lending.grades.map((g) => (
+            <li key={g.grade} className="grid grid-cols-[minmax(0,14rem)_1fr_auto] items-center gap-3 text-sm">
+              <span className="truncate">{GRADE_LABEL[g.grade]}</span>
+              <div className="h-3">
+                <div
+                  className="h-full rounded-r-[4px]"
+                  style={{ width: `${Math.max((g.amount / max) * 100, 0.5)}%`, background: "var(--series-1)" }}
+                />
+              </div>
+              <span className="w-28 text-right tabular-nums text-[var(--text-secondary)]">
+                {rupees(g.amount)} · {share(g.amount / lending.total)}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </div>
+      <div>
+        <h3 className="mb-2 text-sm font-medium">Biggest borrowers</h3>
+        <ul className="divide-y divide-[var(--border)] rounded-xl border border-[var(--border)] text-sm">
+          {top.map((b) => (
+            <li key={b.name} className="flex items-baseline justify-between gap-4 px-4 py-2.5">
+              <span className="min-w-0">
+                <span className="font-medium">{b.name}</span>
+                <span className="text-[var(--text-secondary)]">
+                  {" "}
+                  · {GRADE_LABEL[b.grade]}
+                  {b.papers > 1 ? ` · ${b.papers} loans` : ""}
+                </span>
+              </span>
+              <span className="shrink-0 tabular-nums">{rupees(b.amount)}</span>
+            </li>
+          ))}
+          {rest.length > 0 && (
+            <li className="flex items-baseline justify-between gap-4 px-4 py-2.5 text-[var(--text-secondary)]">
+              <span>{rest.length} other borrowers</span>
+              <span className="tabular-nums">{rupees(restAmount)}</span>
+            </li>
+          )}
+        </ul>
+      </div>
+      <p className="text-xs text-[var(--text-secondary)]">
+        From each fund&apos;s latest monthly portfolio. Ratings are the ones the fund house reports. Where one
+        borrower has loans with different ratings, the lowest is shown.
       </p>
     </div>
   );

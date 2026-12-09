@@ -39,11 +39,11 @@ cd ../../apps/web && pnpm dev                # http://localhost:3000/portfolio
 2. Put them in `private/statements/`.
 3. `sunday import-cas ../../private/statements/<file>.pdf` (prompts for the PDF password).
 
-Output lands in `private/portfolio/` with personal identifiers stripped. Then:
+Output lands in `private/portfolio/` with personal identifiers stripped. For what you paid for your stocks, also download the Zerodha tradebook (Console → Reports → Tradebook, segment Equity, one file per financial year) into `private/statements/` and run `sunday import-tradebook ../../private/statements/<file>.csv [more files]`. Only date, buy/sell, quantity and price are kept. Then:
 
 4. `sunday load --me` merges your latest statements into the database and pulls today's fund prices from AMFI.
 5. Set `PORTFOLIO_SLUG=me` in `.env` and open `/portfolio`.
-6. `sunday news` fetches market news and tags stories to your companies. `sunday holdings` looks inside your funds (monthly SEBI disclosures), `sunday nav-history` fetches daily prices for what-ifs, and `sunday profiles` adds company background.
+6. `sunday news` fetches market news and tags stories to your companies. `sunday holdings` looks inside your funds (monthly SEBI disclosures), `sunday nav-history` fetches daily fund prices for what-ifs, `sunday stock-prices` fetches stock closing prices from BSE, and `sunday profiles` adds company background.
 
 ### Evals
 

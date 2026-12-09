@@ -4,6 +4,7 @@ import { and, eq, inArray, sql } from "drizzle-orm";
 
 import { db, schema } from "@/db";
 
+import { lending, type Lending } from "./lending";
 import { lookThrough, type ConstituentInput, type LookThrough } from "./lookthrough";
 import { getPortfolio, type PortfolioView } from "./portfolio";
 
@@ -12,6 +13,7 @@ const { fundConstituents, fundDisclosures } = schema;
 export type LookThroughView = LookThrough & {
   portfolio: PortfolioView;
   disclosureDates: Record<string, string>; // fund isin -> as-of date of the disclosure used
+  lending: Lending;
 };
 
 export async function getLookThrough(slug: string): Promise<LookThroughView | null> {
@@ -45,8 +47,9 @@ export async function getLookThrough(slug: string): Promise<LookThroughView | nu
     for (const r of rows) constituents.push({ ...r, fundIsin });
   }
 
+  const fundInputs = portfolio.funds.map((f) => ({ isin: f.isin, name: f.name, value: f.value }));
   const lt = lookThrough(
-    portfolio.funds.map((f) => ({ isin: f.isin, name: f.name, value: f.value })),
+    fundInputs,
     constituents,
     portfolio.stocks.map((s) => ({ isin: s.isin, name: s.name, industry: s.industry, value: s.value })),
   );
@@ -54,5 +57,6 @@ export async function getLookThrough(slug: string): Promise<LookThroughView | nu
     ...lt,
     portfolio,
     disclosureDates: Object.fromEntries(latest.map((l) => [l.fundIsin, l.asOf])),
+    lending: lending(fundInputs, constituents),
   };
 }

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import re
+from decimal import Decimal
 from pathlib import Path
 
 import psycopg
@@ -36,6 +37,13 @@ def connect() -> psycopg.Connection:
     if not url:
         raise SystemExit("DATABASE_URL is not set. Copy .env.example to .env at the repo root.")
     return psycopg.connect(url)
+
+
+def _net_invested(txns) -> Decimal | None:
+    """Buys minus sells, for stocks with trade history (None without it)."""
+    if not txns:
+        return None
+    return sum((t.amount if t.kind == "buy" else -t.amount) for t in txns if t.amount is not None)
 
 
 def load_portfolio(conn: psycopg.Connection, p: Portfolio, slug: str, name: str) -> int:
@@ -108,9 +116,17 @@ def load_portfolio(conn: psycopg.Connection, p: Portfolio, slug: str, name: str)
                 """
                 INSERT INTO holdings
                   (portfolio_id, isin, held_via, units, price, price_date, value, cost)
-                VALUES (%s, %s, %s, %s, %s, %s, %s, NULL)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
                 """,
-                (pid, e.isin, e.held_via, e.quantity, e.price, e.price_date or p.as_of, e.value),
+                (pid, e.isin, e.held_via, e.quantity, e.price, e.price_date or p.as_of, e.value,
+                 _net_invested(e.transactions)),
+            )
+            cur.executemany(
+                """
+                INSERT INTO transactions (portfolio_id, isin, date, kind, amount, units, price)
+                VALUES (%s, %s, %s, %s, %s, %s, %s)
+                """,
+                [(pid, e.isin, t.date, t.kind, t.amount, t.units, t.price) for t in e.transactions],
             )
 
         cur.execute(

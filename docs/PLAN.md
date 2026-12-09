@@ -52,7 +52,7 @@ Parked until step 2/3: free end-of-day stock prices (option b: try BSE bhavcopy 
 - [x] Re-imported the CAMS **detailed** CAS: it includes SIP history for demat (Coin) funds too, so the tradebook is only needed for stock history
 - [x] Returns under 1 year are shown as absolute, not annualised (XIRR exaggerates short periods)
 - [x] Merge sources by ISIN (done in W2)
-- [ ] Zerodha tradebook importer, for stock buy history (so stocks get invested + return too)
+- [x] Zerodha tradebook importer (`sunday import-tradebook`, CSV/XLSX, PII stripped, no-PII test). Merge checks the trades against the statement on its date, then rolls holdings forward with newer trades (sold, topped up, newly bought). Loaded 2026-12-09: all 5 stocks have history
 
 **W2: Database + first screen** ← *done 2026-12-08*
 - [x] Local Postgres 17 + pgvector in Docker (`docker-compose.yml`, port 5442)
@@ -61,7 +61,7 @@ Parked until step 2/3: free end-of-day stock prices (option b: try BSE bhavcopy 
 - [x] `sunday load --me | --demo` writes to Postgres; cleans CDSL stock names
 - [x] AMFI NAV refresh (`sunday refresh-navs`): clean fund names, plan, SEBI category, daily NAV history
 - [x] `/portfolio` screen: totals, return (plain gain under 1 yr, XIRR after), allocation bar, funds + stocks tables, demo mode, dark mode
-- [ ] Daily stock prices. NSE's archive blocked scripted downloads on 2026-12-08. Try BSE bhavcopy, or the Kite holdings CSV / Kite Connect API, in W3
+- [x] Daily stock prices: BSE's public end-of-day file serves honest scripts (`sunday stock-prices`, in the daily refresh; `--days N` backfills). NSE blocks scripts
 - [ ] Deploy: Neon + Vercel with the demo portfolio
 
 **W3: Look-through ("what's inside my funds")** ← *in progress 2026-12-08*
@@ -73,8 +73,8 @@ Parked until step 2/3: free end-of-day stock prices (option b: try BSE bhavcopy 
 - [x] Synthetic demo disclosures, so the public demo shows overlap
 - [x] All 5 funds looked through (2026-12-08). Kotak needs the *Consolidated* (monthly) file, not the Fortnightly one, which covers debt funds only
 - [x] Parser handles HDFC (labels in the ISIN column) and Kotak ("ISIN Code", "Portfolio of X as on <date>") layouts
-- [ ] Debt look-through for the liquid fund (who the fund lends to, by rating)
-- [ ] Daily stock prices (NSE blocked scripts; try BSE or the Kite holdings CSV)
+- [x] Debt look-through: `/companies` shows who the debt funds lend to (borrowers merged across papers, T-bills as one) and amounts by rating grade
+- [x] Daily stock prices (BSE, see W2)
 - Rule learned: don't retry or disguise requests to sites that block scripts. Use an honest UA or a manual download
 
 **W4: Company pages + what-ifs** ← *done 2026-12-08 (except the LLM explainer)*
