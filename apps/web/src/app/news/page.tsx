@@ -3,7 +3,9 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 
+import { Glossed, Term } from "@/components/glossary";
 import { rupees } from "@/lib/format";
+import { glossarySlugFor } from "@/lib/glossary-match";
 import { sourceLabel, timeAgo, type RankedStory } from "@/lib/news";
 import { getNews, NEWS_WINDOW_DAYS, type NewsView } from "@/lib/news-data";
 
@@ -96,30 +98,23 @@ function StoryCard({ s, now, card }: { s: RankedStory; now: Date; card?: NewsVie
         <dl className="mt-3 space-y-2 text-sm">
           <div>
             <dt className="text-xs font-medium uppercase tracking-wide text-[var(--text-secondary)]">What happened</dt>
-            <dd>{card.content.what_happened}</dd>
+            <dd>
+              <Glossed text={card.content.what_happened} />
+            </dd>
           </div>
           <div>
             <dt className="text-xs font-medium uppercase tracking-wide text-[var(--text-secondary)]">Why it matters</dt>
-            <dd>{card.content.why_it_matters}</dd>
+            <dd>
+              <Glossed text={card.content.why_it_matters} />
+            </dd>
           </div>
           <div>
             <dt className="text-xs font-medium uppercase tracking-wide text-[var(--text-secondary)]">Worth watching</dt>
-            <dd>{card.content.watch}</dd>
+            <dd>
+              <Glossed text={card.content.watch} />
+            </dd>
           </div>
-          {card.content.terms.length > 0 && (
-            <div className="flex flex-wrap gap-2 pt-1">
-              {card.content.terms.map((t) => (
-                <span
-                  key={t.term}
-                  title={t.meaning}
-                  className="cursor-help rounded-md border border-dashed border-[var(--border)] px-2 py-0.5 text-xs"
-                >
-                  {t.term}
-                  <span className="sr-only">: {t.meaning}</span>
-                </span>
-              ))}
-            </div>
-          )}
+          <CardTerms terms={card.content.terms} />
         </dl>
       ) : (
         s.snippet && <p className="mt-2 text-sm text-[var(--text-secondary)]">{s.snippet}</p>
@@ -147,4 +142,32 @@ function displayName(name: string) {
     .toLowerCase()
     .replace(/\b\w/g, (c) => c.toUpperCase())
     .replace(/\bLtd\b\.?/g, "Ltd");
+}
+
+/** Words too ordinary to teach; AI cards sometimes suggest them. */
+const TRIVIAL = new Set(["executive", "company", "companies", "shares", "share", "stock", "stocks", "market",
+  "investor", "investors", "profit", "revenue", "ceo", "management", "deal", "price"]);
+
+/** Terms an AI card suggested: glossary ones become tappable; trivial ones are dropped. */
+function CardTerms({ terms }: { terms: { term: string; meaning: string }[] }) {
+  const shown = terms.filter((t) => !TRIVIAL.has(t.term.trim().toLowerCase()));
+  if (!shown.length) return null;
+  return (
+    <div className="flex flex-wrap items-center gap-2 pt-1 text-xs">
+      <span className="text-[var(--text-secondary)]">Words worth knowing:</span>
+      {shown.map((t) => {
+        const slug = glossarySlugFor(t.term);
+        return slug ? (
+          <span key={t.term} className="rounded-md border border-[var(--border)] px-2 py-0.5">
+            <Term slug={slug} label={t.term} />
+          </span>
+        ) : (
+          <span key={t.term} title={t.meaning} className="cursor-help rounded-md border border-dashed border-[var(--border)] px-2 py-0.5">
+            {t.term}
+            <span className="sr-only">: {t.meaning}</span>
+          </span>
+        );
+      })}
+    </div>
+  );
 }

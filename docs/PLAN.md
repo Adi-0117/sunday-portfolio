@@ -85,7 +85,7 @@
 
 ## Phase 2: News tied to holdings + jargon layer (W5–W9)
 
-**W5: News feed v1** ← *in progress 2026-12-09*
+**W5: News feed v1** ← *done 2026-12-09*
 - [x] Sources tested once each with an honest UA: ET (2 feeds), Mint (2), Moneycontrol, BusinessLine ✓; Business Standard and BSE refused (403) → not used. General feeds only, tagged locally, so no site learns what we hold
 - [x] `sunday news`: store headline + link + feed snippet only; group same story across sources (title Jaccard, ±2 days); re-tag the last 30 days every run
 - [x] Company tagging by alias (full names, "&"/"and", L&T/SBI/HUL-style acronyms, never generic single words, venue names like "BSE" only as "BSE Ltd")
@@ -94,17 +94,28 @@
 - [x] `/news`: one card per story, ranked by log(₹ exposure) × 36 h half-life, market wraps ×0.3; chips link to company pages
 - [x] AI story cards (`sunday story-cards`): what happened / why it matters / worth watching + terms, from headline + snippet only (`PublicStoryContext`); "₹X of yours" added in code. Every number in "what happened" must appear in the source (code check); failing cards are held back
 - [x] Eval `evals/story_cards.json` (`sunday eval-stories`): 6/6, numbers grounded 100%, faithfulness 100% (Gemma judge), 0 banned, $0
-- [ ] Known judge blind spot: "said to sell" became "reportedly sold" (a plan turned into a done deal) and the judge passed it. Add modality cases (plans vs completed, reports vs confirmed) and a stricter judge rubric
-- [ ] Jargon terms are sometimes trivial ("executive"): filter against a beginner glossary in the jargon layer
+- [x] Modality: "said to sell" had become "reportedly sold". Fixed in the writer prompt and the checker rubric; 3 modality cases added to the story eval (9/9 kept modality)
+- [x] Checker eval (`sunday eval-checker`, `evals/checker_cases.json`): the claim checker itself catches 5/5 unsupported claims (reversed comparison, plan as done, wrong number, unstated inference, future as past) and passes 5/5 supported ones
+- [x] Trivial AI-suggested terms ("executive") filtered; ones in the glossary become tappable
 - [x] Switched to Claude (2026-12-09): `claude-haiku-5-5` (cheapest; Adi: "don't use high costing models") as writer and as checker/judge (Gemma dropped: overload errors stalled evals). Real cost per call in `llm_traces.cost_usd`; whole day of runs + evals ≈ $0.04
 - [x] Check step before anything is shown (`verify.py`): each claim re-read against the source, unsupported ones dropped. Caught "HDFC Bank larger than SBI by assets" (reversed; quote check had passed). Evals: raw 92% → shown 100% faithful for explainers and story cards
 - [x] Holdings may go to Claude (Adi's decision 2026-12-09) via `contains_personal_data=True`; Gemini refuses such prompts in code
-- [ ] Jargon layer
-- [ ] Schedule `sunday news` (Windows Task Scheduler) so the feed stays fresh
+- [x] Jargon layer (see below)
+- [x] Daily refresh script `scripts/daily-refresh.ps1` (prices, news, story cards; holdings on Mondays; log in private/logs). Registering it with Task Scheduler is Adi's step: `scripts/install-schedule.ps1`
 - Ingest NSE/BSE announcements and RSS feeds. Dedupe (MinHash or embedding similarity). Tag companies (ISIN/name NER + LLM verification)
 - Rank by **₹ exposure** (direct + look-through) × event importance
 - Every story card: *what happened / why it matters to me / what to watch next*
 - Jargon layer: term dictionary plus inline detection. A tap explains the term using your own holding as the example. Track learned terms (spaced repetition)
+
+**W6: Jargon layer** ← *done 2026-12-09*
+- [x] Glossary of 51 beginner terms (`lib/glossary.ts`) across funds, returns, costs, markets, company news, debt and accounts
+- [x] Inline detection (`<Glossed>`): first occurrence per text, longest alias first, acronyms matched exactly ("gossip" ≠ SIP); 6 matcher tests
+- [x] Tap a term: plain definition + "In your portfolio" example built in code from real numbers (no AI, so nothing invented): e.g. "You've made 4 SIP payments into <your fund>, ₹3,000 at a time"; 5 example tests
+- [x] Learned terms + spaced repetition (`learned_terms`, reviews after 1/3/7/16/35/90 days) on `/learn`, via Server Actions that validate every input; demo portfolio keeps progress in the browser
+- [x] Used on News cards, company explainers, What-if and Portfolio notes
+- Deferred on purpose: LLM verification of company tags. Alias tagging is at P=R=1.0 on 29 cases and real-headline misses were fixed in code; revisit only if false tags show up
+
+**Phase 2 exit test:** open News on a weekday, understand every story about your money, and tap any word you don't know. ✓
 
 ## Phase 3: Ask anything (RAG + evals + tracing) (W10–W16). Most important for jobs
 - Corpus: annual reports, earnings call transcripts, filings, news summaries

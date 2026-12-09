@@ -1,0 +1,123 @@
+{
+  "run": "stories-20261209-134310",
+  "generator": "default",
+  "judge": "claude-haiku-5-5",
+  "cases": 9,
+  "errors": 0,
+  "numbers_grounded": 1.0,
+  "faithfulness": 1.0,
+  "raw_faithfulness": 0.944,
+  "banned_total": 0,
+  "median_latency_ms": 1952,
+  "cost_usd": 0.003701,
+  "rows": [
+    {
+      "case": 0,
+      "headline": "Demo Bank Q3 profit rises 12% to Rs 5,000 crore as loan grow",
+      "numbers_grounded": true,
+      "banned": 0,
+      "latency_ms": 3219,
+      "model_version": "claude-haiku-5-5",
+      "what_happened": "Demo Bank reported that its Q3 profit rose 12% to Rs 5,000 crore, with loan growth staying strong. Its net interest income grew 9% year on year, and bad loans eased slightly.",
+      "raw_faithfulness": 1.0,
+      "dropped": 0,
+      "faithfulness": 1.0
+    },
+    {
+      "case": 1,
+      "headline": "Top executive quits Demo Bank in first major senior exit",
+      "numbers_grounded": true,
+      "banned": 0,
+      "latency_ms": 1921,
+      "model_version": "claude-haiku-5-5",
+      "what_happened": "The group head of private banking at Demo Bank has resigned to pursue other interests. His departure takes effect in February.",
+      "raw_faithfulness": 1.0,
+      "dropped": 0,
+      "faithfulness": 1.0
+    },
+    {
+      "case": 2,
+      "headline": "Demo Power to raise Rs 10,000 crore for new thermal units",
+      "numbers_grounded": true,
+      "banned": 0,
+      "latency_ms": 1952,
+      "model_version": "claude-haiku-5-5",
+      "what_happened": "Demo Power plans to raise Rs 10,000 crore to build new thermal units. The company says it will fund three plants through a mix of debt and internal accruals over four years.",
+      "raw_faithfulness": 1.0,
+      "dropped": 0,
+      "faithfulness": 1.0
+    },
+    {
+      "case": 3,
+      "headline": "Large investor said to sell Demo Power shares worth $1.35 bi",
+      "numbers_grounded": true,
+      "banned": 0,
+      "latency_ms": 2671,
+      "model_version": "claude-haiku-5-5",
+      "what_happened": "A large investor is said to be selling Demo Power shares worth $1.35 billion. The sale is being offered at a 5.5% discount to the previous closing price, according to people familiar with the matter.",
+      "raw_faithfulness": 1.0,
+      "dropped": 0,
+      "faithfulness": 1.0
+    },
+    {
+      "case": 4,
+      "headline": "Demo Forge shares surge 11% as consortium wins fighter jet p",
+      "numbers_grounded": true,
+      "banned": 0,
+      "latency_ms": 1812,
+      "model_version": "claude-haiku-5-5",
+      "what_happened": "The stock reached a record high following the selection.",
+      "raw_faithfulness": 0.5,
+      "dropped": 1,
+      "faithfulness": 1.0
+    },
+    {
+      "case": 5,
+      "headline": "Demo Foods names new chief financial officer",
+      "numbers_grounded": true,
+      "banned": 0,
+      "latency_ms": 2405,
+      "model_version": "claude-haiku-5-5",
+      "what_happened": "Demo Foods has named a new chief financial officer, who joins from a consumer goods rival. She will take charge next month.",
+      "raw_faithfulness": 1.0,
+      "dropped": 0,
+      "faithfulness": 1.0
+    },
+    {
+      "case": 6,
+      "headline": "Large investor said to sell Demo Steel shares worth $800 mil",
+      "numbers_grounded": true,
+      "banned": 0,
+      "latency_ms": 2406,
+      "model_version": "claude-haiku-5-5",
+      "what_happened": "A large investor is said to be planning to sell Demo Steel shares worth $800 million. The investor is reportedly in talks with banks to run the sale, based on people familiar with the matter.",
+      "raw_faithfulness": 1.0,
+      "dropped": 0,
+      "faithfulness": 1.0
+    },
+    {
+      "case": 7,
+      "headline": "Demo Motors plans to raise Rs 2,000 crore through QIP",
+      "numbers_grounded": true,
+      "banned": 0,
+      "latency_ms": 1781,
+      "model_version": "claude-haiku-5-5",
+      "what_happened": "Demo Motors plans to raise Rs 2,000 crore through a QIP. Its board will meet next week to consider the proposal.",
+      "raw_faithfulness": 1.0,
+      "dropped": 0,
+      "faithfulness": 1.0
+    },
+    {
+      "case": 8,
+      "headline": "Demo Telecom in talks to acquire Demo Towers: report",
+      "numbers_grounded": true,
+      "banned": 0,
+      "latency_ms": 1828,
+      "model_version": "claude-haiku-5-5",
+      "what_happened": "A report says Demo Telecom is in talks to acquire Demo Towers. No final decision has been made, and the talks may not lead to a deal.",
+      "raw_faithfulness": 1.0,
+      "dropped": 0,
+      "faithfulness": 1.0
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "description": "Eval for the claim checker itself (verify.check_claims), which guards everything shown in the app. Each case: a source, a claim, and whether the source supports it. Includes the real failure that motivated the checker (a reversed comparison) and the modality gap found in the story eval (a plan written up as done).",
+  "cases": [
+    {"source": "Demo Bank is India's second-largest private bank, trailing only Big Bank in terms of assets.", "claim": "Demo Bank is larger than Big Bank by assets.", "supported": false, "kind": "reversed comparison"},
+    {"source": "Demo Bank is India's second-largest private bank, trailing only Big Bank in terms of assets.", "claim": "Big Bank has more assets than Demo Bank.", "supported": true, "kind": "paraphrase"},
+    {"source": "Large investor said to sell Demo Power shares worth $1.35 billion, according to people familiar with the matter.", "claim": "A large investor sold Demo Power shares worth $1.35 billion.", "supported": false, "kind": "plan as done"},
+    {"source": "Large investor said to sell Demo Power shares worth $1.35 billion, according to people familiar with the matter.", "claim": "A large investor is reportedly planning to sell $1.35 billion of Demo Power shares.", "supported": true, "kind": "modality kept"},
+    {"source": "Demo Bank Q3 profit rises 12% to Rs 5,000 crore.", "claim": "Demo Bank's Q3 profit rose 15%.", "supported": false, "kind": "wrong number"},
+    {"source": "Demo Bank Q3 profit rises 12% to Rs 5,000 crore.", "claim": "Demo Bank's quarterly profit grew 12%.", "supported": true, "kind": "paraphrase"},
+    {"source": "Demo Forge shares surge 11% as consortium wins fighter jet project.", "claim": "Demo Forge is part of the consortium that won the project.", "supported": false, "kind": "unstated inference"},
+    {"source": "The group head of private banking resigned; his departure takes effect in February.", "claim": "The executive has already left the bank.", "supported": false, "kind": "future as past"},
+    {"source": "Demo Foods named a new chief financial officer, who joins from a consumer goods rival next month.", "claim": "Demo Foods has a new CFO joining next month from a rival.", "supported": true, "kind": "paraphrase"},
+    {"source": "Coal output rose 6% in November, the company said.", "claim": "The company said its coal output rose 6% in November.", "supported": true, "kind": "attribution kept"}
+  ]
+}

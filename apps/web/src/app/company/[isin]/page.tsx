@@ -4,6 +4,7 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 
+import { Glossed } from "@/components/glossary";
 import { db, schema } from "@/db";
 import { rupees, share } from "@/lib/format";
 import { getLookThrough } from "@/lib/lookthrough-data";
@@ -188,7 +189,9 @@ function Explainer({
         <h2 id="ex-h" className="text-lg font-semibold">
           In plain English
         </h2>
-        <p className="mt-2 text-sm leading-relaxed">{content.summary}</p>
+        <p className="mt-2 text-sm leading-relaxed">
+          <Glossed text={content.summary} />
+        </p>
       </div>
 
       {content.business.length > 0 && (
@@ -197,7 +200,7 @@ function Explainer({
           <ul className="space-y-3 text-sm">
             {content.business.map((b, i) => (
               <li key={i}>
-                {b.point}
+                <Glossed text={b.point} />
                 <Quote text={b.evidence} />
               </li>
             ))}
@@ -239,7 +242,9 @@ function Explainer({
           <h3 className="mb-2 text-sm font-medium">Things to keep an eye on</h3>
           <ul className="list-disc space-y-1 pl-5 text-sm">
             {content.watch.map((w, i) => (
-              <li key={i}>{w}</li>
+              <li key={i}>
+                <Glossed text={w} />
+              </li>
             ))}
           </ul>
         </div>

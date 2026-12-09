@@ -34,7 +34,8 @@ Rules:
 - "what_happened": 1-2 plain sentences using ONLY facts in the HEADLINE and SUMMARY. Copy any number exactly as written there; never add numbers, dates, names or causes that aren't in them. If the text is vague, be vague.
 - "why_it_matters": 1-2 sentences on why a shareholder of the company might care, in general terms (e.g. what a CEO exit or a big order can mean for a business). Don't invent new facts about this event.
 - "watch": one neutral question worth following up on, e.g. "Who will replace her, and when?"
-- "terms": 0-2 finance or business words from the text a beginner may not know, explained simply.
+- Keep plans, reports and talks as plans, reports and talks: "said to sell" is not "sold", "plans to raise" is not "raised".
+- "terms": 0-2 finance or business words from the text a beginner may not know (e.g. "block deal", "QIP"), explained simply. Never everyday words like "executive", "company" or "shares".
 - Never give buy/sell/hold advice, price targets, or predictions about the share price."""
 
 SCHEMA = {

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
 
+import { Glossed } from "@/components/glossary";
 import { LineChart } from "@/components/line-chart";
 import { pct, returnLabel, rupees, shortDate, signedRupees } from "@/lib/format";
 import { FD_RATE, getWhatIf, type WhatIfView } from "@/lib/whatif-data";
@@ -159,8 +160,7 @@ function ParkedSection({ parked }: { parked: WhatIfView["parked"] }) {
         Money you&apos;ve parked
       </h2>
       <p className="mb-4 max-w-3xl text-sm text-[var(--text-secondary)]">
-        Liquid and debt funds are a place to keep cash, not a bet on the stock market, so the fair comparison is
-        a fixed deposit, not an index fund.
+        <Glossed text="A liquid fund or debt fund is a place to keep cash, not a bet on the stock market, so the fair comparison is a fixed deposit, not an index fund." />
       </p>
       <div className="space-y-3">
         {parked.map((p) => (
@@ -217,9 +217,13 @@ function Verdict({
         a fixed deposit.
       </p>
       <p className="text-[var(--text-secondary)]">
-        {months < 12
-          ? "That's a short window. Funds that hold smaller companies swing more, so a few months can make any choice look good or bad. The gap is worth watching over years, not weeks."
-          : "Over longer periods, differences like this compound. An index fund is the yardstick: a fund is worth its fees only if it beats this line over many years."}
+        <Glossed
+          text={
+            months < 12
+              ? "That's a short window. Small cap and mid cap funds swing more, so a few months can make any choice look good or bad. Compare against the benchmark over years, not weeks."
+              : "Over longer periods, differences like this compound. An index fund is the yardstick: a fund is worth its expense ratio only if it beats this benchmark over many years."
+          }
+        />
       </p>
     </section>
   );
@@ -244,9 +248,7 @@ function Instalments({ list: all }: { list: Equity["instalments"] }) {
         Your best and worst instalments
       </h2>
       <p className="mb-4 max-w-3xl text-sm text-[var(--text-secondary)]">
-        Each SIP buys at that day&apos;s price. Instalments made in a dip buy more units and end up your best
-        ones. That&apos;s why a SIP doesn&apos;t need you to time the market: it automatically buys more when
-        prices are low.
+        <Glossed text="Each SIP buys units at that day's NAV. Instalments made in a dip buy more units and end up your best ones. That's rupee cost averaging: a SIP automatically buys more when prices are low." />
       </p>
       <div className="grid gap-6 sm:grid-cols-2">
         <div>

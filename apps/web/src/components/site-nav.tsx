@@ -9,6 +9,7 @@ const LINKS = [
   { href: "/news", label: "News" },
   { href: "/companies", label: "Companies" },
   { href: "/what-if", label: "What if" },
+  { href: "/learn", label: "Learn" },
 ];
 
 const isActive = (href: string, path: string) =>

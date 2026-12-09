@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
 
+import { Glossed } from "@/components/glossary";
 import {
   pct,
   quantity,
@@ -70,9 +71,9 @@ async function PortfolioContent() {
 
       {p.firstInvested && !p.fundsReturn?.annualised && (
         <p className="-mt-6 text-sm text-[var(--text-secondary)]">
-          Your first investment was on {shortDate(p.firstInvested)}. Under a year, a yearly rate would
-          exaggerate (+6% in 5 months reads as &ldquo;15% a year&rdquo;), so returns show as plain gains
-          until then, the same way fund factsheets do it.
+          <Glossed
+            text={`Your first investment was on ${shortDate(p.firstInvested)}. Under a year, a yearly rate would exaggerate (+6% in 5 months reads as "15% a year"), so returns show as an absolute return until XIRR makes sense, the same way fund factsheets do it.`}
+          />
         </p>
       )}
 

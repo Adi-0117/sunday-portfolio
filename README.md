@@ -59,6 +59,12 @@ Output lands in `private/portfolio/` with personal identifiers stripped. Then:
 
 The AI features need `ANTHROPIC_API_KEY` in `.env`.
 
+`sunday eval-checker` tests the claim checker itself against known-good and known-bad claims (latest: 10/10).
+
+### Daily refresh
+
+`scripts/daily-refresh.ps1` updates prices, news and story cards (and fund holdings on Mondays). To run it every morning at 8:00, run `scripts/install-schedule.ps1` once; remove it with `schtasks /Delete /TN "SundayPortfolio\DailyRefresh" /F`.
+
 ## Privacy
 
 Real statements and holdings never leave your machine or enter git. The importer drops name, PAN, contact details and raw account numbers at the parsing boundary. Accounts are kept only as salted hashes (`SUNDAY_ACCOUNT_SALT`).

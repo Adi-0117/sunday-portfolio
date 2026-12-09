@@ -680,6 +680,39 @@ def cmd_eval_stories(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_eval_checker(args: argparse.Namespace) -> int:
+    """How well does the claim checker catch unsupported claims (and pass supported ones)?"""
+    from datetime import datetime
+
+    from .db import connect
+    from .verify import check_claims
+
+    cases = json.loads((REPO_ROOT / "evals" / "checker_cases.json").read_text("utf-8"))["cases"]
+    run = datetime.now().strftime("checker-%Y%m%d-%H%M%S")
+    tp = tn = fp = fn = 0
+    with connect() as conn:
+        for i, c in enumerate(cases):
+            (ok,) = check_claims(conn, c["source"], [c["claim"]], feature="eval_checker",
+                                 subject=f"case-{i}", eval_run=run)
+            right = ok == c["supported"]
+            if c["supported"]:
+                tp += ok
+                fn += not ok
+            else:
+                tn += not ok
+                fp += ok
+            print(f"  {'✓' if right else '✗'} {c['kind']:20} expected {'supported' if c['supported'] else 'UNSUPPORTED'}, "
+                  f"got {'supported' if ok else 'UNSUPPORTED'}")
+        cur = conn.cursor()
+        cur.execute("SELECT coalesce(sum(cost_usd), 0) FROM llm_traces WHERE eval_run = %s", (run,))
+        cost = float(cur.fetchone()[0])
+    bad = tn + fp
+    print()
+    print(f"Run {run}: caught {tn}/{bad} unsupported claims, passed {tp}/{tp + fn} supported ones, "
+          f"accuracy {(tp + tn) / len(cases):.0%}, cost ${cost:.4f}")
+    return 0 if fp == 0 else 1
+
+
 def main(argv: list[str] | None = None) -> int:
     load_dotenv(REPO_ROOT / ".env")
     ap = argparse.ArgumentParser(prog="sunday")
@@ -723,6 +756,9 @@ def main(argv: list[str] | None = None) -> int:
     ee = sub.add_parser("eval-explainers", help="Run the explainer eval (grounding, judge, banned)")
     ee.add_argument("--model", help="generator model to test (default: LLM_MODEL)")
     ee.set_defaults(fn=cmd_eval_explainers)
+
+    ec = sub.add_parser("eval-checker", help="Eval of the claim checker itself")
+    ec.set_defaults(fn=cmd_eval_checker)
 
     er = sub.add_parser("eval-report", help="Comparison table of the latest eval run per model")
     er.set_defaults(fn=cmd_eval_report)

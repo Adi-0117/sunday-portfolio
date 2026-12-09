@@ -57,6 +57,13 @@
       "when": 1796796886837,
       "tag": "0007_news_cards",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796803541118,
+      "tag": "0008_learned_terms",
+      "breakpoints": true
     }
   ]
 }

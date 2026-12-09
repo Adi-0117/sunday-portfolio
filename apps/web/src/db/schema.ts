@@ -269,3 +269,18 @@ export const newsCards = pgTable("news_cards", {
   traceId: integer("trace_id"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+/** Jargon learning: which glossary terms Adi has learned, with spaced-repetition reviews. */
+export const learnedTerms = pgTable(
+  "learned_terms",
+  {
+    portfolioSlug: text("portfolio_slug").notNull(),
+    term: text("term").notNull(), // glossary slug, e.g. "nav"
+    firstSeenAt: timestamp("first_seen_at", { withTimezone: true }).notNull().defaultNow(),
+    learnedAt: timestamp("learned_at", { withTimezone: true }),
+    reviewCount: integer("review_count").notNull().default(0),
+    nextReviewAt: timestamp("next_review_at", { withTimezone: true }),
+    lastResult: text("last_result", { enum: ["knew", "fuzzy"] }),
+  },
+  (t) => [primaryKey({ columns: [t.portfolioSlug, t.term] })],
+);
