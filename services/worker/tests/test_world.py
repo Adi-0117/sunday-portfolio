@@ -8,6 +8,7 @@ from sunday_worker.world import (
     collect_claims,
     drop_ungrounded_tiles,
     editor_prompt,
+    fallback_headline,
     free_licence,
     keep,
     outlet,
@@ -36,6 +37,13 @@ def test_parse_itn_reads_blurbs_only():
     ]
     assert items[0].links == ["Adama Barrow", "2026 Gambian presidential election"]
     assert all("Iran war" not in i.text for i in items)  # "Ongoing" is not a blurb
+
+
+def test_fallback_headline_skips_live_blogs():
+    rows = [("indianexpress_world", "Israel Knesset Voting Live Updates: Eisenkot set to unseat Netanyahu", ""),
+            ("bbc_world", "Eisenkot set to replace Netanyahu after Knesset vote", ""),
+            ("guardian_world", "Israel's parliament votes on new government led by Gadi Eisenkot", "")]
+    assert fallback_headline(rows) == "Eisenkot set to replace Netanyahu after Knesset vote"
 
 
 def test_outlet_merges_feeds_of_one_publisher():

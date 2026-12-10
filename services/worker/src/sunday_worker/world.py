@@ -67,6 +67,16 @@ MIN_IMPORTANCE_INDIA_OR_ITN = 7
 MAX_BACKGROUND_CHARS = 2500  # per Wikipedia page
 
 
+_LIVE = re.compile(r"\blive( updates?| blog)?\b|\bhighlights\b", re.IGNORECASE)
+
+
+def fallback_headline(rows: list[tuple[str, str, str]]) -> str:
+    """A publisher's own headline to show if ours fails the check: the shortest one that
+    isn't a live blog ("... Live Updates: ...") or a highlights page."""
+    titles = [t for _, t, _ in rows if t and not _LIVE.search(t)] or [t for _, t, _ in rows if t]
+    return min(titles, key=len) if titles else ""
+
+
 def outlet(source: str) -> str:
     return OUTLETS.get(source.split("_")[0], source)
 

@@ -827,6 +827,7 @@ def cmd_world_news(args: argparse.Namespace) -> int:
         FEEDS,
         Headline,
         PublicWorldContext,
+        fallback_headline,
         fetch_itn,
         fetch_summary,
         keep,
@@ -973,7 +974,7 @@ def cmd_world_news(args: argparse.Namespace) -> int:
 
 
             ctx = PublicWorldContext(tuple(reports), tuple(itn_texts),
-                                     tuple((pg.title, pg.extract) for pg in pages), rows[0][1])
+                                     tuple((pg.title, pg.extract) for pg in pages), fallback_headline(rows))
             try:
                 content, m = write_explainer(conn, ctx, subject=f"world-{sid}", model=args.model)
             except (LLMError, OSError) as e:
