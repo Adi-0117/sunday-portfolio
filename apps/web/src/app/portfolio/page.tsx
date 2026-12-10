@@ -12,10 +12,15 @@ import {
   rupees,
   rupees2,
   share,
+  displayName,
   shortDate,
   signedRupees,
 } from "@/lib/format";
+import { getPortfolioHistory, type Spark } from "@/lib/history-data";
 import { getPortfolio, type HoldingView } from "@/lib/portfolio";
+import { HoldingTabs } from "@/components/holding-tiles";
+import { Sparkline } from "@/components/sparkline";
+import { ValueChart } from "@/components/value-chart";
 
 import { AllocationBar } from "./allocation-bar";
 import { ZerodhaBar } from "./zerodha-bar";
@@ -24,7 +29,7 @@ export const metadata: Metadata = { title: "Portfolio · Sunday" };
 
 export default function PortfolioPage({ searchParams }: PageProps<"/portfolio">) {
   return (
-    <main className="mx-auto w-full max-w-5xl px-5 py-10 sm:px-8">
+    <main className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-8">
       <header className="mb-8">
         <h1 className="text-3xl font-semibold tracking-tight">What do I actually own?</h1>
         <div className="mt-1">
@@ -49,86 +54,178 @@ async function PortfolioContent({ searchParams }: { searchParams: PageProps<"/po
   const gain = p.fundsValue - p.fundsInvested;
   const ret = returnLabel(p.fundsReturn);
 
+  const history = await getPortfolioHistory(p);
+  const gainPath = history.funds.slice(-120).map((x) => x.value - x.invested);
+  const stocksValue = p.stocks.reduce((s, x) => s + x.value, 0);
+
   return (
-    <div className="space-y-10">
+    <div className="space-y-8">
       {!p.isDemo && <ZerodhaBar slug={slug} outcome={one(q.kite)} msg={one(q.msg)} />}
       {p.isDemo && (
-        <p className="rounded-lg border border-[var(--border)] bg-[var(--surface-2)] px-4 py-3 text-sm text-[var(--text-secondary)]">
+        <p className="rounded-2xl border border-[var(--border)] bg-[var(--surface-2)] px-4 py-3 text-sm text-[var(--text-secondary)]">
           You&apos;re looking at a <strong className="text-[var(--text-primary)]">demo portfolio</strong>.
           Every fund, stock and number here is synthetic.
         </p>
       )}
 
-      <section aria-label="Summary" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat
-          label="Total value"
-          value={rupees(p.totalValue)}
-          note={p.fundsPriceDate ? `Funds priced ${shortDate(p.fundsPriceDate)}` : undefined}
-        />
-        <Stat label="Put into funds" value={rupees(p.fundsInvested)} note="Your own cash, net of withdrawals" />
-        <Stat
-          label="Fund gain"
-          value={signedRupees(gain)}
-          note={p.fundsInvested ? `${pct(gain / p.fundsInvested)} on what you put in` : undefined}
-        />
-        <Stat
-          label={p.fundsReturn?.annualised ? "Fund return (XIRR)" : "Fund return so far"}
-          value={ret.text}
-          note={ret.hint}
-        />
-      </section>
+      <div className="grid gap-4 lg:grid-cols-12">
+        {/* The wallet: total, headline numbers and the value-over-time chart. */}
+        <section aria-label="Total value" className="panel-hero lg:col-span-8">
+          <div className="text-sm text-[var(--text-secondary)]">Total value</div>
+          <div className="mt-1 flex flex-wrap items-end gap-x-4 gap-y-2">
+            <div className="font-display text-[clamp(2.75rem,7vw,4.5rem)] leading-none tabular-nums">{rupees(p.totalValue)}</div>
+            {p.fundsInvested > 0 && (
+              <span className={`mb-2 rounded-full px-2.5 py-1 text-xs tabular-nums ${gain >= 0 ? "bg-[var(--tone-up)]/15 text-[var(--tone-up)]" : "bg-[var(--tone-down)]/15 text-[var(--tone-down)]"}`}>
+                {pct(gain / p.fundsInvested)} on funds
+              </span>
+            )}
+          </div>
+          <dl className="mt-5 grid grid-cols-3 gap-4 border-y border-[var(--border)] py-4 text-sm">
+            <Mini label="Put into funds" value={rupees(p.fundsInvested)} />
+            <Mini label="Fund gain" value={signedRupees(gain)} />
+            <Mini label={p.fundsReturn?.annualised ? "Yearly return" : "Return so far"} value={ret.text} hint={ret.hint} />
+          </dl>
+          {history.funds.length > 2 ? (
+            <div className="mt-5">
+              <div className="mb-3 text-sm font-medium">Your funds over time</div>
+              <ValueChart points={history.funds} />
+            </div>
+          ) : (
+            <p className="mt-5 text-sm text-[var(--text-secondary)]">The chart appears once there is some price history.</p>
+          )}
+          <div className="mt-2 flex flex-wrap justify-between gap-2 text-xs text-[var(--text-secondary)]">
+            <span>{p.fundsPriceDate ? `Funds priced ${shortDate(p.fundsPriceDate)}` : null}</span>
+            <span>Stock prices only go back a few weeks, so the chart shows funds.</span>
+          </div>
+          <div className="mt-6 border-t border-[var(--border)] pt-5">
+            <h2 id="alloc-h" className="mb-3 text-sm font-medium">Where the money sits</h2>
+            <AllocationBar allocation={p.allocation} />
+          </div>
+        </section>
+
+        {/* The side column: gain card, where the money sits, and the holdings as tiles. */}
+        <div className="space-y-4 lg:col-span-4">
+          <section aria-label="Fund gain" className="panel flex items-center justify-between gap-4">
+            <div>
+              <div className="text-sm text-[var(--text-secondary)]">Fund gain</div>
+              <div className="mt-1 font-display text-4xl leading-none tabular-nums">{signedRupees(gain)}</div>
+              <div className="mt-2 text-xs text-[var(--text-secondary)]">
+                {p.fundsInvested ? `${pct(gain / p.fundsInvested)} on ${rupees(p.fundsInvested)} put in` : null}
+              </div>
+            </div>
+            <Sparkline points={gainPath} className="h-14 w-32 shrink-0" color="var(--accent)" label="Fund gain over the last months" />
+          </section>
+
+          <section aria-label="Holdings">
+            <HoldingTabs
+              tabs={[
+                { key: "funds", label: "Funds", count: p.funds.length, content: <Tiles items={p.funds} sparks={history.sparks} /> },
+                { key: "stocks", label: "Stocks", count: p.stocks.length, content: <Tiles items={p.stocks} sparks={history.sparks} /> },
+              ]}
+            />
+            <a href="#all-holdings" className="mt-3 block text-center text-sm text-[var(--text-secondary)] hover:text-[var(--text-primary)]">
+              See every holding in detail ↓
+            </a>
+          </section>
+        </div>
+      </div>
 
       {p.firstInvested && !p.fundsReturn?.annualised && (
-        <p className="-mt-6 text-sm text-[var(--text-secondary)]">
+        <p className="text-sm text-[var(--text-secondary)]">
           <Glossed
             text={`Your first investment was on ${shortDate(p.firstInvested)}. Under a year, a yearly rate would exaggerate (+6% in 5 months reads as "15% a year"), so returns show as an absolute return until XIRR makes sense, the same way fund factsheets do it.`}
           />
         </p>
       )}
 
-      <section aria-labelledby="alloc-h">
-        <SectionTitle id="alloc-h" title="Where the money sits" />
-        <AllocationBar allocation={p.allocation} />
-      </section>
-
-      {p.funds.length > 0 && (
-        <section aria-labelledby="funds-h">
-          <SectionTitle
-            id="funds-h"
-            title={`Mutual funds · ${p.funds.length}`}
-            aside={rupees(p.fundsValue)}
-          />
-          <FundsTable funds={p.funds} />
-        </section>
-      )}
-
-      {p.stocks.length > 0 && (
-        <section aria-labelledby="stocks-h">
-          <SectionTitle
-            id="stocks-h"
-            title={`Stocks · ${p.stocks.length}`}
-            aside={rupees(p.stocks.reduce((s, x) => s + x.value, 0))}
-          />
-          <StocksTable stocks={p.stocks} />
-          {p.stocksPriceDate && (
-            <p className="mt-2 text-xs text-[var(--text-secondary)]">
-              Stock prices are from your depository statement dated {shortDate(p.stocksPriceDate)}.
-              Daily prices are coming next.
-            </p>
+      <details id="all-holdings" className="group panel">
+        <summary className="flex cursor-pointer list-none items-center justify-between text-sm font-medium">
+          Every holding in detail
+          <span className="text-[var(--text-secondary)] transition-transform group-open:rotate-180">⌄</span>
+        </summary>
+        <div className="mt-5 space-y-8">
+          {p.funds.length > 0 && (
+            <section aria-labelledby="funds-h">
+              <SectionTitle id="funds-h" title={`Mutual funds · ${p.funds.length}`} aside={rupees(p.fundsValue)} />
+              <FundsTable funds={p.funds} />
+            </section>
           )}
-        </section>
-      )}
+          {p.stocks.length > 0 && (
+            <section aria-labelledby="stocks-h">
+              <SectionTitle id="stocks-h" title={`Stocks · ${p.stocks.length}`} aside={rupees(stocksValue)} />
+              <StocksTable stocks={p.stocks} />
+              {p.stocksPriceDate && (
+                <p className="mt-2 text-xs text-[var(--text-secondary)]">Stock prices as of {shortDate(p.stocksPriceDate)}.</p>
+              )}
+            </section>
+          )}
+        </div>
+      </details>
     </div>
   );
 }
 
-function Stat({ label, value, note }: { label: string; value: string; note?: string }) {
+function Mini({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
-    <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-1)] p-4">
-      <div className="text-xs font-medium text-[var(--text-secondary)]">{label}</div>
-      <div className="mt-1 text-2xl font-semibold tabular-nums tracking-tight">{value}</div>
-      {note && <div className="mt-1 text-xs leading-snug text-[var(--text-secondary)]">{note}</div>}
+    <div title={hint}>
+      <dt className="text-xs text-[var(--text-secondary)]">{label}</dt>
+      <dd className="mt-1 font-medium tabular-nums">{value}</dd>
     </div>
+  );
+}
+
+const initials = (name: string) =>
+  name
+    .replace(/\b(fund|direct|growth|plan|regular|ltd|limited|the)\b/gi, "")
+    .split(/[\s-]+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0]!.toUpperCase())
+    .join("");
+
+/** Holdings as wallet tiles: badge, worth, and how it has moved. */
+function Tiles({ items, sparks }: { items: HoldingView[]; sparks: Record<string, Spark> }) {
+  return (
+    <ul className="grid grid-cols-2 gap-2.5">
+      {items.map((h) => {
+        const spark = sparks[h.isin];
+        const fund = h.kind === "fund";
+        const r = returnLabel(h.ret);
+        const move = fund ? (h.ret ? { pct: h.ret.value, label: r.text } : null) : spark?.change ? { pct: spark.change.pct, label: `${pct(spark.change.pct)} 30d` } : null;
+        const up = (move?.pct ?? 0) >= 0;
+        const badge = fund ? h.category?.replace(/^.*? - /, "").replace(/ Fund$/, "") : h.symbol;
+        return (
+          <li key={h.isin} className="tile">
+            <div className="flex items-start justify-between gap-2">
+              <span className="grid size-9 shrink-0 place-items-center rounded-full bg-white/[0.07] text-[0.7rem] font-semibold tracking-wide">
+                {initials(displayName(h.name)) || "·"}
+              </span>
+              {badge && (
+                <span className="max-w-[60%] truncate rounded-full border border-[var(--border)] px-2 py-0.5 text-[0.65rem] text-[var(--text-secondary)]">
+                  {badge}
+                </span>
+              )}
+            </div>
+            <div className="mt-3 line-clamp-2 min-h-[2.5em] text-[0.82rem] leading-tight">{displayName(h.name)}</div>
+            <div className="mt-2 flex items-end justify-between gap-2">
+              <div>
+                <div className="text-sm font-medium tabular-nums">{rupees(h.value)}</div>
+                {move && (
+                  <div className={`text-[0.7rem] tabular-nums ${up ? "text-[var(--tone-up)]" : "text-[var(--tone-down)]"}`}>{move.label}</div>
+                )}
+              </div>
+              {spark && spark.points.length > 1 ? (
+                <Sparkline points={spark.points} className="h-7 w-14" color={up ? "var(--tone-up)" : "var(--tone-down)"} />
+              ) : (
+                <span className="max-w-[50%] text-right text-[0.65rem] leading-tight text-[var(--text-secondary)]">
+                  No daily price yet
+                </span>
+              )}
+            </div>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 

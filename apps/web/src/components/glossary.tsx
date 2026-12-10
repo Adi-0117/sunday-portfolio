@@ -182,7 +182,7 @@ function TermCard({ id, slug, onClose }: { id: string; slug: string; onClose: ()
           <button
             type="button"
             onClick={() => learn(slug)}
-            className="rounded-md bg-[var(--text-primary)] px-3 py-1.5 text-xs font-medium text-[var(--surface-1)]"
+            className="rounded-full bg-[var(--accent)] px-3 py-1.5 text-xs font-medium text-[var(--on-accent)]"
           >
             Got it
           </button>

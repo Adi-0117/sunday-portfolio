@@ -57,7 +57,7 @@ export function AskBox() {
           <button
             type="submit"
             disabled={pending || !question.trim()}
-            className="rounded-md bg-[var(--text-primary)] px-4 py-2 text-sm font-medium text-[var(--surface-1)] disabled:opacity-40"
+            className="rounded-full bg-[var(--accent)] px-4 py-2 text-sm font-medium text-[var(--on-accent)] disabled:opacity-40"
           >
             {pending ? "Thinking…" : "Ask"}
           </button>

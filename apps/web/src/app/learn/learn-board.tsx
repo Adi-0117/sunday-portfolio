@@ -59,7 +59,7 @@ export function LearnBoard() {
                   <button
                     type="button"
                     onClick={() => { review(card.slug, true); setRevealed(null); }}
-                    className="rounded-md bg-[var(--text-primary)] px-4 py-2 text-sm font-medium text-[var(--surface-1)]"
+                    className="rounded-full bg-[var(--accent)] px-4 py-2 text-sm font-medium text-[var(--on-accent)]"
                   >
                     I knew it
                   </button>

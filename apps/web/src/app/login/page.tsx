@@ -42,7 +42,7 @@ function SignIn({ next }: { next: string }) {
   return (
     <a
       href={`/api/auth/login${next ? `?next=${encodeURIComponent(next)}` : ""}`}
-      className="mt-6 inline-flex items-center justify-center rounded-md bg-[var(--text-primary)] px-4 py-2.5 text-sm font-medium text-[var(--surface-1)]"
+      className="mt-6 inline-flex items-center justify-center rounded-full bg-[var(--accent)] px-4 py-2.5 text-sm font-medium text-[var(--on-accent)]"
     >
       Sign in with Google
     </a>

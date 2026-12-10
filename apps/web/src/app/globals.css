@@ -1,52 +1,470 @@
 @import "tailwindcss";
 
-/* Surfaces, text inks and chart series (validated categorical order: see the dataviz notes in
-   docs/PLAN.md). Dark mode uses its own selected steps, not an automatic flip. */
+/* "Sunday dusk": one dark theme. Night surfaces with a violet undertone, glass cards over
+   cinematic photographs, warm cream text and a golden-hour accent.
+   Chart series are the validated dark-mode steps (checked against the card surface #15121c:
+   all six checks pass). Tone colours keep AA contrast on --surface-2. */
 :root {
-  color-scheme: light;
-  --surface-0: #fafafa;
-  --surface-1: #ffffff;
-  --surface-2: #f2f2f2;
-  --border: #e5e5e5;
-  --text-primary: #191919;
-  --text-secondary: #666666;
-  --series-1: #257de0;
-  --series-2: #f47230;
-  --series-3: #00b894;
-  --series-4: #f2a600;
-  --series-5: #ee7fac;
-  /* Tone labels (earnings calls): text on --surface-2, AA contrast in both themes. */
-  --tone-up: #1e7a3c;
-  --tone-warn: #8a5a00;
-  --tone-down: #b3261e;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    color-scheme: dark;
-    --surface-0: #111111;
-    --surface-1: #191919;
-    --surface-2: #232323;
-    --border: #2e2e2e;
-    --text-primary: #efefef;
-    --text-secondary: #9c9c9c;
-    --series-1: #338ced;
-    --series-2: #e76624;
-    --series-3: #00a888;
-    --series-4: #d28e05;
-    --series-5: #e24d8b;
-    --tone-up: #6fd394;
-    --tone-warn: #e8b04a;
-    --tone-down: #ff8f85;
-  }
+  color-scheme: dark;
+  --night: #0b0910;
+  --surface-0: #0b0910;
+  --surface-1: rgb(23 19 31 / 0.68); /* glass card; blurred, see below */
+  --surface-2: rgb(255 255 255 / 0.055);
+  --border: rgb(255 255 255 / 0.09);
+  --text-primary: #f3ede4;
+  --text-secondary: #a8a0b3;
+  --accent: #f4b860;
+  --accent-soft: rgb(244 184 96 / 0.14);
+  --on-accent: #1d1206;
+  --series-1: #338ced;
+  --series-2: #e76624;
+  --series-3: #00a888;
+  --series-4: #d28e05;
+  --series-5: #e24d8b;
+  --tone-up: #6fd394;
+  --tone-warn: #e8b04a;
+  --tone-down: #ff8f85;
+  --topbar-h: 3.75rem;
+  --tabbar-h: 4.25rem;
 }
 
 @theme inline {
-  --font-sans: var(--font-geist-sans);
+  --font-sans: var(--font-manrope);
+  --font-display: var(--font-manrope);
   --font-mono: var(--font-geist-mono);
 }
 
+html {
+  background: var(--night);
+}
+html,
 body {
-  background: var(--surface-0);
+  overflow-x: clip;
+}
+
+body {
+  background:
+    radial-gradient(60rem 40rem at 85% 110%, rgb(120 70 160 / 0.16), transparent 70%),
+    radial-gradient(50rem 30rem at 0% 70%, rgb(240 140 80 / 0.07), transparent 70%),
+    var(--night);
   color: var(--text-primary);
+  font-size: 15px;
+  line-height: 1.6;
+  letter-spacing: -0.005em;
+}
+
+::selection {
+  background: rgb(244 184 96 / 0.35);
+}
+
+/* ---- Page frame ----------------------------------------------------------------------- */
+
+main {
+  position: relative;
+  z-index: 1;
+  /* Room for the photograph above the title; the bottom bar on phones. */
+  padding-top: clamp(7.5rem, 26vh, 13rem) !important;
+  padding-bottom: calc(var(--tabbar-h) + 3rem + env(safe-area-inset-bottom)) !important;
+}
+@media (min-width: 48rem) {
+  main {
+    padding-bottom: 5rem !important;
+  }
+}
+
+/* Type scale. Titles: semibold, tight. Big figures (.font-display): semibold, tight,
+   even-width digits. Section headings: one size everywhere. Pages keep their own markup. */
+main h1 {
+  font-weight: 650 !important;
+  font-size: clamp(2rem, 4.6vw, 3.1rem) !important;
+  line-height: 1.08 !important;
+  letter-spacing: -0.035em !important;
+  text-wrap: balance;
+  text-shadow: 0 2px 24px rgb(0 0 0 / 0.35);
+}
+main h2 {
+  font-size: 1.05rem;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+}
+.font-display {
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  font-variant-numeric: tabular-nums;
+}
+main h1 em {
+  font-style: italic;
+  color: var(--accent);
+}
+main h1 + p,
+main header > p {
+  text-shadow: 0 1px 14px rgb(0 0 0 / 0.6);
+}
+/* A soft pool of shadow behind each page header, so it reads on bright skies too. */
+main > header {
+  position: relative;
+  isolation: isolate;
+}
+main > header::before {
+  content: "";
+  position: absolute;
+  inset: -2.5rem -3.5rem;
+  z-index: -1;
+  background: radial-gradient(closest-side, rgb(11 9 16 / 0.6), rgb(11 9 16 / 0.25) 60%, transparent);
+  pointer-events: none;
+}
+
+/* Glass: every card that paints --surface-1 blurs what is behind it. */
+[class*="bg-[var(--surface-1)]"] {
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.05),
+    0 20px 50px -30px rgb(0 0 0 / 0.7);
+}
+
+/* Dashboard panels: the hero panel glows like the reference's wallet card. */
+.panel {
+  border-radius: 1.5rem;
+  border: 1px solid var(--border);
+  background: rgb(23 19 31 / 0.68);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  padding: 1.25rem;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.05), 0 20px 50px -30px rgb(0 0 0 / 0.7);
+}
+.panel-hero {
+  position: relative;
+  overflow: hidden;
+  border-radius: 1.75rem;
+  border: 1px solid rgb(255 255 255 / 0.1);
+  padding: 1.5rem;
+  background:
+    radial-gradient(70% 60% at 100% 0%, rgb(240 138 75 / 0.35), transparent 70%),
+    radial-gradient(80% 80% at 0% 100%, rgb(110 80 200 / 0.35), transparent 70%),
+    linear-gradient(160deg, rgb(70 52 120 / 0.55), rgb(28 22 44 / 0.75));
+  backdrop-filter: blur(20px) saturate(140%);
+  -webkit-backdrop-filter: blur(20px) saturate(140%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08), 0 30px 70px -35px rgb(0 0 0 / 0.85);
+}
+@media (min-width: 48rem) {
+  .panel-hero {
+    padding: 2rem;
+  }
+}
+/* Today: the lead story, story cards, and the story page. */
+.lead-story {
+  position: relative;
+  display: grid;
+  overflow: hidden;
+  border-radius: 1.75rem;
+  border: 1px solid rgb(255 255 255 / 0.1);
+  background:
+    radial-gradient(70% 70% at 0% 100%, rgb(110 80 200 / 0.3), transparent 70%),
+    linear-gradient(180deg, rgb(28 22 40 / 0.92), rgb(16 13 24 / 0.95));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 30px 70px -35px rgb(0 0 0 / 0.8);
+  transition: border-color 0.25s;
+}
+.lead-story:hover,
+.story-card:hover {
+  border-color: rgb(244 184 96 / 0.35);
+}
+@media (min-width: 1024px) {
+  .lead-story {
+    grid-template-columns: 1.05fr 1fr;
+  }
+}
+main h2.story-lead {
+  font-size: clamp(1.65rem, 3.1vw, 2.35rem);
+  line-height: 1.12;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+.story-card {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 1.25rem;
+  border: 1px solid var(--border);
+  background: rgb(23 19 31 / 0.72);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  transition: border-color 0.25s, transform 0.25s;
+}
+.story-card:hover {
+  transform: translateY(-2px);
+}
+.story-photo {
+  transition: transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.lead-story:hover .story-photo,
+.story-card:hover .story-photo {
+  transform: scale(1.04);
+}
+.prose-story {
+  font-size: 1.02rem;
+  line-height: 1.7;
+}
+.tile {
+  border-radius: 1.1rem;
+  border: 1px solid var(--border);
+  background: rgb(23 19 31 / 0.6);
+  padding: 0.8rem;
+  transition: border-color 0.2s, transform 0.2s;
+}
+.tile:hover {
+  border-color: rgb(255 255 255 / 0.18);
+  transform: translateY(-1px);
+}
+
+/* Numbers line up in columns everywhere. */
+.tabular-nums,
+table {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- Backdrop (components/backdrop.tsx) ------------------------------------------------ */
+
+.backdrop {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: min(88vh, 54rem);
+  overflow: hidden;
+  z-index: 0;
+  pointer-events: none;
+  /* Fade the scene out by transparency, so it melts into whatever the page paints below. */
+  -webkit-mask-image: linear-gradient(180deg, #000 62%, transparent 100%);
+  mask-image: linear-gradient(180deg, #000 62%, transparent 100%);
+}
+.backdrop-frame {
+  position: absolute;
+  inset: 0;
+  animation: scene-in 1.4s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.backdrop-img {
+  object-fit: cover;
+  transform-origin: 60% 40%;
+  animation: drift 40s ease-in-out infinite alternate;
+  filter: saturate(1.08) contrast(1.04);
+}
+.backdrop-shade {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, rgb(11 9 16 / 0.86) 0%, rgb(11 9 16 / 0.62) 32%, rgb(11 9 16 / 0.18) 62%, transparent 82%),
+    linear-gradient(180deg, rgb(11 9 16 / 0.5) 0%, rgb(11 9 16 / 0) 16%, rgb(11 9 16 / 0.12) 32%, rgb(11 9 16 / 0.58) 54%, rgb(11 9 16 / 0.85) 80%, rgb(11 9 16 / 0.9) 100%),
+    radial-gradient(120% 80% at 50% 30%, transparent 40%, rgb(11 9 16 / 0.55) 100%);
+}
+.grain {
+  position: absolute;
+  inset: -50%;
+  opacity: 0.11;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 0.9 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  animation: grain 1.2s steps(6) infinite;
+}
+.backdrop-credit {
+  position: absolute;
+  right: 1.25rem;
+  top: calc(var(--topbar-h) + 1.25rem);
+  pointer-events: auto;
+  font-size: 0.68rem;
+  letter-spacing: 0.04em;
+  color: rgb(243 237 228 / 0.55);
+  text-shadow: 0 1px 8px rgb(0 0 0 / 0.6);
+  transition: color 0.2s;
+}
+.backdrop-credit:hover {
+  color: var(--text-primary);
+}
+@media (max-width: 47.99rem) {
+  .backdrop {
+    height: min(72vh, 36rem);
+  }
+  .backdrop-shade {
+    background:
+      linear-gradient(180deg, rgb(11 9 16 / 0.45) 0%, rgb(11 9 16 / 0.1) 18%, rgb(11 9 16 / 0.55) 38%, rgb(11 9 16 / 0.82) 58%, rgb(11 9 16 / 0.92) 100%);
+  }
+  .backdrop-credit {
+    top: calc(var(--topbar-h) + 0.25rem);
+    right: 1.1rem;
+    font-size: 0.6rem;
+  }
+  main > header::before {
+    inset: -2rem -1.25rem;
+  }
+}
+
+@keyframes scene-in {
+  from {
+    opacity: 0;
+    transform: scale(1.06);
+    filter: blur(6px);
+  }
+}
+@keyframes drift {
+  from {
+    transform: scale(1.04) translate3d(0, 0, 0);
+  }
+  to {
+    transform: scale(1.14) translate3d(-1.5%, -1%, 0);
+  }
+}
+@keyframes grain {
+  0% { transform: translate(0, 0); }
+  20% { transform: translate(-3%, 2%); }
+  40% { transform: translate(2%, -4%); }
+  60% { transform: translate(-4%, -1%); }
+  80% { transform: translate(3%, 3%); }
+  100% { transform: translate(0, 0); }
+}
+
+/* ---- Navigation (components/site-nav.tsx) ---------------------------------------------- */
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  border-bottom: 1px solid var(--border);
+  background: rgb(14 11 20 / 0.86);
+  backdrop-filter: blur(22px) saturate(150%);
+  -webkit-backdrop-filter: blur(22px) saturate(150%);
+  padding-top: env(safe-area-inset-top);
+}
+.topbar-inner {
+  margin: 0 auto;
+  max-width: 72rem;
+  display: flex;
+  align-items: center;
+  gap: 2rem;
+  height: 3.75rem;
+  padding: 0 1.25rem;
+}
+@media (max-width: 47.99rem) {
+  .topbar-inner {
+    height: 3.25rem;
+  }
+}
+
+.wordmark {
+  font-family: var(--font-sans);
+  font-weight: 700;
+  font-size: 0.95rem;
+  line-height: 1;
+  letter-spacing: 0.42em;
+  margin-right: -0.42em; /* the tracking after the last letter */
+  background: linear-gradient(100deg, #fff2d6 0%, #f4b860 50%, #ee8a4f 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  white-space: nowrap;
+}
+
+.tabbar {
+  position: fixed;
+  z-index: 40;
+  left: 0.75rem;
+  right: 0.75rem;
+  bottom: max(0.75rem, env(safe-area-inset-bottom));
+  border-radius: 1.4rem;
+  border: 1px solid var(--border);
+  background: rgb(16 13 22 / 0.72);
+  backdrop-filter: blur(22px) saturate(150%);
+  -webkit-backdrop-filter: blur(22px) saturate(150%);
+  box-shadow: 0 20px 40px -18px rgb(0 0 0 / 0.9), inset 0 1px 0 rgb(255 255 255 / 0.06);
+}
+.tab {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 0.6rem 0 0.55rem;
+  font-size: 0.66rem;
+  letter-spacing: 0.02em;
+  color: var(--text-secondary);
+  transition: color 0.2s;
+  -webkit-tap-highlight-color: transparent;
+}
+.tab svg {
+  transition: transform 0.25s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+.tab[data-active="true"] {
+  color: var(--accent);
+}
+.tab[data-active="true"] svg {
+  transform: translateY(-1px) scale(1.08);
+  filter: drop-shadow(0 0 10px rgb(244 184 96 / 0.55));
+}
+
+.sheet {
+  /* Popover: opens from the bottom bar. */
+  position: fixed;
+  inset: auto 0.75rem calc(var(--tabbar-h) + 1.5rem + env(safe-area-inset-bottom)) 0.75rem;
+  width: auto;
+  margin: 0;
+  padding: 0.75rem 1rem 1rem;
+  border-radius: 1.4rem;
+  border: 1px solid var(--border);
+  background: rgb(20 16 28 / 0.9);
+  color: var(--text-primary);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  box-shadow: 0 30px 60px -20px rgb(0 0 0 / 0.9);
+  opacity: 0;
+  transform: translateY(12px);
+  transition: opacity 0.2s, transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1), display 0.25s allow-discrete, overlay 0.25s allow-discrete;
+}
+.sheet:popover-open {
+  opacity: 1;
+  transform: none;
+}
+@starting-style {
+  .sheet:popover-open {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+.sheet::backdrop {
+  background: rgb(5 4 8 / 0.5);
+}
+.sheet-link {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.85rem 1rem;
+  border-radius: 1rem;
+  background: var(--surface-2);
+  font-size: 0.92rem;
+}
+.sheet-link[aria-current="page"] {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+/* ---- Motion: one calm entrance per page ------------------------------------------------- */
+
+main > * {
+  animation: rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+main > *:nth-child(2) { animation-delay: 0.08s; }
+main > *:nth-child(3) { animation-delay: 0.16s; }
+main > *:nth-child(4) { animation-delay: 0.24s; }
+main > *:nth-child(n + 5) { animation-delay: 0.3s; }
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
