@@ -4,30 +4,16 @@
 // citations, claim check) and returns its JSON: locally as a program (the question is an
 // execFile argument, no shell), in the cloud over HTTP to the worker service. Reachable by
 // any POST, so it checks the login first (currentSlug).
+// Ask about a story streams its steps instead: see app/api/ask-story/route.ts.
 
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 
+import { MAX_QUESTION, toResult, type AskResult, type WorkerAnswer } from "@/lib/ask-result";
 import { currentSlug } from "@/lib/auth";
 import { callWorker, remoteWorker, workerBin } from "@/lib/worker";
 
 const run = promisify(execFile);
-
-export type AskSentence = { text: string; citations: { doc: number; cited_text: string }[] };
-export type AskSource = { title: string; kind: string; url: string | null; excerpt: string };
-export type AskResult =
-  | {
-      ok: true;
-      sentences: AskSentence[];
-      sources: AskSource[];
-      personal: boolean;
-      dropped: number;
-      latencyMs: number;
-      costUsd: number;
-    }
-  | { ok: false; error: string };
-
-const MAX_QUESTION = 500;
 
 export async function ask(question: string): Promise<AskResult> {
   const q = question.trim();
@@ -35,11 +21,11 @@ export async function ask(question: string): Promise<AskResult> {
   if (q.length > MAX_QUESTION) return { ok: false, error: `Please keep it under ${MAX_QUESTION} characters.` };
   await currentSlug();
   try {
-    let out;
+    let out: WorkerAnswer;
     if (remoteWorker()) {
-      out = await callWorker<Record<string, never>>("/ask", { question: q });
+      out = await callWorker<WorkerAnswer>("/ask", { question: q });
     } else {
-      const { stdout } = await run(workerBin(), ["ask", "--json", q], {
+      const { stdout } = await run(workerBin(), ["ask", "--json", "--", q], {
         env: { ...process.env, PYTHONIOENCODING: "utf-8" },
         timeout: 120_000,
         maxBuffer: 4 * 1024 * 1024,
@@ -47,15 +33,7 @@ export async function ask(question: string): Promise<AskResult> {
       });
       out = JSON.parse(stdout.slice(stdout.indexOf("{")));
     }
-    return {
-      ok: true,
-      sentences: out.blocks,
-      sources: out.sources,
-      personal: out.personal,
-      dropped: out.dropped,
-      latencyMs: out.latency_ms ?? 0,
-      costUsd: out.cost_usd ?? 0,
-    };
+    return toResult(out);
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
     return { ok: false, error: `The answer engine failed: ${msg.split("\n").slice(-3).join(" ").slice(0, 300)}` };

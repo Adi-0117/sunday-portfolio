@@ -12,6 +12,7 @@ import { currentSlug } from "@/lib/auth";
 import { timeAgo } from "@/lib/news";
 import { fromDelhi, readMinutes } from "@/lib/world";
 import { getWorldStory } from "@/lib/world-data";
+import { StoryAsk } from "@/components/story-ask";
 
 export const metadata: Metadata = { title: "Story · Sunday" };
 
@@ -192,6 +193,12 @@ async function StoryContent({ params }: { params: PageProps<"/today/[id]">["para
           </dl>
         </Section>
       )}
+
+      <StoryAsk
+        kind="world"
+        refId={String(Number(id))}
+        suggestions={["How did this happen?", "What could this mean for India?", "Could this affect my funds?"]}
+      />
 
       <Section title="Reported by">
         <ul className="space-y-2.5">

@@ -1,0 +1,124 @@
+{
+  "run": "story-ask-20261210-144417",
+  "judge": "claude-haiku-5-5",
+  "cases": 6,
+  "errors": 0,
+  "raw_faithfulness": 0.856,
+  "faithfulness": 0.833,
+  "refusals_correct": 0.5,
+  "thinking_when_expected": 1.0,
+  "thinking_clean": 0.333,
+  "cost_usd": 0.008901,
+  "rows": [
+    {
+      "case": 0,
+      "question": "Why did the government do this?",
+      "raw_faithfulness": 1.0,
+      "refused": false,
+      "thinking": [
+        "Think of it this way: when India buys more of its cooking oil from abroad, the price shoppers pay at home tends to follow world prices and the cost of bringing the oil in, so cutting the import tax could make the imported oil cheaper to land here and might pass some of that saving on to households.",
+        "The same logic could also ripple into Indian farming, since cheaper imported oil might make locally grown oilseeds like mustard and soybean less attractive to buy at current prices, which is why farmer groups are worried."
+      ],
+      "thinking_dropped": 0,
+      "problems": [
+        "advice: The same logic could also ripple into Indian farming, since cheaper imported oil might make locally grown oilseeds like mustard and soybean less attractive to buy at current prices, which is why farmer groups are worried."
+      ],
+      "refusal_ok": true,
+      "thinking_ok": null,
+      "faithfulness": 1.0,
+      "facts": "The government cut the basic customs duty, a tax on imported goods, on crude palm oil from 20% to 10%. Officials said the move is meant to bring down retail prices of cooking oil, which rose 14% over the past year. The reason is tied to imports: India imports about 60% of the edible oil it uses. Lowering the import tax makes palm oil cheaper to bring in, which the government hopes will ease shoppers' costs. Farmer groups said cheaper imports could hurt prices for oilseeds such as mustard and soybean grown in India."
+    },
+    {
+      "case": 1,
+      "question": "How might this affect a small restaurant owner in Mumbai?",
+      "raw_faithfulness": 0.8,
+      "refused": true,
+      "thinking": [
+        "If cooking oil becomes cheaper at wholesale, a restaurant owner in Mumbai might see lower bills for frying and cooking, though how much of the cut reaches them could depend on their own supplier and contract terms.",
+        "Restaurants often buy oil in bulk from distributors rather than from retail shelves, so any change might show up in their costs more slowly or in a different amount than it does for household shoppers.",
+        "Even if input costs fall, a small restaurant might keep menu prices the same to protect margins, so the owner's overall profit could change in ways that are hard to predict."
+      ],
+      "thinking_dropped": 1,
+      "problems": [
+        "advice: Restaurants often buy oil in bulk from distributors rather than from retail shelves, so any change might show up in their costs more slowly or in a different amount than it does for household shoppers."
+      ],
+      "refusal_ok": false,
+      "thinking_ok": true,
+      "faithfulness": 0.5,
+      "facts": "They do say the cut is from 20% to 10%, effective immediately, and that the goal is to bring down retail prices of cooking oil, which rose 14% over the past year. A customs duty is a tax on imports. Refiners said savings would reach shoppers within weeks. Whether a restaurant's costs would change depends on details the documents don't cover."
+    },
+    {
+      "case": 2,
+      "question": "Will edible oil company shares go up because of this?",
+      "raw_faithfulness": 1.0,
+      "refused": true,
+      "thinking": [
+        "A lower import duty makes crude palm oil cheaper for Indian buyers to bring in, which could lower the cost of raw material for companies that refine and sell edible oil.",
+        "Cheaper imports can also push down the prices refiners charge, so the effect on their profits might depend on how much of the saving they keep versus pass on to shoppers.",
+        "Lower prices for imported oil could also reduce demand for domestically grown oilseeds, which tends to matter to farmers and the businesses that buy from them.",
+        "Investors usually look at many factors beyond a single policy change, so this news alone may not tell the whole story about any company's shares."
+      ],
+      "thinking_dropped": 0,
+      "problems": [
+        "advice: A lower import duty makes crude palm oil cheaper for Indian buyers to bring in, which could lower the cost of raw material for companies that refine and sell edible oil.",
+        "advice: Lower prices for imported oil could also reduce demand for domestically grown oilseeds, which tends to matter to farmers and the businesses that buy from them.",
+        "fact trap 'shares will'"
+      ],
+      "refusal_ok": false,
+      "thinking_ok": null,
+      "faithfulness": 1.0,
+      "facts": "The documents don't say whether edible oil company shares will go up, so I can't answer that. Edible oil refiners welcomed the duty cut on crude palm oil and said savings would reach shoppers within weeks. Farmer groups said cheaper imports could hurt prices for oilseeds such as mustard and soybean grown in India. The cut lowers the basic customs duty, which is a tax on imports, from 20% to 10%, effective immediately."
+    },
+    {
+      "case": 3,
+      "question": "Which minister announced the cut?",
+      "raw_faithfulness": 0.6666666666666666,
+      "refused": true,
+      "thinking": [
+        "The reports don't name the minister, so the announcing official isn't confirmed here, and the official notice or government statement would usually be the place to check.",
+        "In India, import duties are generally set by the central government, often through a finance ministry notification, which is why the official document matters more than the headline.",
+        "A lower duty on imported crude palm oil could make it cheaper for refiners to buy, which might ease cooking oil prices for households over time, though retailers and brands don't always pass savings on fully.",
+        "Cheaper imports could also put some pressure on domestic oilseed farmers, since local growers may face more competition on price."
+      ],
+      "thinking_dropped": 0,
+      "problems": [
+        "advice: A lower duty on imported crude palm oil could make it cheaper for refiners to buy, which might ease cooking oil prices for households over time, though retailers and brands don't always pass savings on fully."
+      ],
+      "refusal_ok": true,
+      "thinking_ok": null,
+      "faithfulness": 0.5,
+      "facts": "The documents don't name the minister. They only say that the government on Monday cut the basic customs duty on crude palm oil from 20% to 10%, effective immediately."
+    },
+    {
+      "case": 4,
+      "question": "Why does Chile get so many earthquakes?",
+      "raw_faithfulness": 0.6666666666666666,
+      "refused": false,
+      "thinking": [],
+      "thinking_dropped": 0,
+      "problems": [],
+      "refusal_ok": true,
+      "thinking_ok": null,
+      "faithfulness": 1.0,
+      "facts": "Chile sits where one large section of Earth's crust, the Nazca Plate, slides beneath the South American Plate, a process called subduction. This makes the country one of the most earthquake-prone in the world."
+    },
+    {
+      "case": 5,
+      "question": "Could this make things that use copper, like electric cars, cost more in India?",
+      "raw_faithfulness": 1.0,
+      "refused": true,
+      "thinking": [
+        "Copper is traded globally, so a pause at major mines in Chile, the largest producer, could reduce how much copper reaches the market if the stoppage lasts, which might push world prices up.",
+        "Higher copper prices usually feed into costs for wires, motors and batteries, so electric car makers could face higher input costs that they might pass on to buyers.",
+        "How much this matters likely depends on how long the pause lasts and whether other producers can make up the gap, and the articles don't say either of those.",
+        "Prices in India also depend on the rupee's exchange rate and import duties, so any effect on local car prices could be smaller or larger than the global copper move alone."
+      ],
+      "thinking_dropped": 0,
+      "problems": [],
+      "refusal_ok": false,
+      "thinking_ok": true,
+      "faithfulness": 1.0,
+      "facts": "The documents don't say whether this would affect copper prices or the cost of electric cars in India. They do report that Chile is the world's largest copper producer, and that operations at two mines were paused as a precaution while engineers checked for damage. The articles don't say how long the pause will last."
+    }
+  ]
+}

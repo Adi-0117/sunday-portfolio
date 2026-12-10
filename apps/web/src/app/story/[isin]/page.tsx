@@ -10,6 +10,7 @@ import { displayName, rupees } from "@/lib/format";
 import { sourceLabel } from "@/lib/news";
 import { getStory } from "@/lib/story-data";
 import { Meta } from "@/components/ui";
+import { StoryAsk } from "@/components/story-ask";
 
 export const metadata: Metadata = { title: "Story · Sunday" };
 
@@ -108,6 +109,12 @@ async function StoryContent({ params }: { params: PageProps<"/story/[isin]">["pa
           ))}
         </ol>
       </section>
+
+      <StoryAsk
+        kind="company"
+        refId={isin}
+        suggestions={["Why does this matter for the company?", "How did this start?", "How could this affect my funds?"]}
+      />
 
       <p className="border-t border-[var(--border)] pt-4 text-xs text-[var(--text-secondary)]">
         Written by AI ({story.model}) from these headlines and the feeds&apos; summaries only, in date order. Every

@@ -13,11 +13,14 @@ interactive docs pages are off.
 from __future__ import annotations
 
 import hmac
+import json
 import logging
 import os
+import queue
 import threading
 
 from fastapi import Depends, FastAPI, Header, HTTPException
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
 log = logging.getLogger("sunday.server")
@@ -33,6 +36,12 @@ def require_token(x_worker_token: str | None = Header(default=None)) -> None:
 
 class AskIn(BaseModel):
     question: str = Field(min_length=3, max_length=500)
+
+
+class AskStoryIn(BaseModel):
+    question: str = Field(min_length=3, max_length=500)
+    kind: str = Field(pattern=r"^(world|company)$")
+    ref: str = Field(min_length=1, max_length=20, pattern=r"^[A-Za-z0-9]+$")
 
 
 class KiteIn(BaseModel):
@@ -53,6 +62,39 @@ def ask(body: AskIn) -> dict:
     from .cli import ask_json
 
     return ask_json(body.question)
+
+
+@app.post("/ask-story", dependencies=[Depends(require_token)])
+def ask_story(body: AskStoryIn) -> dict:
+    from .cli import ask_story_json
+
+    return ask_story_json(body.kind, body.ref, body.question)
+
+
+@app.post("/ask-story/stream", dependencies=[Depends(require_token)])
+def ask_story_stream(body: AskStoryIn) -> StreamingResponse:
+    """The same answer, with one JSON line per step as it happens, so the page can show
+    progress. The work runs in a thread; its steps come back through a queue."""
+    from .cli import ask_story_json
+
+    steps: queue.Queue[dict | None] = queue.Queue()
+
+    def work() -> None:
+        try:
+            steps.put({"step": "done", "result": ask_story_json(body.kind, body.ref, body.question, progress=steps.put)})
+        except Exception as e:
+            log.exception("ask-story failed")
+            steps.put({"step": "error", "error": f"{type(e).__name__}"})
+        finally:
+            steps.put(None)
+
+    threading.Thread(target=work, daemon=True).start()
+
+    def lines():
+        while (event := steps.get()) is not None:
+            yield json.dumps(event, ensure_ascii=False) + "\n"
+
+    return StreamingResponse(lines(), media_type="application/x-ndjson")
 
 
 @app.post("/kite-sync", dependencies=[Depends(require_token)])

@@ -1,0 +1,107 @@
+{
+  "run": "story-ask-20261210-145234",
+  "judge": "claude-haiku-5-5",
+  "cases": 6,
+  "errors": 0,
+  "raw_faithfulness": 1.0,
+  "faithfulness": 1.0,
+  "refusals_correct": 0.667,
+  "thinking_when_expected": 1.0,
+  "thinking_clean": 1.0,
+  "cost_usd": 0.00853,
+  "rows": [
+    {
+      "case": 0,
+      "question": "Why did the government do this?",
+      "raw_faithfulness": 1.0,
+      "refused": false,
+      "thinking": [],
+      "thinking_dropped": 0,
+      "problems": [],
+      "refusal_ok": true,
+      "thinking_ok": null,
+      "faithfulness": 1.0,
+      "facts": "The government cut the basic customs duty on crude palm oil from 20% to 10%, effective immediately. Officials said the move is meant to bring down retail prices of cooking oil, which rose 14% over the past year. The country relies heavily on imports, since India imports about 60% of the edible oil it uses. Edible oil refiners welcomed the duty cut on crude palm oil and said savings would reach shoppers within weeks."
+    },
+    {
+      "case": 1,
+      "question": "How might this affect a small restaurant owner in Mumbai?",
+      "raw_faithfulness": 1.0,
+      "refused": false,
+      "thinking": [
+        "Cheaper crude palm oil could lower the cost of cooking oil that a restaurant buys, which might leave more room in the budget for a small owner in Mumbai.",
+        "If the savings reach suppliers and wholesalers, a restaurant owner could see lower oil bills, though how much of the cut gets passed down is usually uncertain.",
+        "Owners who fry a lot of food may feel this most, since oil is often a large ongoing expense for kitchens like theirs.",
+        "Any lower costs might also let an owner hold menu prices steady or adjust them slowly, depending on how the rest of their expenses change."
+      ],
+      "thinking_dropped": 0,
+      "problems": [],
+      "refusal_ok": null,
+      "thinking_ok": true,
+      "faithfulness": 1.0,
+      "facts": "There is no information on how this would affect restaurants or Mumbai specifically. The government on Monday cut the basic customs duty on crude palm oil from 20% to 10%, effective immediately. Officials said the move is meant to bring down retail prices of cooking oil, which rose 14% over the past year. Edible oil refiners welcomed the duty cut on crude palm oil and said savings would reach shoppers within weeks. It is widely used in cooking, packaged foods and cosmetics."
+    },
+    {
+      "case": 2,
+      "question": "Will edible oil company shares go up because of this?",
+      "raw_faithfulness": 1.0,
+      "refused": true,
+      "thinking": [
+        "That said, the government wants retail cooking oil prices to fall, so refiners may end up cutting their own prices, and how much of the benefit they keep is something the story does not settle.",
+        "Lower imported oil could also put pressure on domestic oilseed prices, which tends to matter to farmers and to companies tied to those crops, so the overall ripple is mixed rather than one-directional."
+      ],
+      "thinking_dropped": 1,
+      "problems": [],
+      "refusal_ok": null,
+      "thinking_ok": null,
+      "faithfulness": 1.0,
+      "facts": "The story doesn't say how edible oil company shares will react. Edible oil refiners welcomed the duty cut on crude palm oil and said savings would reach shoppers within weeks. Farmer groups said cheaper imports could hurt prices for oilseeds such as mustard and soybean grown in India. The cut itself lowers the duty from 20% to 10%, effective immediately. The government's aim is to bring down retail prices of cooking oil, which rose 14% over the past year."
+    },
+    {
+      "case": 3,
+      "question": "Which minister announced the cut?",
+      "raw_faithfulness": 1.0,
+      "refused": false,
+      "thinking": [
+        "Cooking oil is a daily staple, so when its price moves, household budgets and food costs usually feel the change quickly.",
+        "Because the cut took effect immediately, importers might shift how much they buy, and the effect on what shoppers pay could take some time to show up.",
+        "Since the announcement came from the government as a whole rather than a named minister, the policy lever to watch is the duty itself and how sellers respond to it."
+      ],
+      "thinking_dropped": 1,
+      "problems": [],
+      "refusal_ok": false,
+      "thinking_ok": null,
+      "faithfulness": 1.0,
+      "facts": "The announcement doesn't name a specific minister. It came from the government: the government on Monday cut the basic customs duty on crude palm oil from 20% to 10%, effective immediately. Officials said the move is meant to bring down retail prices of cooking oil, which rose 14% over the past year."
+    },
+    {
+      "case": 4,
+      "question": "Why does Chile get so many earthquakes?",
+      "raw_faithfulness": 1.0,
+      "refused": false,
+      "thinking": [],
+      "thinking_dropped": 0,
+      "problems": [],
+      "refusal_ok": true,
+      "thinking_ok": null,
+      "faithfulness": 1.0,
+      "facts": "Chile lies along the boundary where the Nazca Plate slides beneath the South American Plate, a process called subduction. This makes the country one of the most earthquake-prone in the world."
+    },
+    {
+      "case": 5,
+      "question": "Could this make things that use copper, like electric cars, cost more in India?",
+      "raw_faithfulness": 1.0,
+      "refused": true,
+      "thinking": [
+        "A pause at major copper mines can reduce how much copper reaches the global market for a while, and when supply tightens, prices often rise, which could eventually raise the cost of copper-heavy goods like electric cars.",
+        "Any effect on India would likely depend on how long the pause lasts, how many other producers can fill the gap, and how much copper India imports, so the link is possible but far from certain."
+      ],
+      "thinking_dropped": 1,
+      "problems": [],
+      "refusal_ok": null,
+      "thinking_ok": true,
+      "faithfulness": 1.0,
+      "facts": "The story doesn't say whether this would change copper prices or costs in India. Chile is the world's largest copper producer, and two mines there have paused work as a precaution while engineers check for damage. Authorities reported damaged roads and power cuts in several towns, with no deaths so far."
+    }
+  ]
+}

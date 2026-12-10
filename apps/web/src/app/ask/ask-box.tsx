@@ -2,7 +2,8 @@
 
 import { useState, useTransition } from "react";
 
-import { ask, type AskResult } from "@/app/actions/ask";
+import { ask } from "@/app/actions/ask";
+import type { AskResult } from "@/lib/ask-result";
 import { Glossed } from "@/components/glossary";
 
 const EXAMPLES = [
@@ -77,8 +78,8 @@ export function AskBox() {
 
       {pending && (
         <p className="text-sm text-[var(--text-secondary)]">
-          Searching your documents, writing an answer, then checking every sentence against the sources (about
-          15 seconds)…
+          Searching your documents, writing an answer, then checking every sentence against the sources (about 15
+          seconds)…
         </p>
       )}
 
@@ -89,7 +90,23 @@ export function AskBox() {
   );
 }
 
-function Answer({ question, r }: { question: string; r: Extract<AskResult, { ok: true }> }) {
+export function Answer({
+  question,
+  r,
+  small = false,
+  anchor = "src",
+  pending = false,
+}: {
+  question: string;
+  r: Extract<AskResult, { ok: true }>;
+  /** Inside a page section (ask about a story): an h3 instead of an h2. */
+  small?: boolean;
+  /** Prefix for source anchors, unique per answer when several share a page. */
+  anchor?: string;
+  /** Facts are checked and shown; the reasoning part is still being written. */
+  pending?: boolean;
+}) {
+  const Heading = small ? "h3" : "h2";
   // Number only the sources the answer actually cites, in order of first use.
   const order: number[] = [];
   for (const s of r.sentences) for (const c of s.citations) if (!order.includes(c.doc)) order.push(c.doc);
@@ -97,19 +114,47 @@ function Answer({ question, r }: { question: string; r: Extract<AskResult, { ok:
 
   return (
     <article className="space-y-5">
-      <h2>{question}</h2>
+      <Heading>{question}</Heading>
       <div className="space-y-2 text-[15px] leading-relaxed">
         {r.sentences.map((s, i) => (
           <span key={i}>
             <Glossed text={s.text} />
             {[...new Set(s.citations.map((c) => num.get(c.doc)!))].map((n) => (
-              <a key={n} href={`#src-${n}`} className="ml-0.5 align-super text-[11px] text-[var(--series-1)]">
+              <a key={n} href={`#${anchor}-${n}`} className="ml-0.5 align-super text-[11px] text-[var(--series-1)]">
                 [{n}]
               </a>
             ))}{" "}
           </span>
         ))}
       </div>
+
+      {pending && (
+        <aside
+          className="rounded-2xl border-l-2 border-[var(--accent)]/50 bg-white/[0.02] px-5 py-4"
+          aria-live="polite"
+        >
+          <p className="eyebrow">Thinking it through</p>
+          <div className="mt-3 space-y-2 motion-safe:animate-pulse" aria-hidden>
+            <div className="h-3 w-11/12 rounded bg-white/[0.07]" />
+            <div className="h-3 w-4/5 rounded bg-white/[0.07]" />
+            <div className="h-3 w-2/3 rounded bg-white/[0.07]" />
+          </div>
+          <p className="sr-only">Sunday is working out how this connects.</p>
+        </aside>
+      )}
+
+      {r.thinking && r.thinking.length > 0 && (
+        <aside className="rounded-2xl border-l-2 border-[var(--accent)] bg-white/[0.035] px-5 py-4">
+          <p className="eyebrow">Thinking it through</p>
+          <p className="mt-2 text-[15px] leading-relaxed">
+            <Glossed text={r.thinking.join(" ")} />
+          </p>
+          <p className="mt-3 text-xs text-[var(--text-secondary)]">
+            Sunday&apos;s own reasoning from general knowledge, not from the sources. A way to think about it, not a
+            prediction or advice.
+          </p>
+        </aside>
+      )}
 
       {order.length > 0 && (
         <ol className="space-y-2 border-t border-[var(--border)] pt-4 text-sm">
@@ -119,7 +164,7 @@ function Answer({ question, r }: { question: string; r: Extract<AskResult, { ok:
               ...new Set(r.sentences.flatMap((s) => s.citations.filter((c) => c.doc === d).map((c) => c.cited_text))),
             ];
             return (
-              <li key={d} id={`src-${num.get(d)}`} className="flex gap-2">
+              <li key={d} id={`${anchor}-${num.get(d)}`} className="flex gap-2">
                 <span className="tabular-nums text-[var(--text-secondary)]">[{num.get(d)}]</span>
                 <span>
                   {src?.url ? (
@@ -131,7 +176,10 @@ function Answer({ question, r }: { question: string; r: Extract<AskResult, { ok:
                   )}
                   <span className="text-xs text-[var(--text-secondary)]"> · {src?.kind}</span>
                   {quotes.slice(0, 2).map((qt, k) => (
-                    <span key={k} className="mt-0.5 block border-l-2 border-[var(--border)] pl-2 text-xs italic text-[var(--text-secondary)]">
+                    <span
+                      key={k}
+                      className="mt-0.5 block border-l-2 border-[var(--border)] pl-2 text-xs italic text-[var(--text-secondary)]"
+                    >
                       “{qt.trim().slice(0, 240)}”
                     </span>
                   ))}
@@ -142,12 +190,14 @@ function Answer({ question, r }: { question: string; r: Extract<AskResult, { ok:
         </ol>
       )}
 
-      <p className="text-xs text-[var(--text-secondary)]">
-        {r.personal && "Used your portfolio · "}
-        {r.dropped > 0 && `${r.dropped} unsupported sentence${r.dropped === 1 ? "" : "s"} removed · `}
-        {(r.latencyMs / 1000).toFixed(1)} s · ${r.costUsd.toFixed(4)} · Answers come only from the sources listed; not
-        investment advice.
-      </p>
+      {!pending && (
+        <p className="text-xs text-[var(--text-secondary)]">
+          {r.personal && "Used your portfolio · "}
+          {r.dropped > 0 && `${r.dropped} unsupported sentence${r.dropped === 1 ? "" : "s"} removed · `}
+          {(r.latencyMs / 1000).toFixed(1)} s · ${r.costUsd.toFixed(4)} · Answers come only from the sources listed; not
+          investment advice.
+        </p>
+      )}
     </article>
   );
 }

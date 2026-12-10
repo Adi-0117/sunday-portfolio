@@ -1,3 +1,4 @@
+import json
 import threading
 from datetime import UTC, datetime
 
@@ -94,3 +95,31 @@ def test_a_failing_step_doesnt_stop_the_rest():
     failed = service.run_steps([("bad", ["no-such-command"]), ("also bad", ["no-such-either"])], log=lines.append)
     assert failed == ["bad", "also bad"]
     assert any(line.startswith("== also bad") for line in lines)
+
+
+def test_ask_story_streams_each_step_then_the_answer(client, monkeypatch):
+    def fake(kind, ref, q, progress=None):
+        progress({"step": "reading"})
+        progress({"step": "writing"})
+        return {"blocks": [], "kind": kind, "ref": ref}
+
+    monkeypatch.setattr(cli, "ask_story_json", fake)
+    body = {"kind": "world", "ref": "7", "question": "How did this happen?"}
+    r = client.post("/ask-story/stream", json=body, headers=auth())
+    assert r.status_code == 200
+    steps = [json.loads(line) for line in r.text.splitlines()]
+    assert [s["step"] for s in steps] == ["reading", "writing", "done"]
+    assert steps[-1]["result"]["ref"] == "7"
+    assert client.post("/ask-story/stream", json=body).status_code == 401
+    bad = {**body, "ref": "7; rm"}
+    assert client.post("/ask-story/stream", json=bad, headers=auth()).status_code == 422
+
+
+def test_ask_story_stream_ends_with_an_error_line(client, monkeypatch):
+    def boom(*a, **k):
+        raise RuntimeError("secret detail")
+
+    monkeypatch.setattr(cli, "ask_story_json", boom)
+    r = client.post("/ask-story/stream", json={"kind": "world", "ref": "7", "question": "Why?"}, headers=auth())
+    last = json.loads(r.text.splitlines()[-1])
+    assert last == {"step": "error", "error": "RuntimeError"}  # no message leaks

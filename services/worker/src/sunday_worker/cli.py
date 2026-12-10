@@ -1277,6 +1277,66 @@ def ask_json(question: str) -> dict:
     return out
 
 
+def ask_story_json(kind: str, ref: str, question: str, progress=None) -> dict:
+    from .db import connect
+    from .story_ask import _quiet, answer_story, company_docs, world_docs
+
+    progress = progress or _quiet
+    with connect() as conn:
+        progress({"step": "reading"})
+        story = world_docs(conn, int(ref)) if kind == "world" and ref.isdigit() else (
+            company_docs(conn, ref) if kind == "company" else None)
+        if story is None:
+            return {"error": "That story isn't available any more."}
+        out = answer_story(conn, question, story, slug=os.environ.get("PORTFOLIO_SLUG", "me"), progress=progress)
+        out.pop("source_text", None)
+        cur = conn.cursor()
+        cur.execute("SELECT coalesce(sum(cost_usd), 0) FROM llm_traces WHERE subject = %s "
+                    "AND created_at > now() - interval '5 minutes'", (question[:120],))
+        out["cost_usd"] = float(cur.fetchone()[0])
+    return out
+
+
+def cmd_ask_story(args: argparse.Namespace) -> int:
+    """Ask about one story (a Today story id, or a company ISIN)."""
+    if args.stream:  # one JSON line per step, then {"step": "done", "result": ...}
+        def emit(event: dict) -> None:
+            sys.stdout.write(json.dumps(event, ensure_ascii=False) + "\n")
+            sys.stdout.flush()
+
+        try:
+            emit({"step": "done", "result": ask_story_json(args.kind, args.ref, args.question, progress=emit)})
+        except Exception as e:  # noqa: BLE001 - the page needs a last line either way
+            emit({"step": "error", "error": f"{type(e).__name__}: {e}"[:300]})
+        return 0
+    out = ask_story_json(args.kind, args.ref, args.question)
+    if args.json:
+        sys.stdout.write(json.dumps(out, ensure_ascii=False))
+        return 0
+    if "error" in out:
+        print(out["error"])
+        return 1
+    print(" ".join(b["text"].strip() for b in out["blocks"]))
+    if out["thinking"]:
+        print("\nThinking it through: " + " ".join(out["thinking"]))
+    print(f"\n({out['dropped']} fact(s) and {out['thinking_dropped']} reasoning sentence(s) dropped, "
+          f"${out['cost_usd']:.4f})")
+    return 0
+
+
+def cmd_eval_story_ask(args: argparse.Namespace) -> int:
+    from .db import connect
+    from .eval_story_ask import run_eval
+
+    with connect() as conn:
+        s = run_eval(conn, REPO_ROOT / "evals" / "story_ask_cases.json", REPO_ROOT / "evals" / "results")
+    print()
+    print(f"Run {s['run']}: facts faithfulness raw {s['raw_faithfulness']}, shown {s['faithfulness']}; "
+          f"reasoning rules kept {s['thinking_clean']}, reasoning when expected {s['thinking_when_expected']}, "
+          f"refusals {s['refusals_correct']}; ${s['cost_usd']}")
+    return 0
+
+
 def cmd_eval_ask(args: argparse.Namespace) -> int:
     from .db import connect
     from .eval_ask import run_eval
@@ -1695,6 +1755,17 @@ def main(argv: list[str] | None = None) -> int:
     ak.add_argument("question")
     ak.add_argument("--json", action="store_true", help="machine-readable output for the web app")
     ak.set_defaults(fn=cmd_ask)
+
+    ast = sub.add_parser("ask-story", help="Ask about one story (Today story id or company ISIN)")
+    ast.add_argument("--kind", choices=["world", "company"], required=True)
+    ast.add_argument("--ref", required=True, help="world story id, or the company's ISIN")
+    ast.add_argument("question")
+    ast.add_argument("--json", action="store_true")
+    ast.add_argument("--stream", action="store_true", help="one JSON line per step (for the web page)")
+    ast.set_defaults(fn=cmd_ask_story)
+
+    esa = sub.add_parser("eval-story-ask", help="Run the ask-about-a-story eval")
+    esa.set_defaults(fn=cmd_eval_story_ask)
 
     ea = sub.add_parser("eval-ask", help="Run the ask-anything eval")
     ea.set_defaults(fn=cmd_eval_ask)
