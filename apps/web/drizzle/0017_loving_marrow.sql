@@ -1,0 +1,1 @@
+ALTER TABLE "world_stories" ADD COLUMN "itn" jsonb DEFAULT '[]'::jsonb NOT NULL;

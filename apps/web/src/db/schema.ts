@@ -442,6 +442,70 @@ export const kiteTradeLog = pgTable("kite_trade_log", {
   seenAt: timestamp("seen_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
+// ---------------------------------------------------------------- Today: the daily dose
+
+/** World and India headlines from general feeds (headline + link + feed snippet only). */
+export const worldItems = pgTable(
+  "world_items",
+  {
+    id: serial("id").primaryKey(),
+    source: text("source").notNull(), // "bbc_world", "thehindu_india", ...
+    url: text("url").notNull().unique(),
+    title: text("title").notNull(),
+    snippet: text("snippet"),
+    publishedAt: timestamp("published_at", { withTimezone: true }).notNull(),
+    /** Set once the editor pass has looked at it; storyId if it became part of a big story. */
+    reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
+    storyId: integer("story_id"),
+    fetchedAt: timestamp("fetched_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("world_items_published").on(t.publishedAt), index("world_items_story").on(t.storyId)],
+);
+
+export type WorldStoryContent = {
+  headline: string;
+  one_line: string;
+  what_happened: string[];
+  key_numbers: { value: string; label: string }[];
+  why_india: string;
+  why_world: string;
+  background: string;
+  watch: string;
+  terms: { term: string; meaning: string }[];
+};
+export type WorldPlace = { name: string; lat: number; lon: number };
+export type WorldPhoto = { src: string; author: string; licence: string; link: string; width?: number; height?: number };
+export type WorldLink = { title: string; url: string; description: string };
+
+/** One big story, explained. Rewritten only when new reporting arrives. */
+export const worldStories = pgTable(
+  "world_stories",
+  {
+    id: serial("id").primaryKey(),
+    /** The editor's working title (used to match later headlines to this story). */
+    title: text("title").notNull(),
+    category: text("category").notNull(), // India, World, Economy, Science & tech, Climate, Health, Sport
+    region: text("region").notNull().default(""),
+    importance: integer("importance").notNull(), // 1-10
+    content: jsonb("content").$type<WorldStoryContent>(),
+    places: jsonb("places").$type<WorldPlace[]>().notNull().default([]),
+    photo: jsonb("photo").$type<WorldPhoto | null>(),
+    links: jsonb("links").$type<WorldLink[]>().notNull().default([]), // Wikipedia pages used as background
+    /** Wikipedia "In the news" blurbs about this event (a source for the writer, never shown). */
+    itn: jsonb("itn").$type<string[]>().notNull().default([]),
+    /** The editor's pointers, kept for later rewrites: Wikipedia pages and place names. */
+    hints: jsonb("hints").$type<{ wiki: string[]; places: string[] }>().notNull().default({ wiki: [], places: [] }),
+    /** Shown only when every check passed (claims supported, numbers in the sources, no banned phrasing). */
+    shown: boolean("shown").notNull().default(false),
+    model: text("model"),
+    traceId: integer("trace_id"),
+    itemCount: integer("item_count").notNull().default(0), // reports behind the current write-up
+    firstSeenAt: timestamp("first_seen_at", { withTimezone: true }).notNull().defaultNow(),
+    writtenAt: timestamp("written_at", { withTimezone: true }),
+  },
+  (t) => [index("world_stories_first_seen").on(t.firstSeenAt)],
+);
+
 /** Daily refresh runs (prices, news, cards, stories, quiz): when, and which steps failed. */
 export const refreshRuns = pgTable("refresh_runs", {
   id: serial("id").primaryKey(),

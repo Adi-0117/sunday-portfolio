@@ -1,0 +1,1 @@
+ALTER TABLE "world_stories" ADD COLUMN "hints" jsonb DEFAULT '{"wiki":[],"places":[]}'::jsonb NOT NULL;

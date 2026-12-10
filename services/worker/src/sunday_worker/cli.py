@@ -815,6 +815,208 @@ def cmd_story_cards(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_world_news(args: argparse.Namespace) -> int:
+    """Today's daily dose: big world and India stories, explained (public text only)."""
+    import time
+
+    from .db import connect
+    from .disclosures import http_get
+    from .llm import LLMError
+    from .news import parse_rss
+    from .world import (
+        FEEDS,
+        Headline,
+        PublicWorldContext,
+        fetch_itn,
+        fetch_summary,
+        keep,
+        locate,
+        outlet,
+        photo_candidates,
+        photo_for,
+        relevant,
+        run_editor,
+        write_explainer,
+    )
+
+    with connect() as conn:
+        cur = conn.cursor()
+
+        # 1. Headlines (whole general feeds; nothing about holdings is involved at all).
+        added = 0
+        for source, url in FEEDS.items():
+            try:
+                items = parse_rss(source, http_get(url, 30).decode("utf-8", "replace"))
+            except Exception as e:  # noqa: BLE001 - one feed failing shouldn't stop the rest
+                print(f"  ! {source}: {type(e).__name__}: {e}")
+                continue
+            with conn.transaction():
+                for it in items:
+                    cur.execute(
+                        """
+                        INSERT INTO world_items (source, url, title, snippet, published_at)
+                        SELECT %s, %s, %s, %s, %s WHERE %s > now() - interval '3 days'
+                        ON CONFLICT (url) DO NOTHING
+                        """,
+                        (source, it.url, it.title, it.snippet, it.published_at, it.published_at),
+                    )
+                    added += cur.rowcount
+        print(f"  {added} new headlines")
+
+        # 2. Wikipedia's "In the news": the editors' pick of the world's biggest events.
+        try:
+            itn = fetch_itn()
+        except (OSError, ValueError) as e:
+            print(f"  ! In the news: {type(e).__name__}: {e}")
+            itn = []
+
+        # 3. Editor pass over headlines not yet part of a story (last 2 days, so a story that
+        #    one outlet broke yesterday can be confirmed by a second one today).
+        cur.execute(
+            """
+            SELECT id, source, title, coalesce(snippet, '') FROM world_items
+            WHERE story_id IS NULL AND published_at > now() - interval '2 days'
+            ORDER BY published_at DESC LIMIT 300
+            """
+        )
+        heads = [Headline(*r) for r in cur.fetchall()]
+        cur.execute("SELECT id, title FROM world_stories WHERE first_seen_at > now() - interval '7 days' ORDER BY id")
+        existing = cur.fetchall()
+        try:
+            picked = run_editor(conn, heads, itn, existing, model=args.model)
+        except LLMError as e:
+            print(f"  ! editor: {e}")
+            return 1
+        sources_by_item = {h.id: h.source for h in heads}
+        for p in picked:
+            if p.existing_id:
+                sid = p.existing_id
+                cur.execute("UPDATE world_stories SET importance = greatest(importance, %s) WHERE id = %s",
+                            (p.importance, sid))
+            elif keep(p, sources_by_item):
+                cur.execute(
+                    "INSERT INTO world_stories (title, category, region, importance) VALUES (%s, %s, %s, %s) RETURNING id",
+                    (p.title, p.category, p.region, p.importance),
+                )
+                sid = cur.fetchone()[0]
+                print(f"  + [{p.importance}] {p.title}")
+            else:
+                continue
+            if p.item_ids:
+                cur.execute("UPDATE world_items SET story_id = %s WHERE id = ANY(%s)", (sid, p.item_ids))
+            if p.itn:
+                cur.execute(
+                    """
+                    UPDATE world_stories SET itn = (
+                      SELECT coalesce(jsonb_agg(DISTINCT x), '[]'::jsonb)
+                      FROM jsonb_array_elements_text(itn || %s::jsonb) x) WHERE id = %s
+                    """,
+                    (json.dumps([i.text for i in p.itn]), sid),
+                )
+            # Kept with the story, so a later rewrite (new reporting tomorrow) has them too.
+            new = {"wiki": p.wiki_titles, "places": p.places, "itn_links": [x for i in p.itn for x in i.links[:4]]}
+            cur.execute("SELECT hints FROM world_stories WHERE id = %s", (sid,))
+            old = cur.fetchone()[0] or {}
+            merged = {k: list(dict.fromkeys((old.get(k) or []) + v)) for k, v in new.items()}
+            cur.execute("UPDATE world_stories SET hints = %s::jsonb WHERE id = %s", (json.dumps(merged), sid))
+        cur.execute("UPDATE world_items SET reviewed_at = now() WHERE id = ANY(%s)", ([h.id for h in heads],))
+        conn.commit()
+
+        # 4. Write (or rewrite) stories with new reporting. Not more often than every 3 hours,
+        #    so a breaking story isn't rewritten for every new headline.
+        cur.execute(
+            """
+            SELECT s.id, s.title, s.itn, s.hints, s.places, s.photo, count(i.id)
+            FROM world_stories s JOIN world_items i ON i.story_id = s.id
+            WHERE s.first_seen_at > now() - interval '7 days'
+            GROUP BY s.id
+            HAVING (count(i.id) > s.item_count OR %s)
+               AND (s.written_at IS NULL OR s.written_at < now() - interval '3 hours' OR %s)
+            ORDER BY max(s.importance) DESC LIMIT %s
+            """,
+            (args.force, args.force, args.top),
+        )
+        for sid, title, itn_texts, hint, places, photo, n_items in cur.fetchall():
+            cur.execute(
+                """
+                SELECT source, title, coalesce(snippet, '') FROM world_items
+                WHERE story_id = %s ORDER BY published_at DESC LIMIT 12
+                """,
+                (sid,),
+            )
+            rows = cur.fetchall()
+            reports = [f"[{outlet(s)}] {t}. {sn}".strip() for s, t, sn in rows]
+            story_text = " ".join(reports + list(itn_texts))
+            hint = hint or {}
+
+            # Background pages: Wikipedia's own links from "In the news" are trusted; titles the
+            # editor suggested must share a distinctive word with the story's headlines.
+            titles = list(dict.fromkeys((hint.get("itn_links") or [])
+                                        + [t for t in hint.get("wiki") or [] if relevant(t, story_text)]))
+            # Two titles can redirect to one page ("Houthi movement" -> "Houthis"): keep it once.
+            pages = list({pg.title: pg for t in titles[:5] if (pg := fetch_summary(t))}.values())[:3]
+
+            # Places: ones already on the map stay; new names must appear in the reporting.
+            located, place_pages = [], []
+            known = {p["name"]: p for p in places}
+            for name in list(dict.fromkeys([*known, *(hint.get("places") or [])]))[:3]:
+                if name not in known and not relevant(name, story_text):
+                    continue
+                pg = fetch_summary(name)
+                at = (known[name]["lat"], known[name]["lon"]) if name in known else (pg and locate(pg))
+                if at:
+                    located.append({"name": name, "lat": at[0], "lon": at[1]})
+                    if pg:
+                        place_pages.append(pg)
+            if not located:
+                located = [{"name": pg.title, "lat": pg.lat, "lon": pg.lon} for pg in pages if pg.lat is not None][:1]
+
+
+            ctx = PublicWorldContext(tuple(reports), tuple(itn_texts),
+                                     tuple((pg.title, pg.extract) for pg in pages), rows[0][1])
+            try:
+                content, m = write_explainer(conn, ctx, subject=f"world-{sid}", model=args.model)
+            except (LLMError, OSError) as e:
+                print(f"  ! {title[:60]}: {type(e).__name__}")
+                continue
+            if not photo:  # chosen after writing: a person's photo only if the headline is about them
+                photo = next((ph for pg in photo_candidates(pages, place_pages, content.get("headline", ""))
+                              if (ph := photo_for(pg.image_file))), None)
+            cur.execute(
+                """
+                UPDATE world_stories SET content = %s::jsonb, places = %s::jsonb, photo = %s::jsonb,
+                  links = %s::jsonb, shown = %s, model = %s, trace_id = %s, item_count = %s, written_at = now()
+                WHERE id = %s
+                """,
+                (json.dumps(content), json.dumps(located[:3]), json.dumps(photo),
+                 json.dumps([{"title": pg.title, "url": pg.url, "description": pg.description} for pg in pages]),
+                 m["usable"], m["model_version"] or "unknown", m["trace_id"], n_items, sid),
+            )
+            conn.commit()
+            flag = "" if m["usable"] else f"  ⚠ held back ({', '.join(m['banned'] + m['bad_numbers']) or 'nothing left after checks'})"
+            if m["dropped_claims"]:
+                flag += f"  (dropped {len(m['dropped_claims'])} unsupported)"
+            print(f"  ✓ {content.get('headline') or title}{flag}")
+            time.sleep(2)
+    return 0
+
+
+def cmd_eval_world(args: argparse.Namespace) -> int:
+    from .db import connect
+    from .eval_world import run_eval
+
+    with connect() as conn:
+        s = run_eval(conn, REPO_ROOT / "evals" / "world_cases.json", REPO_ROOT / "evals" / "results",
+                     model=args.model)
+    print()
+    print(f"Run {s['run']}  generator={s['generator']}  judge={s['judge']}")
+    print(f"  cases {s['cases']} (errors {s['errors']})  usable {s['usable']}  "
+          f"faithfulness raw {s['raw_faithfulness']} → shown {s['faithfulness']}  "
+          f"trap facts kept out {s['traps_kept_out']}  modality kept {s['modality_kept']}  "
+          f"editor picks {s['editor_accuracy']}  banned {s['banned_total']}  cost ${s['cost_usd']:.4f}")
+    return 0
+
+
 def cmd_eval_stories(args: argparse.Namespace) -> int:
     from .db import connect
     from .eval_story import run_eval
@@ -1426,6 +1628,16 @@ def main(argv: list[str] | None = None) -> int:
     sc.add_argument("--force", action="store_true")
     sc.add_argument("--model", help="e.g. ollama:qwen3.5:9b to write locally")
     sc.set_defaults(fn=cmd_story_cards)
+
+    wn = sub.add_parser("world-news", help="Today: big world and India stories, explained")
+    wn.add_argument("--top", type=int, default=8, help="most stories to (re)write per run")
+    wn.add_argument("--force", action="store_true", help="rewrite even without new reporting")
+    wn.add_argument("--model")
+    wn.set_defaults(fn=cmd_world_news)
+
+    ew = sub.add_parser("eval-world", help="Run the Today (world stories) eval")
+    ew.add_argument("--model")
+    ew.set_defaults(fn=cmd_eval_world)
 
     es = sub.add_parser("eval-stories", help="Run the story card eval")
     es.add_argument("--model")

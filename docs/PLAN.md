@@ -50,6 +50,12 @@
 - [x] Adi signed in with Google from the phone; portfolio, Ask, refresh-on-open and Zerodha all work (2026-12-09)
 - [x] Accounts + first deploy (Adi: Neon, Google Cloud project with billing, `gcloud auth login`, `vercel login`, Google OAuth client, cloud Kite app)
 
+**Polish pass (Adi, 2026-12-10): step back, new look, then page by page.** Dark "Sunday dusk" theme with cinematic backdrops, Manrope type, square sticky top bar, Portfolio as a dashboard. Then each page, functionality as well as looks:
+- [x] Today is now "the big picture": the biggest India and world stories, not tied to holdings (Adi: "my daily dose… updates when something important happens"). `sunday world-news`: general feeds (The Hindu, Indian Express, Mint, BBC, Guardian, Al Jazeera, NPR) + Wikipedia's "In the news"; a Haiku editor groups and rates; kept only if big (8+, or 7+ for Indian news or Wikipedia's picks) and confirmed by 2+ outlets or Wikipedia. Explainer from headlines + Wikipedia summaries; every sentence and key number checked twice (both checks must pass), numbers must be in the sources. Globe map per story (Natural Earth, server-drawn, India outlined for scale, km from Delhi), freely licensed Commons photo with credit (places first; a person only if the headline is about them). Story page: key numbers, what happened, where, why it matters (India / world), backstory, worth watching, words to know, reported by. Portfolio news stays on News
+- [x] Eval `sunday eval-world` (made-up events, so anything extra is invented): shown faithfulness 98–100%, traps kept out 100%, modality 100%, editor picks 100%, ~$0.006 a run. Real runs ~$0.01–0.03 each
+- Today refreshes with the daily job, once a day (Adi, 2026-12-10: "once a day is fine")
+- [ ] Next pages: Adi's ideas, one at a time
+
 Parked until step 2/3: free end-of-day stock prices (option b: try BSE bhavcopy etc. once, honestly) and the 8 AM laptop scheduler (superseded by cloud jobs in step 2).
 
 ## Phase 1: "What do I actually own?" (W1–W4)

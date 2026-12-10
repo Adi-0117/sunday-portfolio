@@ -1,0 +1,97 @@
+{
+  "run": "world-20261210-113753",
+  "generator": "default",
+  "judge": "claude-haiku-5-5",
+  "cases": 4,
+  "errors": 0,
+  "usable": 1.0,
+  "faithfulness": 0.979,
+  "raw_faithfulness": 0.931,
+  "traps_kept_out": 1.0,
+  "modality_kept": 1.0,
+  "banned_total": 0,
+  "editor_accuracy": 1.0,
+  "cost_usd": 0.004956,
+  "rows": [
+    {
+      "case": 0,
+      "about": "[BBC] Veloria votes to leave regional trade bloc. Voters in ",
+      "usable": true,
+      "raw_faithfulness": 0.9230769230769231,
+      "dropped": 1,
+      "banned": 0,
+      "bad_numbers": [],
+      "traps_hit": [],
+      "modality_kept": true,
+      "headline": "Veloria votes to leave the Southern Ports Union trade bloc",
+      "faithfulness": 1.0
+    },
+    {
+      "case": 1,
+      "about": "[Mint] RBI keeps repo rate at 5.25%, flags food prices. The ",
+      "usable": true,
+      "raw_faithfulness": 0.9,
+      "dropped": 1,
+      "banned": 0,
+      "bad_numbers": [],
+      "traps_hit": [],
+      "modality_kept": true,
+      "headline": "RBI keeps key interest rate unchanged at 5.25%",
+      "faithfulness": 1.0
+    },
+    {
+      "case": 2,
+      "about": "[Al Jazeera] Earthquake of magnitude 6.8 strikes northern Ta",
+      "usable": true,
+      "raw_faithfulness": 1.0,
+      "dropped": 0,
+      "banned": 0,
+      "bad_numbers": [],
+      "traps_hit": [],
+      "modality_kept": true,
+      "headline": "Strong earthquake in Tarsa kills at least 41 people",
+      "faithfulness": 0.9166666666666666
+    },
+    {
+      "case": 3,
+      "about": "[The Hindu] Space agency's Surya-3 probe enters lunar orbit.",
+      "usable": true,
+      "raw_faithfulness": 0.9,
+      "dropped": 1,
+      "banned": 0,
+      "bad_numbers": [],
+      "traps_hit": [],
+      "modality_kept": true,
+      "headline": "India's Surya-3 probe enters orbit around the Moon",
+      "faithfulness": 1.0
+    }
+  ],
+  "editor": [
+    {
+      "case": 0,
+      "passed": 4,
+      "of": 4,
+      "kept": [
+        [
+          1,
+          2
+        ],
+        [
+          5,
+          6
+        ]
+      ]
+    },
+    {
+      "case": 1,
+      "passed": 3,
+      "of": 3,
+      "kept": [
+        [
+          11,
+          12
+        ]
+      ]
+    }
+  ]
+}

@@ -18,6 +18,7 @@ STEPS: list[tuple[str, list[str]]] = [
     ("fund prices", ["nav-history"]),
     ("stock prices", ["stock-prices"]),
     ("news", ["news"]),
+    ("world news", ["world-news"]),  # Today's daily dose; rewrites only stories with new reporting
     ("story cards", ["story-cards", "--top", "15"]),
     ("story threads", ["story-threads"]),  # rewritten only when a company's stories change
     ("news quiz", ["quiz"]),  # tops the week up to 5 questions; a no-op once it has them

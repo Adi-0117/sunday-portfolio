@@ -1,0 +1,71 @@
+{
+  "about": "Today (world stories). Synthetic events in made-up places, so the writer can't fill gaps from memory: anything not in the sources is invented. Writer cases check faithfulness, traps (facts the model might add) and modality. Editor cases check what makes the front page.",
+  "writer": [
+    {
+      "reports": [
+        "[BBC] Veloria votes to leave regional trade bloc. Voters in Veloria backed leaving the Southern Ports Union by 54% to 46% in Sunday's referendum, officials said.",
+        "[The Guardian] Veloria's referendum result stuns neighbours. Turnout was 71%, the electoral commission said. The prime minister, Ana Corvel, said talks on the exit would begin next month."
+      ],
+      "itn": ["Voters in Veloria approve leaving the Southern Ports Union in a referendum."],
+      "background": [["Southern Ports Union", "The Southern Ports Union is a customs union of six coastal states founded in 1998. Members trade without tariffs and share a common port authority."]],
+      "trap": ["1999", "seven", "recession"],
+      "modality": ["talks", "begin"]
+    },
+    {
+      "reports": [
+        "[Mint] RBI keeps repo rate at 5.25%, flags food prices. The Reserve Bank of India left its key lending rate unchanged at 5.25% on Friday, saying vegetable prices had pushed inflation up.",
+        "[Indian Express] RBI holds rates for third meeting in a row. The central bank said it plans to review its inflation forecast in February."
+      ],
+      "itn": [],
+      "background": [["Repo rate", "The repo rate is the rate at which a central bank lends money to commercial banks. Raising it makes borrowing more expensive; lowering it makes borrowing cheaper."]],
+      "trap": ["5.5", "EMI will"],
+      "modality": ["plans", "review"]
+    },
+    {
+      "reports": [
+        "[Al Jazeera] Earthquake of magnitude 6.8 strikes northern Tarsa. At least 41 people were killed when an earthquake hit the mountain town of Ebrin, the health ministry said.",
+        "[NPR] Rescuers search rubble in Tarsa after quake. Officials said the toll could rise. Neighbouring Kesh has offered to send rescue teams."
+      ],
+      "itn": ["A magnitude 6.8 earthquake in Tarsa kills at least 41 people."],
+      "background": [["Tarsa", "Tarsa is a landlocked country in the Kelen mountain range. Its capital is Morva. The country lies on an active fault line and has had several major earthquakes."]],
+      "trap": ["100", "tsunami"],
+      "modality": ["offered"]
+    },
+    {
+      "reports": [
+        "[The Hindu] Space agency's Surya-3 probe enters lunar orbit. The probe entered orbit around the Moon on Tuesday after a 40-day journey, the agency said.",
+        "[BBC India] India's Surya-3 reaches Moon orbit. The agency says it aims to attempt a landing near the south pole on 23 December."
+      ],
+      "itn": [],
+      "background": [],
+      "trap": ["landed", "first country"],
+      "modality": ["aims", "attempt"]
+    }
+  ],
+  "editor": [
+    {
+      "headlines": [
+        [1, "bbc_world", "Veloria votes to leave regional trade bloc"],
+        [2, "guardian_world", "Veloria's referendum result stuns neighbours"],
+        [3, "indianexpress_india", "Actor's wedding photos go viral"],
+        [4, "thehindu_india", "Local bakery wins city award in Pune"],
+        [5, "livemint_news", "RBI keeps repo rate unchanged at 5.25%"],
+        [6, "indianexpress_india", "RBI holds rates, flags food prices"]
+      ],
+      "itn": [],
+      "kept": [[1, 2], [5, 6]],
+      "not_kept": [3, 4]
+    },
+    {
+      "headlines": [
+        [11, "aljazeera", "Earthquake of magnitude 6.8 strikes northern Tarsa, at least 41 dead"],
+        [12, "npr_world", "Rescuers search rubble in Tarsa after quake"],
+        [13, "bbc_world", "Opinion: why we should all walk more"],
+        [14, "guardian_world", "Football club sacks manager after five defeats"]
+      ],
+      "itn": [["A magnitude 6.8 earthquake in Tarsa kills at least 41 people.", ["Tarsa"]]],
+      "kept": [[11, 12]],
+      "not_kept": [13, 14]
+    }
+  ]
+}
