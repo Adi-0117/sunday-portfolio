@@ -11,19 +11,17 @@ import { glossarySlugFor } from "@/lib/glossary-match";
 import { sourceLabel, timeAgo, type RankedStory } from "@/lib/news";
 import { getNews, NEWS_WINDOW_DAYS, type NewsView } from "@/lib/news-data";
 import { getThreads, type ThreadSummary } from "@/lib/story-data";
+import { Meta, PageHeader, SectionHeader } from "@/components/ui";
 
 export const metadata: Metadata = { title: "News · Sunday" };
 
 export default function NewsPage() {
   return (
-    <main className="mx-auto w-full max-w-3xl px-5 py-10 sm:px-8">
-      <header className="mb-8">
-        <h1 className="text-3xl font-semibold tracking-tight">What&apos;s happening to my money?</h1>
-        <p className="mt-2 text-[var(--text-secondary)]">
-          News about the companies you own, directly or through your funds, ranked by how much of your money
-          each story touches and how recent it is.
-        </p>
-      </header>
+    <main className="mx-auto w-full max-w-4xl px-5 py-10 sm:px-8">
+      <PageHeader
+        title="Your news"
+        lede="Stories about the companies you own, directly or through your funds. The more of your money a story touches, the higher it sits."
+      />
       <Suspense fallback={<div className="h-96 animate-pulse rounded-xl bg-[var(--surface-2)]" />}>
         <NewsContent />
       </Suspense>
@@ -47,6 +45,8 @@ async function NewsContent() {
           fetch the latest.
         </p>
       ) : (
+        <section aria-labelledby="top-h">
+        <SectionHeader id="top-h" title="Top stories" action={news.other.length ? { href: "#other-h", label: "Other market news" } : undefined} />
         <ol className="space-y-4">
           {news.stories.map((s) => (
             <StoryCard
@@ -59,23 +59,21 @@ async function NewsContent() {
             />
           ))}
         </ol>
+        </section>
       )}
 
       {news.other.length > 0 && (
         <section aria-labelledby="other-h">
-          <h2 id="other-h" className="mb-3 text-lg font-semibold">
-            Other market news
-          </h2>
-          <ul className="divide-y divide-[var(--border)] text-sm">
+          <SectionHeader id="other-h" title="Other market news" sub="Market news that doesn't mention anything you own." />
+          <ul className="panel divide-y divide-[var(--border)] !py-1">
             {news.other.map((o) => (
-              <li key={o.id} className="py-2.5">
-                <a href={o.url} target="_blank" rel="noreferrer" className="hover:underline">
+              <li key={o.id} className="py-3">
+                <a href={o.url} target="_blank" rel="noreferrer" className="block font-medium leading-snug hover:text-[var(--accent)]">
                   {o.title}
                 </a>
-                <span className="text-xs text-[var(--text-secondary)]">
-                  {" "}
-                  · {sourceLabel(o.source)} · {timeAgo(o.publishedAt, now)}
-                </span>
+                <Meta icon="clock" className="mt-1">
+                  {sourceLabel(o.source)} · {timeAgo(o.publishedAt, now)}
+                </Meta>
               </li>
             ))}
           </ul>
@@ -98,25 +96,18 @@ async function NewsContent() {
 function RunningStories({ threads }: { threads: ThreadSummary[] }) {
   return (
     <section aria-labelledby="running-h">
-      <h2 id="running-h" className="mb-1 text-lg font-semibold">
-        Running stories
-      </h2>
-      <p className="mb-3 text-sm text-[var(--text-secondary)]">
-        Companies you own that have been in the news more than once: read them as one story.
-      </p>
+      <SectionHeader id="running-h" title="Running stories" sub="Companies you own that keep coming up: read them as one story." />
       <ul className="grid gap-3 sm:grid-cols-2">
         {threads.slice(0, 6).map((t) => (
           <li key={t.isin}>
             <Link
               href={`/story/${t.isin}`}
-              className="block h-full rounded-xl border border-[var(--border)] bg-[var(--surface-1)] p-4 hover:bg-[var(--surface-2)]"
+              className="panel block h-full transition-colors hover:border-white/20"
             >
-              <span className="flex items-baseline justify-between gap-2">
-                <span className="font-medium">{displayName(t.name)}</span>
-                <span className="shrink-0 text-xs text-[var(--text-secondary)]">{t.chapters} stories</span>
-              </span>
-              <span className="mt-1 line-clamp-2 text-sm text-[var(--text-secondary)]">{t.soFar[0]}</span>
-              <span className="mt-2 block text-xs tabular-nums text-[var(--text-secondary)]">{rupees(t.yours)} of yours</span>
+              <span className="eyebrow">{t.chapters} stories</span>
+              <span className="mt-2 block text-[1.05rem] font-semibold tracking-tight">{displayName(t.name)}</span>
+              <span className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-[var(--text-secondary)]">{t.soFar[0]}</span>
+              <span className="label mt-3 block tabular-nums">{rupees(t.yours)} of yours</span>
             </Link>
           </li>
         ))}
@@ -140,30 +131,32 @@ function StoryCard({
 }) {
   const total = s.touches.reduce((sum, t) => sum + t.amount, 0);
   return (
-    <li className="rounded-xl border border-[var(--border)] bg-[var(--surface-1)] p-4">
-      <a href={s.url} target="_blank" rel="noreferrer" className="font-medium leading-snug hover:underline">
-        {s.title}
-      </a>
-      <div className="mt-1 text-xs text-[var(--text-secondary)]">
+    <li className="panel">
+      <h3>
+        <a href={s.url} target="_blank" rel="noreferrer" className="hover:text-[var(--accent)]">
+          {s.title}
+        </a>
+      </h3>
+      <Meta icon="clock" className="mt-1.5">
         {sourceLabel(s.source)} · {timeAgo(s.publishedAt, now)}
         {s.alsoIn.length > 0 && ` · also in ${[...new Set(s.alsoIn.map(sourceLabel))].join(", ")}`}
-      </div>
+      </Meta>
       {card ? (
-        <dl className="mt-3 space-y-2 text-sm">
+        <dl className="mt-4 space-y-3 text-[0.95rem] leading-relaxed">
           <div>
-            <dt className="text-xs font-medium uppercase tracking-wide text-[var(--text-secondary)]">What happened</dt>
+            <dt className="label font-semibold">What happened</dt>
             <dd>
               <Glossed text={card.content.what_happened} />
             </dd>
           </div>
           <div>
-            <dt className="text-xs font-medium uppercase tracking-wide text-[var(--text-secondary)]">Why it matters</dt>
+            <dt className="label font-semibold">Why it matters</dt>
             <dd>
               <Glossed text={card.content.why_it_matters} />
             </dd>
           </div>
           <div>
-            <dt className="text-xs font-medium uppercase tracking-wide text-[var(--text-secondary)]">Worth watching</dt>
+            <dt className="label font-semibold">Worth watching</dt>
             <dd>
               <Glossed text={card.content.watch} />
             </dd>

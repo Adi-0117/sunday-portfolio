@@ -10,6 +10,7 @@ import { rupees, share, shortDate } from "@/lib/format";
 import { GRADE_LABEL, type Lending as LendingView } from "@/lib/lending";
 import type { CompanyExposure } from "@/lib/lookthrough";
 import { getLookThrough, type LookThroughView } from "@/lib/lookthrough-data";
+import { PageHeader } from "@/components/ui";
 
 export const metadata: Metadata = { title: "Companies · Sunday" };
 
@@ -25,13 +26,10 @@ const AMC_PAGES: [match: string, label: string][] = [
 export default function CompaniesPage() {
   return (
     <main className="mx-auto w-full max-w-5xl px-5 py-10 sm:px-8">
-      <header className="mb-8">
-        <h1 className="text-3xl font-semibold tracking-tight">What&apos;s inside my funds?</h1>
-        <p className="mt-2 max-w-2xl text-[var(--text-secondary)]">
-          A mutual fund is a basket of companies. Every month each fund publishes exactly what&apos;s in
-          its basket, so your SIP money can be followed all the way to the companies it ends up in.
-        </p>
-      </header>
+      <PageHeader
+        title="Inside your funds"
+        lede="A mutual fund is a basket of companies. Each month every fund publishes what's in its basket, so your SIP money can be followed all the way to the companies it ends up in."
+      />
       <Suspense fallback={<div className="h-96 animate-pulse rounded-xl bg-[var(--surface-2)]" />}>
         <CompaniesContent />
       </Suspense>
@@ -287,7 +285,7 @@ function Lending({ lending }: { lending: LendingView }) {
         />
       </p>
       <div>
-        <h3 className="mb-2 text-sm font-medium">By rating</h3>
+        <h3 className="mb-3">By rating</h3>
         <ul className="space-y-2">
           {lending.grades.map((g) => (
             <li key={g.grade} className="grid grid-cols-[minmax(0,14rem)_1fr_auto] items-center gap-3 text-sm">
@@ -306,7 +304,7 @@ function Lending({ lending }: { lending: LendingView }) {
         </ul>
       </div>
       <div>
-        <h3 className="mb-2 text-sm font-medium">Biggest borrowers</h3>
+        <h3 className="mb-3">Biggest borrowers</h3>
         <ul className="divide-y divide-[var(--border)] rounded-xl border border-[var(--border)] text-sm">
           {top.map((b) => (
             <li key={b.name} className="flex items-baseline justify-between gap-4 px-4 py-2.5">
@@ -381,11 +379,9 @@ function Overlap({ lt }: { lt: LookThroughView }) {
 
 function SectionTitle({ id, title, aside }: { id: string; title: string; aside?: string }) {
   return (
-    <div className="mb-3 flex items-baseline justify-between gap-4">
-      <h2 id={id} className="text-lg font-semibold">
-        {title}
-      </h2>
-      {aside && <span className="text-sm tabular-nums text-[var(--text-secondary)]">{aside}</span>}
+    <div className="section-head">
+      <h2 id={id}>{title}</h2>
+      {aside && <span className="meta tabular-nums">{aside}</span>}
     </div>
   );
 }

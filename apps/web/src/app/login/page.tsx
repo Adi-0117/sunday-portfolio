@@ -13,8 +13,9 @@ const ERRORS: Record<string, string> = {
 export default function LoginPage({ searchParams }: PageProps<"/login">) {
   return (
     <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center px-5 py-16">
-      <h1 className="text-2xl font-semibold tracking-tight">Sunday Portfolio</h1>
-      <p className="mt-2 text-sm text-[var(--text-secondary)]">A private app. Sign in to see your money.</p>
+      <p className="eyebrow">Sunday Portfolio</p>
+      <h1 className="mt-3">Welcome back</h1>
+      <p className="lede mt-3">A private app. Sign in to see your money.</p>
       <Suspense fallback={<SignIn next="" />}>
         <LoginBody searchParams={searchParams} />
       </Suspense>

@@ -6,7 +6,8 @@ import { Suspense } from "react";
 
 import { Globe } from "@/components/globe";
 import { Glossed } from "@/components/glossary";
-import { CategoryChip, PhotoCredit } from "@/components/world-bits";
+import { Meta, SectionHeader } from "@/components/ui";
+import { PhotoCredit } from "@/components/world-bits";
 import { currentSlug } from "@/lib/auth";
 import { timeAgo } from "@/lib/news";
 import { fromDelhi, readMinutes } from "@/lib/world";
@@ -30,11 +31,8 @@ export default function WorldStoryPage({ params }: PageProps<"/today/[id]">) {
 function Section({ title, children, className = "" }: { title: string; children: React.ReactNode; className?: string }) {
   return (
     <section className={`mt-12 ${className}`}>
-      <h2 className="flex items-center gap-2.5 text-[var(--text-primary)]">
-        <span aria-hidden className="h-4 w-1 rounded-full bg-[var(--accent)]" />
-        {title}
-      </h2>
-      <div className="mt-4">{children}</div>
+      <SectionHeader title={title} />
+      {children}
     </section>
   );
 }
@@ -52,14 +50,19 @@ async function StoryContent({ params }: { params: PageProps<"/today/[id]">["para
   return (
     <article className="mt-6">
       <header>
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-[0.8rem] text-[var(--text-secondary)]">
-          <CategoryChip category={s.category} region={s.region} />
-          <span>Updated {timeAgo(s.writtenAt ?? s.firstSeenAt, now)}</span>
-          <span aria-hidden>·</span>
-          <span>{minutes} min read</span>
-        </div>
-        <h1 className="mt-5">{c.headline}</h1>
+        <p className="eyebrow">
+          {s.category}
+          {s.region && s.region !== s.category && s.region !== "Global" ? ` · ${s.region}` : ""}
+        </p>
+        <h1 className="mt-3">{c.headline}</h1>
         <p className="mt-5 text-[1.2rem] leading-relaxed text-[var(--text-primary)] opacity-90">{c.one_line}</p>
+        <div className="mt-5 flex flex-wrap gap-x-5 gap-y-2">
+          <Meta icon="clock">Updated {timeAgo(s.writtenAt ?? s.firstSeenAt, now)}</Meta>
+          <Meta icon="book">{minutes} min read</Meta>
+          <Meta icon="news">
+            {s.outlets.length} {s.outlets.length === 1 ? "outlet" : "outlets"}
+          </Meta>
+        </div>
       </header>
 
       {s.photo && (
@@ -79,7 +82,7 @@ async function StoryContent({ params }: { params: PageProps<"/today/[id]">["para
             <div key={k.value + k.label} className="panel !p-4">
               <dt className="sr-only">{k.label}</dt>
               <dd className="font-display text-[1.7rem] leading-none text-[var(--accent)] sm:text-[2.1rem]">{k.value}</dd>
-              <dd className="mt-2 text-[0.8rem] leading-snug text-[var(--text-secondary)]">{k.label}</dd>
+              <dd className="label mt-2 leading-snug">{k.label}</dd>
             </div>
           ))}
         </dl>
@@ -116,7 +119,7 @@ async function StoryContent({ params }: { params: PageProps<"/today/[id]">["para
                   </li>
                 ))}
               </ul>
-              <p className="mt-4 text-xs text-[var(--text-secondary)]">India is outlined in lavender for scale.</p>
+              <p className="label mt-4">India is outlined in lavender for scale.</p>
             </div>
           </div>
         </Section>
@@ -127,7 +130,7 @@ async function StoryContent({ params }: { params: PageProps<"/today/[id]">["para
           <div className={`grid gap-4 ${c.why_india && c.why_world ? "sm:grid-cols-2" : ""}`}>
             {c.why_india && (
               <div className="panel">
-                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--accent)]">For India</p>
+                <p className="eyebrow !text-[var(--accent)]">For India</p>
                 <p className="mt-2 leading-relaxed">
                   <Glossed text={c.why_india} />
                 </p>
@@ -135,7 +138,7 @@ async function StoryContent({ params }: { params: PageProps<"/today/[id]">["para
             )}
             {c.why_world && (
               <div className="panel">
-                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#9db4ff]">For the world</p>
+                <p className="eyebrow !text-[#9db4ff]">For the world</p>
                 <p className="mt-2 leading-relaxed">
                   <Glossed text={c.why_world} />
                 </p>
@@ -195,10 +198,10 @@ async function StoryContent({ params }: { params: PageProps<"/today/[id]">["para
           {s.reports.slice(0, 8).map((r) => (
             <li key={r.url}>
               <a href={r.url} target="_blank" rel="noreferrer" className="group block rounded-xl px-1 py-1">
-                <span className="text-[0.75rem] font-semibold text-[var(--text-secondary)]">
+                <span className="block text-[0.98rem] font-medium leading-snug group-hover:text-[var(--accent)]">{r.title} ↗</span>
+                <Meta icon="clock" className="mt-1">
                   {r.outlet} · {timeAgo(r.publishedAt, now)}
-                </span>
-                <span className="block text-[0.95rem] leading-snug group-hover:text-[var(--accent)]">{r.title} ↗</span>
+                </Meta>
               </a>
             </li>
           ))}

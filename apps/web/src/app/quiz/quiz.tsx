@@ -8,6 +8,7 @@ import { Term } from "@/components/glossary";
 import { saveLocalAnswer, StreakBadge, useHabit, useLocalAnswers } from "@/components/habit";
 import { shortDate } from "@/lib/format";
 import type { HabitState, QuizAnswer, QuizQuestionView } from "@/lib/quiz-data";
+import { PageHeader } from "@/components/ui";
 
 const LETTERS = ["A", "B", "C", "D"];
 
@@ -81,16 +82,12 @@ export function Quiz({
 
   return (
     <div>
-      <header className="mb-6 flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-3xl font-semibold tracking-tight">This week&apos;s quiz</h1>
-          <p className="mt-1 text-[var(--text-secondary)]">
-            Week of {shortDate(week)} · {answeredCount} of {total} answered
-            {answeredCount > 0 && ` · ${right} right`}
-          </p>
-        </div>
-        <StreakBadge habit={habit} />
-      </header>
+      <PageHeader
+        eyebrow={`Week of ${shortDate(week)}`}
+        title="This week's quiz"
+        lede={`${answeredCount} of ${total} answered${answeredCount > 0 ? ` · ${right} right` : ""}`}
+        aside={<StreakBadge habit={habit} />}
+      />
 
       {answeredCount === total && total > 0 && (
         <p className="mb-6 rounded-xl border border-[var(--border)] bg-[var(--surface-1)] p-4 text-sm">
@@ -102,7 +99,7 @@ export function Quiz({
 
       {news.length > 0 && (
         <section aria-labelledby="news-h" className="mb-10">
-          <h2 id="news-h" className="mb-1 text-lg font-semibold">
+          <h2 id="news-h" className="mb-1">
             The news
           </h2>
           <p className="mb-4 text-sm text-[var(--text-secondary)]">
@@ -114,7 +111,7 @@ export function Quiz({
       )}
 
       <section aria-labelledby="terms-h">
-        <h2 id="terms-h" className="mb-1 text-lg font-semibold">
+        <h2 id="terms-h" className="mb-1">
           The words
         </h2>
         <p className="mb-4 text-sm text-[var(--text-secondary)]">

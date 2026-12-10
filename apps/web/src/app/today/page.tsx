@@ -12,6 +12,7 @@ import { getPortfolio } from "@/lib/portfolio";
 import { habitState, learnedSlugs } from "@/lib/quiz-data";
 import { outletsLabel, readMinutes } from "@/lib/world";
 import { getWorldStories, type WorldStory } from "@/lib/world-data";
+import { Meta, PageHeader, SectionHeader } from "@/components/ui";
 
 import { DailyWord } from "./daily-word";
 
@@ -46,15 +47,20 @@ async function TodayContent() {
 
   return (
     <>
-      <header className="mb-8">
-        <p className="text-sm font-medium text-[var(--accent)]">{dayFmt.format(now)}</p>
-        <h1 className="mt-2">The big picture</h1>
-        <p className="mt-3 max-w-2xl text-[1.02rem] text-[var(--text-secondary)]">
-          The biggest things happening in India and the world, explained simply. It changes when something big happens,
-          not on a timer.
-          {world.newest && <> Newest story {timeAgo(world.newest, now)}.</>}
-        </p>
-      </header>
+      <PageHeader
+        eyebrow={dayFmt.format(now)}
+        title="The big picture"
+        lede={
+          <>
+            The biggest stories in India and the world, explained simply.
+            {world.newest && (
+              <Meta icon="clock" className="ml-2 align-middle">
+                Newest {timeAgo(world.newest, now)}
+              </Meta>
+            )}
+          </>
+        }
+      />
 
       {lead ? (
         <LeadStory story={lead} now={now} />
@@ -64,11 +70,18 @@ async function TodayContent() {
         </section>
       )}
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-12">
-        <section aria-label="More big stories" className="grid content-start gap-4 sm:grid-cols-2 lg:col-span-8">
-          {rest.map((s, i) => (
-            <StoryCard key={s.id} story={s} now={now} wide={rest.length % 2 === 1 && i === rest.length - 1} />
-          ))}
+      <div className="mt-10 grid gap-6 lg:grid-cols-12">
+        <section aria-labelledby="also-h" className="lg:col-span-8">
+          {rest.length > 0 && (
+            <>
+              <SectionHeader id="also-h" title="Also today" action={world.earlier.length ? { href: "#more-h", label: "More stories" } : undefined} />
+              <div className="grid content-start gap-4 sm:grid-cols-2">
+                {rest.map((s, i) => (
+                  <StoryCard key={s.id} story={s} now={now} wide={rest.length % 2 === 1 && i === rest.length - 1} />
+                ))}
+              </div>
+            </>
+          )}
         </section>
         <aside className="space-y-6 lg:col-span-4">
           <DailyWord term={{ slug: term.slug, term: term.term, definition: term.definition }} initial={habit} />
@@ -90,10 +103,10 @@ function LeadStory({ story: s, now }: { story: WorldStory; now: Date }) {
         <CategoryChip category={s.category} region={s.region} className="absolute left-4 top-4 lg:hidden" />
       </div>
       <div className="relative flex flex-col p-6 sm:p-8">
-        <div className="hidden lg:block">
-          <CategoryChip category={s.category} region={s.region} />
-        </div>
-        <h2 className="story-lead lg:mt-5">{c.headline}</h2>
+        <p className="eyebrow hidden lg:block">
+          Top story · {s.category}
+        </p>
+        <h2 className="story-lead lg:mt-4">{c.headline}</h2>
         <p className="mt-4 max-w-prose text-[1.05rem] leading-relaxed text-[var(--text-secondary)]">{c.one_line}</p>
         {c.key_numbers.length > 0 && (
           <dl className="mt-6 grid grid-cols-3 gap-3">
@@ -101,16 +114,16 @@ function LeadStory({ story: s, now }: { story: WorldStory; now: Date }) {
               <div key={k.value + k.label} className="rounded-2xl border border-white/[0.08] bg-white/[0.04] px-3 py-2.5">
                 <dt className="sr-only">{k.label}</dt>
                 <dd className="font-display text-xl text-[var(--text-primary)] sm:text-2xl">{k.value}</dd>
-                <dd className="mt-0.5 text-[0.72rem] leading-snug text-[var(--text-secondary)]">{k.label}</dd>
+                <dd className="mt-1 text-[0.78rem] leading-snug text-[var(--text-secondary)]">{k.label}</dd>
               </div>
             ))}
           </dl>
         )}
-        <div className="mt-auto flex flex-wrap items-center justify-between gap-3 pt-7 text-sm">
-          <span className="text-[var(--text-secondary)]">
-            {outletsLabel(s.outlets)} · {timeAgo(s.firstSeenAt, now)}
-          </span>
-          <span className="font-semibold text-[var(--accent)]">
+        <div className="mt-auto flex flex-wrap items-center justify-between gap-3 pt-7">
+          <Meta icon="clock">
+            {timeAgo(s.firstSeenAt, now)} · {outletsLabel(s.outlets)}
+          </Meta>
+          <span className="text-sm font-semibold text-[var(--accent)]">
             {minutesFor(s)} min read <span className="inline-block transition-transform group-hover:translate-x-1">→</span>
           </span>
         </div>
@@ -129,11 +142,11 @@ function StoryCard({ story: s, now, wide }: { story: WorldStory; now: Date; wide
         <CategoryChip category={s.category} className="absolute left-3 top-3" />
       </div>
       <div className="flex flex-1 flex-col p-5 pt-3">
-        <h3 className="text-[1.08rem] font-semibold leading-snug tracking-[-0.015em] text-balance">{c.headline}</h3>
-        <p className="mt-2 line-clamp-3 text-[0.9rem] leading-relaxed text-[var(--text-secondary)]">{c.one_line}</p>
-        <p className="mt-auto pt-4 text-[0.75rem] text-[var(--text-secondary)]">
-          {outletsLabel(s.outlets, 1)} · {timeAgo(s.firstSeenAt, now)}
-        </p>
+        <h3 className="text-balance">{c.headline}</h3>
+        <p className="mt-2 line-clamp-3 text-[0.92rem] leading-relaxed text-[var(--text-secondary)]">{c.one_line}</p>
+        <Meta icon="clock" className="mt-auto pt-4">
+          {timeAgo(s.firstSeenAt, now)} · {outletsLabel(s.outlets, 1)}
+        </Meta>
       </div>
     </Link>
   );
@@ -141,14 +154,14 @@ function StoryCard({ story: s, now, wide }: { story: WorldStory; now: Date; wide
 
 function Earlier({ stories, now }: { stories: WorldStory[]; now: Date }) {
   return (
-    <section className="panel" aria-labelledby="earlier">
-      <h2 id="earlier">More stories</h2>
-      <ul className="mt-3 divide-y divide-[var(--border)]">
+    <section className="panel scroll-mt-24" aria-labelledby="more-h" id="more">
+      <h2 id="more-h">More stories</h2>
+      <ul className="mt-2 divide-y divide-[var(--border)]">
         {stories.map((s) => (
           <li key={s.id}>
             <Link href={`/today/${s.id}`} className="group block py-3">
-              <span className="block text-[0.9rem] leading-snug group-hover:text-[var(--accent)]">{s.content.headline}</span>
-              <span className="mt-1 flex items-center gap-2 text-[0.72rem] text-[var(--text-secondary)]">
+              <span className="block text-[0.95rem] font-medium leading-snug group-hover:text-[var(--accent)]">{s.content.headline}</span>
+              <span className="meta mt-1.5">
                 <CategoryDot category={s.category} />
                 {s.category} · {timeAgo(s.firstSeenAt, now)}
               </span>
@@ -163,7 +176,7 @@ function Earlier({ stories, now }: { stories: WorldStory[]; now: Date }) {
 function HowItWorks() {
   return (
     <details className="panel group text-sm text-[var(--text-secondary)]">
-      <summary className="cursor-pointer list-none font-medium text-[var(--text-primary)]">
+      <summary className="cursor-pointer list-none font-semibold text-[var(--text-primary)]">
         How stories get here <span className="float-right transition-transform group-open:rotate-180">⌄</span>
       </summary>
       <p className="mt-3 leading-relaxed">

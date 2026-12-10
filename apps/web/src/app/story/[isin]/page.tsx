@@ -9,6 +9,7 @@ import { SpreadGraph } from "@/components/spread-graph";
 import { displayName, rupees } from "@/lib/format";
 import { sourceLabel } from "@/lib/news";
 import { getStory } from "@/lib/story-data";
+import { Meta } from "@/components/ui";
 
 export const metadata: Metadata = { title: "Story · Sunday" };
 
@@ -40,14 +41,14 @@ async function StoryContent({ params }: { params: PageProps<"/story/[isin]">["pa
   return (
     <article className="mt-6 space-y-10">
       <header>
-        <p className="text-xs font-medium uppercase tracking-wide text-[var(--text-secondary)]">Story mode</p>
-        <h1 className="mt-1 text-3xl font-semibold tracking-tight">{name}: the story so far</h1>
-        <p className="mt-2 text-sm text-[var(--text-secondary)]">
-          {story.chapters} stories in the last two weeks ·{" "}
-          <Link href={`/company/${isin}`} className="underline">
-            {rupees(story.yours)} of yours
+        <p className="eyebrow">Story mode</p>
+        <h1 className="mt-3">{name}: the story so far</h1>
+        <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2">
+          <Meta icon="news">{story.chapters} stories in two weeks</Meta>
+          <Link href={`/company/${isin}`} className="meta hover:text-[var(--text-primary)]">
+            {rupees(story.yours)} of yours →
           </Link>
-        </p>
+        </div>
       </header>
 
       <section aria-label="The story so far" className="rounded-xl border border-[var(--border)] bg-[var(--surface-1)] p-6">
@@ -68,7 +69,7 @@ async function StoryContent({ params }: { params: PageProps<"/story/[isin]">["pa
 
       {story.spread && (
         <section aria-labelledby="spread-h">
-          <h2 id="spread-h" className="mb-1 text-lg font-semibold">
+          <h2 id="spread-h" className="mb-1">
             How it reaches your money
           </h2>
           <p className="mb-4 text-sm text-[var(--text-secondary)]">
@@ -82,7 +83,7 @@ async function StoryContent({ params }: { params: PageProps<"/story/[isin]">["pa
       )}
 
       <section aria-labelledby="chapters-h">
-        <h2 id="chapters-h" className="mb-4 text-lg font-semibold">
+        <h2 id="chapters-h" className="mb-4">
           Chapter by chapter
         </h2>
         <ol className="relative space-y-6 border-l border-[var(--border)] pl-6">

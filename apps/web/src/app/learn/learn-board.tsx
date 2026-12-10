@@ -32,7 +32,7 @@ export function LearnBoard() {
       </section>
 
       <section aria-labelledby="review-h">
-        <h2 id="review-h" className="mb-3 text-lg font-semibold">
+        <h2 id="review-h" className="mb-3">
           Review
         </h2>
         {!card ? (
@@ -43,7 +43,7 @@ export function LearnBoard() {
           </p>
         ) : (
           <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-1)] p-6 text-center">
-            <p className="text-xs uppercase tracking-wide text-[var(--text-secondary)]">Do you remember what this means?</p>
+            <p className="eyebrow">Do you remember what this means?</p>
             <p className="mt-2 text-2xl font-semibold">{card.term}</p>
             {revealed === card.slug ? (
               <>
@@ -80,13 +80,13 @@ export function LearnBoard() {
       </section>
 
       <section aria-labelledby="all-h">
-        <h2 id="all-h" className="mb-3 text-lg font-semibold">
+        <h2 id="all-h" className="mb-3">
           All terms
         </h2>
         <div className="grid gap-6 sm:grid-cols-2">
           {[...byCat.entries()].map(([cat, terms]) => (
             <div key={cat}>
-              <h3 className="mb-2 text-sm font-medium text-[var(--text-secondary)]">{CATEGORY_LABEL[cat as Category]}</h3>
+              <h3 className="label mb-3 !font-semibold">{CATEGORY_LABEL[cat as Category]}</h3>
               <ul className="space-y-1.5 text-sm">
                 {terms.map((t) => (
                   <li key={t.slug} className="flex items-center gap-2">

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 
 import { checkFreshness, type FreshnessState } from "@/app/actions/refresh";
+import { Meta } from "@/components/ui";
 
 /** "Updated 5 h ago". On open, starts a refresh in the cloud if the data is old. */
 export function Freshness() {
@@ -24,9 +25,11 @@ export function Freshness() {
         ? " · will refresh with the next daily run"
         : "";
   return (
-    <p className="text-xs text-[var(--text-secondary)]" aria-live="polite">
-      {s.label}
-      {extra}
-    </p>
+    <Meta icon="clock" className="align-middle">
+      <span aria-live="polite">
+        {s.label}
+        {extra}
+      </span>
+    </Meta>
   );
 }

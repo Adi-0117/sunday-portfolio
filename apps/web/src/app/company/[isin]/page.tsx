@@ -56,13 +56,11 @@ async function CompanyContent({ params }: { params: PageProps<"/company/[isin]">
   return (
     <article className="mt-6 space-y-10">
       <header>
-        <h1 className="text-3xl font-semibold tracking-tight">{company.name}</h1>
-        <p className="mt-1 text-sm text-[var(--text-secondary)]">
-          {[company.industry, stock?.symbol, isin].filter(Boolean).join(" · ")}
-        </p>
+        <p className="eyebrow">{[company.industry, stock?.symbol].filter(Boolean).join(" · ") || "Company"}</p>
+        <h1 className="mt-3">{company.name}</h1>
         {thread && (
-          <p className="mt-2 text-sm">
-            <Link href={`/story/${isin}`} className="font-medium underline">
+          <p className="mt-4">
+            <Link href={`/story/${isin}`} className="section-action !text-[var(--accent)]">
               In the news: read the story so far ({thread.itemIds.length} stories) →
             </Link>
           </p>
@@ -70,7 +68,7 @@ async function CompanyContent({ params }: { params: PageProps<"/company/[isin]">
       </header>
 
       <section aria-labelledby="stake-h">
-        <h2 id="stake-h" className="mb-3 text-lg font-semibold">
+        <h2 id="stake-h" className="mb-3">
           Your stake
         </h2>
         <p className="mb-4 text-sm">
@@ -116,7 +114,7 @@ async function CompanyContent({ params }: { params: PageProps<"/company/[isin]">
       </section>
 
       <section aria-labelledby="about-h">
-        <h2 id="about-h" className="mb-3 text-lg font-semibold">
+        <h2 id="about-h" className="mb-3">
           What the company does
         </h2>
         {profile?.status === "found" && profile.extract && explainer ? (
@@ -208,7 +206,7 @@ function ManagementTone({ calls }: { calls: ToneCall[] }) {
   return (
     <section aria-labelledby="tone-h" className="space-y-4">
       <div>
-        <h2 id="tone-h" className="text-lg font-semibold">
+        <h2 id="tone-h">
           How management sounded
         </h2>
         <p className="mt-1 text-sm text-[var(--text-secondary)]">
@@ -279,7 +277,7 @@ function Explainer({
   return (
     <section aria-labelledby="ex-h" className="space-y-6">
       <div>
-        <h2 id="ex-h" className="text-lg font-semibold">
+        <h2 id="ex-h">
           In plain English
         </h2>
         <p className="mt-2 text-sm leading-relaxed">
@@ -289,7 +287,7 @@ function Explainer({
 
       {content.business.length > 0 && (
         <div>
-          <h3 className="mb-2 text-sm font-medium">How it makes money</h3>
+          <h3 className="mb-3">How it makes money</h3>
           <ul className="space-y-3 text-sm">
             {content.business.map((b, i) => (
               <li key={i}>
@@ -303,7 +301,7 @@ function Explainer({
 
       {(content.peers?.length ?? 0) > 0 && (
         <div>
-          <h3 className="mb-2 text-sm font-medium">Compared with</h3>
+          <h3 className="mb-3">Compared with</h3>
           <ul className="space-y-3 text-sm">
             {content.peers!.map((p, i) => (
               <li key={i}>
@@ -318,7 +316,7 @@ function Explainer({
 
       {content.terms.length > 0 && (
         <div>
-          <h3 className="mb-2 text-sm font-medium">Words worth knowing</h3>
+          <h3 className="mb-3">Words worth knowing</h3>
           <dl className="space-y-2 text-sm">
             {content.terms.map((t, i) => (
               <div key={i} className="rounded-lg bg-[var(--surface-2)] px-3 py-2">
@@ -332,7 +330,7 @@ function Explainer({
 
       {content.watch.length > 0 && (
         <div>
-          <h3 className="mb-2 text-sm font-medium">Things to keep an eye on</h3>
+          <h3 className="mb-3">Things to keep an eye on</h3>
           <ul className="list-disc space-y-1 pl-5 text-sm">
             {content.watch.map((w, i) => (
               <li key={i}>

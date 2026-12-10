@@ -169,7 +169,7 @@ function TermCard({ id, slug, onClose }: { id: string; slug: string; onClose: ()
         <span className="mt-3 block h-10 animate-pulse rounded-md bg-[var(--surface-2)]" />
       ) : example ? (
         <span className="mt-3 block rounded-md bg-[var(--surface-2)] px-3 py-2 leading-relaxed">
-          <span className="block text-xs font-medium uppercase tracking-wide text-[var(--text-secondary)]">
+          <span className="block eyebrow">
             In your portfolio
           </span>
           {example}

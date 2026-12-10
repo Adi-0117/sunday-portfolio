@@ -7,6 +7,7 @@ import { Glossed } from "@/components/glossary";
 import { LineChart } from "@/components/line-chart";
 import { pct, returnLabel, rupees, shortDate, signedRupees } from "@/lib/format";
 import { FD_RATE, getWhatIf, type WhatIfView } from "@/lib/whatif-data";
+import { PageHeader } from "@/components/ui";
 
 export const metadata: Metadata = { title: "What if · Sunday" };
 
@@ -17,13 +18,10 @@ const COLOR = { you: "var(--series-1)", benchmark: "var(--series-2)", fd: "var(-
 export default function WhatIfPage() {
   return (
     <main className="mx-auto w-full max-w-5xl px-5 py-10 sm:px-8">
-      <header className="mb-8">
-        <h1 className="text-3xl font-semibold tracking-tight">What if I&apos;d done it differently?</h1>
-        <p className="mt-2 max-w-2xl text-[var(--text-secondary)]">
-          Your real SIPs (same dates, same amounts) replayed into simpler choices. These are
-          things that already happened, not predictions.
-        </p>
-      </header>
+      <PageHeader
+        title="What if"
+        lede="Your real SIPs, same dates and amounts, replayed into other choices. What already happened, not predictions."
+      />
       <Suspense fallback={<div className="h-96 animate-pulse rounded-xl bg-[var(--surface-2)]" />}>
         <WhatIfContent />
       </Suspense>
@@ -49,7 +47,7 @@ async function WhatIfContent() {
       {w.parked.length > 0 && <ParkedSection parked={w.parked} />}
       {w.directCosts.length > 0 && (
         <section aria-labelledby="direct-h">
-          <h2 id="direct-h" className="mb-1 text-lg font-semibold">
+          <h2 id="direct-h" className="mb-1">
             What the &ldquo;Regular&rdquo; plan has cost you
           </h2>
           <p className="mb-4 max-w-3xl text-sm text-[var(--text-secondary)]">
@@ -97,7 +95,7 @@ function EquitySection({ eq, asOf, skipped }: { eq: Equity; asOf: string; skippe
   return (
     <>
       <section aria-labelledby="eq-h">
-        <h2 id="eq-h" className="mb-1 text-lg font-semibold">
+        <h2 id="eq-h" className="mb-1">
           Your equity SIPs vs the simple alternatives
         </h2>
         <p className="mb-4 text-sm text-[var(--text-secondary)]">
@@ -125,7 +123,7 @@ function EquitySection({ eq, asOf, skipped }: { eq: Equity; asOf: string; skippe
       <Verdict eq={eq} asOf={asOf} you={you.value} bench={bench.value} fd={fd.value} benchLabel={bench.label} />
 
       <section aria-labelledby="path-h">
-        <h2 id="path-h" className="mb-3 text-lg font-semibold">
+        <h2 id="path-h" className="mb-3">
           How each choice grew, week by week
         </h2>
         <LineChart
@@ -157,7 +155,7 @@ function EquitySection({ eq, asOf, skipped }: { eq: Equity; asOf: string; skippe
 function ParkedSection({ parked }: { parked: WhatIfView["parked"] }) {
   return (
     <section aria-labelledby="parked-h">
-      <h2 id="parked-h" className="mb-1 text-lg font-semibold">
+      <h2 id="parked-h" className="mb-1">
         Money you&apos;ve parked
       </h2>
       <p className="mb-4 max-w-3xl text-sm text-[var(--text-secondary)]">
@@ -245,7 +243,7 @@ function Instalments({ list: all }: { list: Equity["instalments"] }) {
   );
   return (
     <section aria-labelledby="inst-h">
-      <h2 id="inst-h" className="mb-1 text-lg font-semibold">
+      <h2 id="inst-h" className="mb-1">
         Your best and worst instalments
       </h2>
       <p className="mb-4 max-w-3xl text-sm text-[var(--text-secondary)]">

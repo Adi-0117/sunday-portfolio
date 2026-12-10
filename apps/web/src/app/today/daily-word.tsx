@@ -31,7 +31,7 @@ export function DailyWord({ term, initial }: { term: TermOfDay; initial: HabitSt
   return (
     <section className="panel" aria-labelledby="word-of-day">
       <div className="flex items-center justify-between gap-3">
-        <p id="word-of-day" className="text-xs font-medium uppercase tracking-[0.14em] text-[var(--text-secondary)]">
+        <p id="word-of-day" className="eyebrow">
           Word of the day
         </p>
         <StreakBadge habit={habit} />

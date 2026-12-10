@@ -97,7 +97,7 @@ function Answer({ question, r }: { question: string; r: Extract<AskResult, { ok:
 
   return (
     <article className="space-y-5">
-      <h2 className="text-lg font-semibold">{question}</h2>
+      <h2>{question}</h2>
       <div className="space-y-2 text-[15px] leading-relaxed">
         {r.sentences.map((s, i) => (
           <span key={i}>

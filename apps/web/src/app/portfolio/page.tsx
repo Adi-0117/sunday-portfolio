@@ -21,6 +21,7 @@ import { getPortfolio, type HoldingView } from "@/lib/portfolio";
 import { HoldingTabs } from "@/components/holding-tiles";
 import { Sparkline } from "@/components/sparkline";
 import { ValueChart } from "@/components/value-chart";
+import { ChangeChip, PageHeader, SectionHeader } from "@/components/ui";
 
 import { AllocationBar } from "./allocation-bar";
 import { ZerodhaBar } from "./zerodha-bar";
@@ -30,12 +31,7 @@ export const metadata: Metadata = { title: "Portfolio · Sunday" };
 export default function PortfolioPage({ searchParams }: PageProps<"/portfolio">) {
   return (
     <main className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-8">
-      <header className="mb-8">
-        <h1 className="text-3xl font-semibold tracking-tight">What do I actually own?</h1>
-        <div className="mt-1">
-          <Freshness />
-        </div>
-      </header>
+      <PageHeader title="Portfolio" lede={<>Everything you own, across Zerodha and your funds. <Freshness /></>} />
       <Suspense fallback={<PortfolioSkeleton />}>
         <PortfolioContent searchParams={searchParams} />
       </Suspense>
@@ -71,12 +67,12 @@ async function PortfolioContent({ searchParams }: { searchParams: PageProps<"/po
       <div className="grid gap-4 lg:grid-cols-12">
         {/* The wallet: total, headline numbers and the value-over-time chart. */}
         <section aria-label="Total value" className="panel-hero lg:col-span-8">
-          <div className="text-sm text-[var(--text-secondary)]">Total value</div>
-          <div className="mt-1 flex flex-wrap items-end gap-x-4 gap-y-2">
+          <p className="label">Total value</p>
+          <div className="mt-2 flex flex-wrap items-end gap-x-4 gap-y-2">
             <div className="font-display text-[clamp(2.75rem,7vw,4.5rem)] leading-none tabular-nums">{rupees(p.totalValue)}</div>
             {p.fundsInvested > 0 && (
-              <span className={`mb-2 rounded-full px-2.5 py-1 text-xs tabular-nums ${gain >= 0 ? "bg-[var(--tone-up)]/15 text-[var(--tone-up)]" : "bg-[var(--tone-down)]/15 text-[var(--tone-down)]"}`}>
-                {pct(gain / p.fundsInvested)} on funds
+              <span className="mb-2">
+                <ChangeChip value={gain}>{pct(gain / p.fundsInvested)} on funds</ChangeChip>
               </span>
             )}
           </div>
@@ -87,7 +83,7 @@ async function PortfolioContent({ searchParams }: { searchParams: PageProps<"/po
           </dl>
           {history.funds.length > 2 ? (
             <div className="mt-5">
-              <div className="mb-3 text-sm font-medium">Your funds over time</div>
+              <h2 className="mb-3">Your funds over time</h2>
               <ValueChart points={history.funds} />
             </div>
           ) : (
@@ -98,7 +94,7 @@ async function PortfolioContent({ searchParams }: { searchParams: PageProps<"/po
             <span>Stock prices only go back a few weeks, so the chart shows funds.</span>
           </div>
           <div className="mt-6 border-t border-[var(--border)] pt-5">
-            <h2 id="alloc-h" className="mb-3 text-sm font-medium">Where the money sits</h2>
+            <h2 id="alloc-h" className="mb-3">Where the money sits</h2>
             <AllocationBar allocation={p.allocation} />
           </div>
         </section>
@@ -107,25 +103,26 @@ async function PortfolioContent({ searchParams }: { searchParams: PageProps<"/po
         <div className="space-y-4 lg:col-span-4">
           <section aria-label="Fund gain" className="panel flex items-center justify-between gap-4">
             <div>
-              <div className="text-sm text-[var(--text-secondary)]">Fund gain</div>
-              <div className="mt-1 font-display text-4xl leading-none tabular-nums">{signedRupees(gain)}</div>
-              <div className="mt-2 text-xs text-[var(--text-secondary)]">
-                {p.fundsInvested ? `${pct(gain / p.fundsInvested)} on ${rupees(p.fundsInvested)} put in` : null}
-              </div>
+              <p className="label">Fund gain</p>
+              <div className="mt-2 font-display text-4xl leading-none tabular-nums">{signedRupees(gain)}</div>
+              {p.fundsInvested > 0 && (
+                <p className="mt-3 flex flex-wrap items-center gap-2 text-[0.82rem] text-[var(--text-secondary)]">
+                  <ChangeChip value={gain}>{pct(gain / p.fundsInvested)}</ChangeChip>
+                  on {rupees(p.fundsInvested)} put in
+                </p>
+              )}
             </div>
             <Sparkline points={gainPath} className="h-14 w-32 shrink-0" color="var(--accent)" label="Fund gain over the last months" />
           </section>
 
-          <section aria-label="Holdings">
+          <section aria-labelledby="holdings-h">
+            <SectionHeader id="holdings-h" title="Holdings" action={{ href: "#all-holdings", label: "See all" }} />
             <HoldingTabs
               tabs={[
                 { key: "funds", label: "Funds", count: p.funds.length, content: <Tiles items={p.funds} sparks={history.sparks} /> },
                 { key: "stocks", label: "Stocks", count: p.stocks.length, content: <Tiles items={p.stocks} sparks={history.sparks} /> },
               ]}
             />
-            <a href="#all-holdings" className="mt-3 block text-center text-sm text-[var(--text-secondary)] hover:text-[var(--text-primary)]">
-              See every holding in detail ↓
-            </a>
           </section>
         </div>
       </div>
@@ -139,7 +136,7 @@ async function PortfolioContent({ searchParams }: { searchParams: PageProps<"/po
       )}
 
       <details id="all-holdings" className="group panel">
-        <summary className="flex cursor-pointer list-none items-center justify-between text-sm font-medium">
+        <summary className="flex cursor-pointer list-none items-center justify-between text-[1.02rem] font-semibold">
           Every holding in detail
           <span className="text-[var(--text-secondary)] transition-transform group-open:rotate-180">⌄</span>
         </summary>
@@ -168,8 +165,8 @@ async function PortfolioContent({ searchParams }: { searchParams: PageProps<"/po
 function Mini({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
     <div title={hint}>
-      <dt className="text-xs text-[var(--text-secondary)]">{label}</dt>
-      <dd className="mt-1 font-medium tabular-nums">{value}</dd>
+      <dt className="label">{label}</dt>
+      <dd className="mt-1 text-[1.05rem] font-semibold tabular-nums">{value}</dd>
     </div>
   );
 }
@@ -231,11 +228,9 @@ function Tiles({ items, sparks }: { items: HoldingView[]; sparks: Record<string,
 
 function SectionTitle({ id, title, aside }: { id: string; title: string; aside?: string }) {
   return (
-    <div className="mb-3 flex items-baseline justify-between">
-      <h2 id={id} className="text-lg font-semibold">
-        {title}
-      </h2>
-      {aside && <span className="text-sm tabular-nums text-[var(--text-secondary)]">{aside}</span>}
+    <div className="section-head">
+      <h2 id={id}>{title}</h2>
+      {aside && <span className="label tabular-nums">{aside}</span>}
     </div>
   );
 }
