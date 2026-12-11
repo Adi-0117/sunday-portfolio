@@ -6,6 +6,7 @@
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 
+import { deleteData } from "@/lib/account";
 import { requireAdmin } from "@/lib/auth";
 import { invite, revoke } from "@/lib/users";
 
@@ -19,6 +20,9 @@ export async function invitePerson(form: FormData) {
 export async function removePerson(form: FormData) {
   await requireAdmin();
   const id = Number(form.get("id"));
-  if (Number.isInteger(id) && id > 0) await revoke(id);
+  if (Number.isInteger(id) && id > 0) {
+    const slug = await revoke(id); // stops sign-in; null for admins and people who never signed in
+    if (slug) await deleteData(slug); // their portfolio, Gmail access and questions go too
+  }
   refresh();
 }

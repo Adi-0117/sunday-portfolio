@@ -383,7 +383,7 @@ async function Welcome({ slug, gmail }: { slug: string; gmail?: string }) {
               <p className="font-medium">Automatic: connect Gmail</p>
               <p className="mt-1 text-sm text-[var(--text-secondary)]">
                 Sunday picks up the statement CDSL or NSDL already emails you each month, now and from then on. No
-                uploads, ever.
+                uploads, ever. Connect the Gmail your stock statements arrive at.
               </p>
             </div>
             <ConnectGmail />

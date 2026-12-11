@@ -58,6 +58,12 @@ async function SignOut() {
           People
         </Link>
       )}
+      <Link
+        href="/account"
+        className="rounded-full px-3 py-1.5 text-[0.84rem] text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)]"
+      >
+        Your data
+      </Link>
       <SignOutButton />
     </div>
   );

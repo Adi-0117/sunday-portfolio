@@ -41,12 +41,14 @@ export const users = pgTable("users", {
   email: text("email").notNull().unique(), // lowercased
   portfolioId: integer("portfolio_id")
     .unique()
-    .references(() => portfolios.id), // null until the first sign-in
+    .references(() => portfolios.id, { onDelete: "set null" }), // null until the first sign-in, and after deletion
   isAdmin: boolean("is_admin").notNull().default(false),
   invitedBy: integer("invited_by"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   lastSeenAt: timestamp("last_seen_at", { withTimezone: true }),
   revokedAt: timestamp("revoked_at", { withTimezone: true }), // set = can't sign in
+  /** When they agreed to what Sunday stores (the consent screen at first sign-in). */
+  consentedAt: timestamp("consented_at", { withTimezone: true }),
 });
 
 /** Anything you can own, keyed by ISIN (the global security ID). */
@@ -225,9 +227,14 @@ export const llmTraces = pgTable(
     latencyMs: integer("latency_ms").notNull(),
     costUsd: numeric("cost_usd", { precision: 12, scale: 6, mode: "number" }).notNull().default(0),
     evalRun: text("eval_run"), // set when the call was part of an eval
+    /** Whose question this was (Ask, story questions); null for shared work like Today. */
+    portfolioId: integer("portfolio_id").references(() => portfolios.id, { onDelete: "cascade" }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [index("llm_traces_feature_created").on(t.feature, t.createdAt)],
+  (t) => [
+    index("llm_traces_feature_created").on(t.feature, t.createdAt),
+    index("llm_traces_portfolio_created").on(t.portfolioId, t.createdAt),
+  ],
 );
 
 /** AI-written plain-English explainer for a company, grounded in companyProfiles.body. */
@@ -576,3 +583,17 @@ export const refreshRuns = pgTable("refresh_runs", {
   finishedAt: timestamp("finished_at", { withTimezone: true }),
   failed: jsonb("failed").notNull().default([]), // step names that failed
 });
+
+/** One row per AI question a person asks (Ask, story questions): the daily cap counts these. */
+export const aiQuestions = pgTable(
+  "ai_questions",
+  {
+    id: serial("id").primaryKey(),
+    portfolioId: integer("portfolio_id")
+      .notNull()
+      .references(() => portfolios.id, { onDelete: "cascade" }),
+    kind: text("kind").notNull(), // "ask" | "story"
+    askedAt: timestamp("asked_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("ai_questions_portfolio_asked").on(t.portfolioId, t.askedAt)],
+);

@@ -227,7 +227,13 @@ def sync(slug: str) -> dict:
         if rc != 0:
             return _finish(slug, "error", "Statements found, but rebuilding the portfolio failed.", ok=False)
     newest = max((i["as_of"] for i in result.imported), default=None)
-    note = (f"Added {len(result.imported)} statement(s)." if result.imported else "No new statements.")
+    if result.imported:
+        note = f"Added {len(result.imported)} statement(s)."
+    elif row[2]:  # the first check found nothing in 120 days: most likely the wrong mailbox
+        note = ("No statements from CDSL, NSDL, CAMS or KFintech in this Gmail. If they go to a different "
+                "address, disconnect and connect that one.")
+    else:
+        note = "No new statements."
     return _finish(slug, "ok", note, ok=True, newest=newest, imported=result.imported, notes=notes)
 
 

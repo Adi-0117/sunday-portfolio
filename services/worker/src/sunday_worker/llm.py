@@ -15,6 +15,7 @@ Privacy rules, enforced here (Adi's decision, 2026-12-09):
 
 from __future__ import annotations
 
+import contextvars
 import json
 import os
 import time
@@ -326,6 +327,20 @@ def _gemini(call: Call) -> LLMResult:
     )
 
 
+# Whose question is being answered (portfolios.id), so every call it makes, the checker's
+# included, is traced to that person. Unset for shared work (Today, story cards, evals).
+_portfolio: contextvars.ContextVar[int | None] = contextvars.ContextVar("llm_portfolio", default=None)
+
+
+def traced_to(portfolio_id: int | None) -> contextvars.Token:
+    """Attribute the LLM calls that follow to one portfolio; pass the token to `untraced`."""
+    return _portfolio.set(portfolio_id)
+
+
+def untraced(token: contextvars.Token) -> None:
+    _portfolio.reset(token)
+
+
 def generate(conn: psycopg.Connection | None, call: Call) -> LLMResult:
     """Run one call and write a trace row (success or failure) when a connection is given."""
     start = time.monotonic()
@@ -351,8 +366,8 @@ def _trace(conn, call: Call, res: LLMResult | None, *, status: str, error: str |
             """
             INSERT INTO llm_traces (feature, provider, model, model_version, subject, prompt,
               output, status, error, input_tokens, output_tokens, thinking_tokens, latency_ms,
-              cost_usd, eval_run)
-            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+              cost_usd, eval_run, portfolio_id)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
             RETURNING id
             """,
             (call.feature, provider_of(call.model), call.model,
@@ -360,6 +375,6 @@ def _trace(conn, call: Call, res: LLMResult | None, *, status: str, error: str |
              (call.system + "\n\n" + call.prompt).strip(), res.text if res else None, status,
              error, res.input_tokens if res else None, res.output_tokens if res else None,
              res.thinking_tokens if res else None, latency_ms,
-             round(res.cost_usd, 6) if res else 0, call.eval_run),
+             round(res.cost_usd, 6) if res else 0, call.eval_run, _portfolio.get()),
         )
         return cur.fetchone()[0]

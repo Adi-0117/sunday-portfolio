@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 
 import { PageHeader } from "@/components/ui";
+import { aiUsage, dailyQuestionLimit, type Usage } from "@/lib/account";
 import { requireAdmin } from "@/lib/auth";
 import { shortDate } from "@/lib/format";
 import { listPeople, type Person } from "@/lib/users";
@@ -26,7 +27,9 @@ export default function PeoplePage({ searchParams }: PageProps<"/people">) {
 
 async function PeopleContent({ searchParams }: { searchParams: PageProps<"/people">["searchParams"] }) {
   const me = await requireAdmin();
-  const [people, q] = await Promise.all([listPeople(), searchParams]);
+  const [people, usage, q] = await Promise.all([listPeople(), aiUsage(), searchParams]);
+  const limit = dailyQuestionLimit();
+  const personal = [...usage.byPortfolio.values()].reduce((s, u) => s + u.costMonth, 0);
 
   return (
     <div className="space-y-8">
@@ -55,26 +58,60 @@ async function PeopleContent({ searchParams }: { searchParams: PageProps<"/peopl
             <div className="min-w-0">
               <p className="truncate font-medium">{p.email}</p>
               <p className="label mt-0.5">{status(p)}</p>
+              {p.portfolioId != null && !p.revokedAt && (
+                <p className="mt-1 text-[0.8rem] text-[var(--text-secondary)]">
+                  {aiLine(usage.byPortfolio.get(p.portfolioId), p.isAdmin ? null : limit)}
+                </p>
+              )}
             </div>
             {!p.isAdmin && !p.revokedAt && p.id !== me.id && (
-              <form action={removePerson}>
-                <input type="hidden" name="id" value={p.id} />
-                <button
-                  type="submit"
-                  className="rounded-full border border-[var(--border)] px-3 py-1 text-[0.8rem] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-                >
+              <details className="group text-right">
+                <summary className="cursor-pointer list-none rounded-full border border-[var(--border)] px-3 py-1 text-[0.8rem] text-[var(--text-secondary)] hover:text-[var(--text-primary)] group-open:hidden">
                   Remove
-                </button>
-              </form>
+                </summary>
+                <form action={removePerson} className="flex items-center gap-2">
+                  <input type="hidden" name="id" value={p.id} />
+                  <span className="text-[0.8rem] text-[var(--text-secondary)]">Deletes their data too.</span>
+                  <button
+                    type="submit"
+                    className="rounded-full border border-[var(--tone-down)] px-3 py-1 text-[0.8rem] text-[var(--tone-down)]"
+                  >
+                    Remove and delete
+                  </button>
+                </form>
+              </details>
             )}
           </li>
         ))}
       </ul>
       <p className="text-sm text-[var(--text-secondary)]">
-        Removing someone stops them signing in. Their portfolio stays in the database until data deletion is built.
+        Removing someone stops them signing in and deletes their portfolio, statements, Gmail access, learning progress
+        and questions straight away. Their email stays on this list as removed; inviting them again starts them afresh.
       </p>
+
+      <section className="space-y-2 rounded-xl border border-[var(--border)] p-4 text-sm">
+        <h2 className="font-medium">AI spend, last 30 days</h2>
+        <p className="text-[var(--text-secondary)]">
+          People&apos;s questions: {usd(personal)} · Shared work for everyone (Today, story cards, quiz):{" "}
+          {usd(usage.sharedCostMonth)} · Total: {usd(personal + usage.sharedCostMonth)}
+        </p>
+        <p className="text-[var(--text-secondary)]">
+          Each person gets {limit} questions a day (set by AI_DAILY_QUESTIONS); admins have no limit. Evals are not
+          counted here.
+        </p>
+      </section>
     </div>
   );
+}
+
+function usd(n: number): string {
+  return "$" + n.toFixed(n < 1 ? 3 : 2);
+}
+
+function aiLine(u: Usage | undefined, limit: number | null): string {
+  const asked = u?.today ?? 0;
+  const today = limit == null ? `${asked} today` : `${asked} of ${limit} today`;
+  return `AI questions: ${today}, ${u?.month ?? 0} in 30 days · ${usd(u?.costMonth ?? 0)}`;
 }
 
 function status(p: Person): string {

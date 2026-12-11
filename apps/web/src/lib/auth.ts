@@ -37,7 +37,15 @@ export async function currentSlug(): Promise<string> {
   }
   const user = await currentUser();
   if (!user) redirect("/login?error=not-allowed");
+  if (!user.consented) redirect("/welcome");
   return user.slug;
+}
+
+/** For pages about the person themselves (consent, their data): the signed-in user, or off to sign in. */
+export async function requireUser(): Promise<SignedInUser> {
+  const user = await currentUser();
+  if (!user) redirect("/login?error=not-allowed");
+  return user;
 }
 
 /** For admin pages and actions: the admin, or off to the home page. */

@@ -28,6 +28,13 @@ export function ConnectGmail({ label = "Connect Gmail", primary = true }: { labe
       </button>
       <Modal open={open} onClose={() => setOpen(false)} labelledBy="gmail-title">
         <ModalHeader id="gmail-title" eyebrow="Automatic updates" title="Connect Gmail" onClose={() => setOpen(false)} />
+        <p className="mt-4 rounded-lg border border-[var(--accent)]/40 bg-[var(--accent-soft)] px-3 py-2.5 text-sm">
+          <span className={strong}>Use the Gmail account your stock statements arrive at</span>
+          <span className="text-[var(--text-secondary)]">
+            {" "}
+            (the email your broker and CDSL or NSDL have on file). It can be different from the one you signed in with.
+          </span>
+        </p>
         <div className="mt-4 space-y-3 text-sm text-[var(--text-secondary)]">
           <p>
             Every month CDSL or NSDL emails you a statement of everything you hold. With Gmail connected, Sunday picks it
@@ -67,7 +74,7 @@ export function ConnectGmail({ label = "Connect Gmail", primary = true }: { labe
             appears in your portfolio.
           </p>
           <p>
-            Next, Google asks you to pick the account your statements arrive at and to allow Sunday to{" "}
+            Next, Google asks you to <span className={strong}>pick that account</span> and to allow Sunday to{" "}
             <span className={strong}>read your email</span>. While Sunday is new, Google may first say it{" "}
             <span className={strong}>hasn&apos;t verified this app</span>: tap <span className={strong}>Advanced</span>, then{" "}
             <span className={strong}>Go to Sunday</span>.

@@ -162,6 +162,20 @@
       "when": 1796974284475,
       "tag": "0022_sticky_next_avengers",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1796978718516,
+      "tag": "0023_glorious_maestro",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1796978833035,
+      "tag": "0024_wooden_quasimodo",
+      "breakpoints": true
     }
   ]
 }

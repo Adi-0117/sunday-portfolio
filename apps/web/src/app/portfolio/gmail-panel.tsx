@@ -67,7 +67,7 @@ export async function GmailPanel({ slug, outcome }: { slug: string; outcome?: st
           </form>
         </span>
       </div>
-      {g.note && g.status !== "ok" && <p className="text-[var(--tone-down)]">{g.note}</p>}
+      {g.note && (g.status !== "ok" || !g.newestStatement) && <p className="text-[var(--tone-down)]">{g.note}</p>}
       {problem && <p className="text-[var(--tone-down)]">{problem}</p>}
     </section>
   );

@@ -39,6 +39,11 @@ async function LoginBody({ searchParams }: { searchParams: PageProps<"/login">["
           {error}
         </p>
       )}
+      {q.deleted && (
+        <p role="status" className="mt-4 rounded-md border border-[var(--border)] p-3 text-sm text-[var(--text-secondary)]">
+          Your account and data have been deleted.
+        </p>
+      )}
       <SignIn next={next} />
     </>
   );

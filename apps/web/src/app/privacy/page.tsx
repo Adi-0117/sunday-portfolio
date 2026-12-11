@@ -48,7 +48,8 @@ export default function PrivacyPage() {
           </li>
           <li>
             <strong className="text-[var(--text-primary)]">What you do in the app</strong>: words you&apos;ve learned,
-            quiz answers, and the questions you ask with the answers given (kept to check quality and cost).
+            quiz answers, and the questions you ask with the answers given (kept 90 days to check quality and cost,
+            then deleted), plus a count of questions per day for the daily limit.
           </li>
         </ul>
         <p>Statement PDFs and their passwords are read in memory and never stored.</p>
@@ -102,11 +103,16 @@ export default function PrivacyPage() {
         </p>
       </Section>
 
-      <Section title="Deleting your data">
+      <Section title="Seeing and deleting your data">
         <p>
-          Disconnecting Gmail deletes what was kept for it straight away. To delete everything else (your account and
-          portfolio), ask the person who invited you, or use the support email shown on Google&apos;s sign-in screen;
-          it&apos;s done within 30 days.
+          You&apos;re asked to agree to the above the first time you sign in. After that, <strong
+          className="text-[var(--text-primary)]">Your data</strong> at the top of every page lets you download
+          everything Sunday keeps about you as one file, or delete your account and all of it at once. Deleting
+          happens straight away, revokes Sunday&apos;s Gmail access at Google, and can&apos;t be undone.
+        </p>
+        <p>
+          Disconnecting Gmail on its own deletes what was kept for it straight away. If the person who invited you
+          removes you, your data is deleted the same way.
         </p>
       </Section>
 

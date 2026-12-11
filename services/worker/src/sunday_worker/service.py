@@ -23,6 +23,7 @@ STEPS: list[tuple[str, list[str]]] = [
     ("story cards", ["story-cards", "--top", "15"]),
     ("story threads", ["story-threads"]),  # rewritten only when a company's stories change
     ("news quiz", ["quiz"]),  # tops the week up to 5 questions; a no-op once it has them
+    ("forget old questions", ["prune"]),  # people's AI questions are kept 90 days
 ]
 MONDAY_STEPS = [("fund holdings", ["holdings"])]  # fund houses publish monthly; weekly is plenty
 STEP_TIMEOUT_S = 15 * 60

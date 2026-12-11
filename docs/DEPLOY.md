@@ -32,6 +32,7 @@ GitHub Actions ── 08:00 IST ─────┘ signed "refresh now" ping (pr
 | | `ANTHROPIC_API_KEY`, `SUNDAY_ACCOUNT_SALT` | same as the laptop's `.env` (the salt must match, or account refs won't line up) |
 | | `KITE_API_KEY`, `KITE_API_SECRET` | the *cloud* Kite app's keys (`KITE_CLOUD_*`), once they exist |
 | | `SUNDAY_DATA_KEY` | `CLOUD_DATA_KEY`: 32 random bytes, base64; opens sealed Gmail tokens and PANs. Same value on Vercel. Losing it means everyone reconnects Gmail |
+| | `AI_DAILY_QUESTIONS` | optional; AI questions per person per day (default 20, admins uncapped). Set the same on Vercel so the "left today" count matches |
 | | `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET` | same Google OAuth client as Vercel's (`CLOUD_AUTH_GOOGLE_*`), to refresh Gmail access |
 | | `WORKER_TOKEN` | `CLOUD_WORKER_TOKEN` |
 | Vercel env | `DATABASE_URL` | Neon **pooled** connection string (`-pooler`) |
@@ -42,6 +43,7 @@ GitHub Actions ── 08:00 IST ─────┘ signed "refresh now" ping (pr
 | | `AUTH_ALLOWED_EMAIL` | the first admin (`CLOUD_AUTH_ALLOWED_EMAIL`): signs in without an invite and gets the "me" portfolio. Everyone else is invited from `/people` |
 | | `KITE_API_KEY`, `KITE_REDIRECT_URL` | cloud Kite app's key; `https://<app>.vercel.app/api/kite/callback` |
 | | `SUNDAY_DATA_KEY` | same as Cloud Run (`CLOUD_DATA_KEY`) |
+| | `AI_DAILY_QUESTIONS` | optional; same as Cloud Run |
 | GitHub secrets | `WORKER_URL`, `WORKER_TOKEN` | as above |
 
 ## Setup order

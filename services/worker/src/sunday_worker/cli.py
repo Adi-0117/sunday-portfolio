@@ -317,6 +317,17 @@ def cmd_import_statement(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_prune(args: argparse.Namespace) -> int:
+    """Daily: forget people's AI questions older than 90 days."""
+    from .db import connect
+    from .quota import KEEP_DAYS, prune
+
+    with connect() as conn:
+        traces, asked = prune(conn)
+    print(f"Forgot {traces} question trace(s) and {asked} question count(s) older than {KEEP_DAYS} days.")
+    return 0
+
+
 def cmd_gmail_sync(args: argparse.Namespace) -> int:
     """New statement emails -> portfolios, for one person (--slug) or everyone connected."""
     from .gmail_sync import connected_slugs, sync
@@ -1364,9 +1375,15 @@ def cmd_ask(args: argparse.Namespace) -> int:
 def ask_json(question: str, slug: str) -> dict:
     from .ask import answer
     from .db import connect
+    from .quota import LimitReached
+    from .quota import question as one_question
 
     with connect() as conn:
-        out = answer(conn, question, slug=slug)
+        try:
+            with one_question(conn, slug, "ask"):
+                out = answer(conn, question, slug=slug)
+        except LimitReached as e:
+            return {"error": str(e)}
         cur = conn.cursor()
         cur.execute("SELECT coalesce(sum(cost_usd), 0) FROM llm_traces WHERE subject = %s "
                     "AND created_at > now() - interval '5 minutes'", (question[:120],))
@@ -1376,6 +1393,8 @@ def ask_json(question: str, slug: str) -> dict:
 
 def ask_story_json(kind: str, ref: str, question: str, slug: str, progress=None) -> dict:
     from .db import connect
+    from .quota import LimitReached
+    from .quota import question as one_question
     from .story_ask import _quiet, answer_story, company_docs, world_docs
 
     progress = progress or _quiet
@@ -1385,7 +1404,11 @@ def ask_story_json(kind: str, ref: str, question: str, slug: str, progress=None)
             company_docs(conn, ref) if kind == "company" else None)
         if story is None:
             return {"error": "That story isn't available any more."}
-        out = answer_story(conn, question, story, slug=slug, progress=progress)
+        try:
+            with one_question(conn, slug, "story"):
+                out = answer_story(conn, question, story, slug=slug, progress=progress)
+        except LimitReached as e:
+            return {"error": str(e)}
         out.pop("source_text", None)
         cur = conn.cursor()
         cur.execute("SELECT coalesce(sum(cost_usd), 0) FROM llm_traces WHERE subject = %s "
@@ -1718,6 +1741,9 @@ def main(argv: list[str] | None = None) -> int:
     gs.add_argument("--slug", help="one portfolio (default: everyone connected)")
     gs.add_argument("--json", action="store_true")
     gs.set_defaults(fn=cmd_gmail_sync)
+
+    pr = sub.add_parser("prune", help="Forget people's AI questions older than 90 days")
+    pr.set_defaults(fn=cmd_prune)
 
     ist = sub.add_parser("import-statement", help="For the web app: CAS PDF + password as JSON on stdin")
     ist.set_defaults(fn=cmd_import_statement)
