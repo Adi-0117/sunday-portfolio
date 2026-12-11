@@ -19,6 +19,11 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
       <Suspense fallback={<SignIn next="" />}>
         <LoginBody searchParams={searchParams} />
       </Suspense>
+      <p className="mt-8 text-sm text-[var(--text-secondary)]">
+        <a href="/privacy" className="underline">
+          Privacy
+        </a>
+      </p>
     </main>
   );
 }

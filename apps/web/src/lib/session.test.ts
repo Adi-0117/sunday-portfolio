@@ -93,6 +93,8 @@ test("public paths are only the login page and the auth routes", () => {
   assert.ok(isPublicPath("/login"));
   assert.ok(isPublicPath("/api/auth/callback"));
   assert.ok(isPublicPath("/art/portfolio.webp"));
+  assert.ok(isPublicPath("/privacy"));
+  assert.ok(!isPublicPath("/privacy/x"));
   for (const p of ["/", "/portfolio", "/api/kite/login", "/login/x", "/api/authx", "/art/../portfolio", "/art/x.webp/y"])
     assert.ok(!isPublicPath(p), p);
 });

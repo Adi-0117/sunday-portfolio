@@ -120,5 +120,7 @@ export function safeNext(next: string | null | undefined): string {
 export function isPublicPath(path: string): boolean {
   // /art/ is the stock scenery in public/ (nothing personal); the image optimizer fetches
   // it without a cookie, so it must not need one.
-  return path === "/login" || path.startsWith("/api/auth/") || /^\/art\/[\w-]+\.webp$/.test(path);
+  return (
+    path === "/login" || path === "/privacy" || path.startsWith("/api/auth/") || /^\/art\/[\w-]+\.webp$/.test(path)
+  );
 }
