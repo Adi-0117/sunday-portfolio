@@ -25,6 +25,7 @@ import { ChangeChip, PageHeader, SectionHeader } from "@/components/ui";
 
 import { AllocationBar } from "./allocation-bar";
 import { StatementBar } from "./statement-bar";
+import { StatementCards } from "./statement-upload";
 import { ZerodhaBar } from "./zerodha-bar";
 
 export const metadata: Metadata = { title: "Portfolio · Sunday" };
@@ -47,7 +48,7 @@ async function PortfolioContent({ searchParams }: { searchParams: PageProps<"/po
   const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
   const p = await getPortfolio(slug);
   if (!p) return <EmptyState slug={slug} />;
-  if (!p.isDemo && p.funds.length + p.stocks.length === 0) return <Welcome slug={slug} />;
+  if (!p.isDemo && p.funds.length + p.stocks.length === 0) return <Welcome />;
 
   const gain = p.fundsValue - p.fundsInvested;
   const ret = returnLabel(p.fundsReturn);
@@ -357,44 +358,24 @@ function EmptyState({ slug }: { slug: string }) {
   );
 }
 
-/** A new person's first visit: nothing uploaded yet. */
-function Welcome({ slug }: { slug: string }) {
-  const kinds = [
-    {
-      what: "Stocks, from any broker",
-      how: "Your demat statement (CAS) from CDSL or NSDL. It lists every share you hold, whichever app you bought it through.",
-    },
-    {
-      what: "Mutual funds",
-      how: "The CAS from CAMS or KFintech. One statement covers every fund house, whether you invest through Groww, Kite or the fund itself.",
-    },
-  ];
+/** A new person's first visit: nothing uploaded yet. Each card opens a how-to-get-it popup with the upload. */
+function Welcome() {
   return (
-    <div className="space-y-6">
-      <section className="panel-hero space-y-5">
-        <div>
-          <p className="label">Welcome</p>
-          <h2 className="mt-2 font-display text-2xl">Add what you own</h2>
-          <p className="mt-2 max-w-2xl text-[var(--text-secondary)]">
-            Sunday builds your portfolio from the statements India&apos;s depositories and fund registrars already email
-            you each month. Upload one or both; the next one updates everything.
-          </p>
-        </div>
-        <ul className="grid gap-3 sm:grid-cols-2">
-          {kinds.map((k) => (
-            <li key={k.what} className="rounded-xl border border-[var(--border)] bg-[var(--surface-2)] p-4">
-              <p className="font-medium">{k.what}</p>
-              <p className="mt-1 text-sm text-[var(--text-secondary)]">{k.how}</p>
-            </li>
-          ))}
-        </ul>
-        <p className="text-sm text-[var(--text-secondary)]">
-          The PDF is password-protected; the password is in the email it came with. It&apos;s read in memory and never
-          stored: Sunday keeps only what you hold, with no PAN, folio or account numbers.
+    <section className="panel-hero space-y-5">
+      <div>
+        <p className="label">Welcome</p>
+        <h2 className="mt-2 font-display text-2xl">Add what you own</h2>
+        <p className="mt-2 max-w-2xl text-[var(--text-secondary)]">
+          Sunday builds your portfolio from the official statements of everything you hold. Pick one to start; each takes
+          a couple of minutes, and you can add the other later.
         </p>
-      </section>
-      <StatementBar slug={slug} />
-    </div>
+      </div>
+      <StatementCards />
+      <p className="text-sm text-[var(--text-secondary)]">
+        Statements are read once in memory and never stored: Sunday keeps only what you hold, with no PAN, folio or account
+        numbers.
+      </p>
+    </section>
   );
 }
 
