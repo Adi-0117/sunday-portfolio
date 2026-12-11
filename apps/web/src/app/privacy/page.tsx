@@ -60,7 +60,8 @@ export default function PrivacyPage() {
         <ul className="list-disc space-y-2 pl-5">
           <li>
             Sunday asks Google for read-only access, and uses it only to search for emails from CDSL, NSDL, CAMS and
-            KFintech (statements) and from Zerodha (contract notes, sent on days you trade) that have a PDF attached,
+            KFintech (statements), Groww (its monthly &ldquo;Transaction and Holding Statement&rdquo; only) and Zerodha
+            (contract notes, sent on days you trade) that have a PDF attached,
             about once a day and when you press &ldquo;Check now&rdquo;.
           </li>
           <li>

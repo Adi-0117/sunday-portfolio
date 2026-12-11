@@ -6,7 +6,7 @@ import { shortDate } from "@/lib/format";
 import { StatementUpload } from "./statement-upload";
 
 const FUNDS = ["cams", "kfintech"];
-const DEMAT = ["cdsl", "nsdl"];
+const DEMAT = ["cdsl", "nsdl", "demat_statement"]; // demat_statement: a broker's own (Groww's monthly)
 
 /** The latest statements behind the portfolio (funds and demat), and the upload. Server component. */
 export async function StatementBar({ slug }: { slug: string }) {

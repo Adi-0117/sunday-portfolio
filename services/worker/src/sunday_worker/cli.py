@@ -303,11 +303,10 @@ def import_statement(pdf: bytes, password: str, slug: str) -> dict:
     """A CAS PDF uploaded from the app: read in memory (never written anywhere), PII stripped
     by the importer, the summary saved like a laptop import, then the portfolio reloaded.
     Errors never echo the password or the statement's contents."""
-    import io
 
-    from .cas_import import import_cas_file
     from .db import connect
     from .private_store import NoPortfolio, save_import
+    from .statements import read_statement
 
     if not SLUG_RE.match(slug):
         return {"ok": False, "error": "Unknown portfolio."}
@@ -316,15 +315,15 @@ def import_statement(pdf: bytes, password: str, slug: str) -> dict:
     if not password or len(password) > 64:
         return {"ok": False, "error": "Enter the statement's password."}
     try:
-        portfolio = import_cas_file(io.BytesIO(pdf), password)
+        portfolio = read_statement(pdf, password)
     except Exception as e:  # noqa: BLE001 - casparser raises many types; the message may quote the PDF
         note = _upload_contract_note(pdf, password, slug)
         if note is not None:
             return note
         wrong = "password" in str(e).lower() or "decrypt" in str(e).lower()
         return {"ok": False, "error": "That password didn't open the statement." if wrong
-                else "Couldn't read that statement. Is it a CAMS, KFintech, CDSL or NSDL CAS PDF, "
-                     "or a Zerodha contract note?"}
+                else "Couldn't read that statement. Is it a CAMS, KFintech, CDSL or NSDL CAS PDF, Groww's "
+                     "monthly demat statement, or a Zerodha contract note?"}
     try:
         with connect() as conn:
             save_import(conn, slug, portfolio)

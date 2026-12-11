@@ -23,6 +23,7 @@ class Source(StrEnum):
     NSDL = "nsdl"
     ZERODHA_TRADEBOOK = "zerodha_tradebook"
     KITE = "kite"  # Zerodha Kite Connect API: holdings snapshot + trades seen at each sync
+    DEMAT_STATEMENT = "demat_statement"  # a broker's own monthly demat statement (e.g. Groww)
     DEMO = "demo"
 
 

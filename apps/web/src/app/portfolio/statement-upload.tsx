@@ -164,8 +164,9 @@ function StocksSteps() {
           The PDF&apos;s password is your <span className={strong}>PAN in capitals</span>. Upload it below.
         </p>
         <p className="mt-2 text-[var(--text-secondary)]">
-          Traded since? A Zerodha contract note (the PDF Zerodha emails on any day you trade) can be uploaded here too,
-          with the same password. Connected Gmail picks these up by itself.
+          Also accepted here, with the same password: Groww&apos;s monthly &ldquo;Transaction and Holding
+          Statement&rdquo;, and a Zerodha contract note (the PDF Zerodha emails on any day you trade). Connected Gmail
+          picks these up by itself.
         </p>
       </Step>
     </ol>

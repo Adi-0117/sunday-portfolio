@@ -1,7 +1,8 @@
 """Connect Gmail: each day, pick up new statement emails and update the portfolio.
 
-Also reads brokers' contract notes (BROKER_DOMAINS, contract_note.py): trades show up the
-same evening instead of with next month's statement.
+Also reads brokers' own monthly demat statements (BROKER_STATEMENTS, dp_statement.py) and
+their contract notes (BROKER_DOMAINS, contract_note.py): trades show up the same evening
+instead of with next month's statement.
 
 Only emails from the depositories and fund registrars are searched for (CDSL, NSDL, CAMS,
 KFintech), and one is used only if Gmail's own check says it really came from that domain
@@ -16,7 +17,6 @@ for the length of one sync. Adi's decision, 2026-12-11.
 from __future__ import annotations
 
 import base64
-import io
 import json
 import os
 import re
@@ -35,6 +35,10 @@ SENDER_DOMAINS = (
     "nsdl.co.in", "nsdl.com",
     "camsonline.com", "kfintech.com", "karvy.com",
 )
+# Brokers' own monthly demat statements (dp_statement.py), by sender and subject: the same
+# senders also email weekly reports we don't read, which would crowd these out.
+BROKER_STATEMENTS = ((("groww.in",), "Transaction and Holding Statement"),)
+MAX_BROKER_STATEMENTS = 4
 # Brokers whose contract notes we can read (contract_note.py): same-day trades.
 BROKER_DOMAINS = ("zerodha.net", "zerodha.com")
 MAX_NOTES = 40  # a busy trader gets one a trading day; statements are searched separately
@@ -52,8 +56,9 @@ class GmailError(Exception):
     pass
 
 
-def search_query(days: int, domains: tuple[str, ...] = SENDER_DOMAINS) -> str:
-    return f"has:attachment filename:pdf from:({' OR '.join(domains)}) newer_than:{days}d"
+def search_query(days: int, domains: tuple[str, ...] = SENDER_DOMAINS, subject: str | None = None) -> str:
+    q = f"has:attachment filename:pdf from:({' OR '.join(domains)}) newer_than:{days}d"
+    return f'{q} subject:"{subject}"' if subject else q
 
 
 def allowed_base(domain: str | None, domains: tuple[str, ...] = SENDER_DOMAINS) -> str | None:
@@ -166,20 +171,32 @@ class SyncResult:
 
 def sync_mailbox(conn, slug: str, gmail, pan: str, first: bool) -> SyncResult:
     """Read new statement emails into this portfolio's saved imports. Doesn't rebuild it."""
-    from .cas_import import import_cas_file
-    from .private_store import portfolio_id, save_import
+    from .private_store import portfolio_id
 
     pid = portfolio_id(conn, slug)
     seen = {r[0] for r in conn.execute("SELECT message_id FROM gmail_seen WHERE portfolio_id = %s", (pid,))}
     result = SyncResult()
     days = FIRST_LOOK_DAYS if first else DAILY_LOOK_DAYS
-    for mid in gmail.search(search_query(days), MAX_MESSAGES):
+    _sync_statements(conn, slug, pid, gmail, pan, search_query(days), SENDER_DOMAINS, MAX_MESSAGES, seen, result)
+    for domains, subject in BROKER_STATEMENTS:
+        _sync_statements(conn, slug, pid, gmail, pan, search_query(days, domains, subject), domains,
+                         MAX_BROKER_STATEMENTS, seen, result)
+    _sync_notes(conn, slug, pid, gmail, pan, days, seen, result)
+    return result
+
+
+def _sync_statements(conn, slug: str, pid: int, gmail, pan: str, query: str, domains: tuple[str, ...], limit: int,
+                     seen: set[str], result: SyncResult) -> None:
+    from .private_store import save_import
+    from .statements import read_statement
+
+    for mid in gmail.search(query, limit):
         if mid in seen:
             continue
         msg = gmail.message(mid)
         payload = msg.get("payload", {}) or {}
         outcome = "not-a-statement"
-        if not trusted(header_map(payload)):
+        if not trusted(header_map(payload), domains):
             outcome = "wrong-sender"
         else:
             for body in pdf_parts(payload):
@@ -187,8 +204,8 @@ def sync_mailbox(conn, slug: str, gmail, pan: str, first: bool) -> SyncResult:
                 if len(pdf) > MAX_PDF_BYTES or not pdf.startswith(b"%PDF"):
                     continue
                 try:
-                    p = import_cas_file(io.BytesIO(pdf), pan)
-                except Exception:  # noqa: BLE001 - a non-CAS PDF or another password; never echo it
+                    p = read_statement(pdf, pan)
+                except Exception:  # noqa: BLE001 - a non-statement PDF or another password; never echo it
                     outcome = "unreadable" if outcome != "imported" else outcome
                     continue
                 save_import(conn, slug, p)
@@ -201,8 +218,6 @@ def sync_mailbox(conn, slug: str, gmail, pan: str, first: bool) -> SyncResult:
             "INSERT INTO gmail_seen (portfolio_id, message_id, outcome) VALUES (%s, %s, %s) "
             "ON CONFLICT DO NOTHING", (pid, mid, outcome))
         seen.add(mid)
-    _sync_notes(conn, slug, pid, gmail, pan, days, seen, result)
-    return result
 
 
 def _sync_notes(conn, slug: str, pid: int, gmail, pan: str, days: int, seen: set[str], result: SyncResult) -> None:

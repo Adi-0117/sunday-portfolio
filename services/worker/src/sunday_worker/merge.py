@@ -123,6 +123,15 @@ def roll_fund(h: FundHolding, snap: FundHolding | None, orders: list[Transaction
     last_known = max((t.date for t in h.transactions), default=h.price_date)
     new = [t for t in orders if t.date > last_known]
     units = h.units + _net(new, lambda t: True)
+    if abs(units - snap.units) > Decimal("0.01") and snap.held_via != Source.KITE:
+        # A newer statement (depository or broker) shows different units, e.g. SIPs since the
+        # CAMS statement. Trust it for what's held now; the history no longer explains it.
+        warnings.append(
+            f"{h.scheme}: a newer statement ({snap.price_date}) shows {snap.units} units; the return for this "
+            "fund needs a fresh CAMS statement"
+        )
+        return snap.model_copy(update={"scheme": h.scheme, "amfi_code": h.amfi_code, "amc": h.amc,
+                                       "category": h.category})
     if abs(units - snap.units) > Decimal("0.01"):
         warnings.append(
             f"{h.scheme}: Zerodha shows {snap.units} units; the statement ({h.price_date}) plus fund orders "
