@@ -1,5 +1,8 @@
 """Connect Gmail: each day, pick up new statement emails and update the portfolio.
 
+Also reads brokers' contract notes (BROKER_DOMAINS, contract_note.py): trades show up the
+same evening instead of with next month's statement.
+
 Only emails from the depositories and fund registrars are searched for (CDSL, NSDL, CAMS,
 KFintech), and one is used only if Gmail's own check says it really came from that domain
 (DKIM pass). Their PDF attachments are opened in memory with the person's PAN and go
@@ -32,6 +35,9 @@ SENDER_DOMAINS = (
     "nsdl.co.in", "nsdl.com",
     "camsonline.com", "kfintech.com", "karvy.com",
 )
+# Brokers whose contract notes we can read (contract_note.py): same-day trades.
+BROKER_DOMAINS = ("zerodha.net", "zerodha.com")
+MAX_NOTES = 40  # a busy trader gets one a trading day; statements are searched separately
 FIRST_LOOK_DAYS = 120  # at connect: enough to find the latest monthly statement
 DAILY_LOOK_DAYS = 45
 MAX_MESSAGES = 8
@@ -46,14 +52,14 @@ class GmailError(Exception):
     pass
 
 
-def search_query(days: int) -> str:
-    return f"has:attachment filename:pdf from:({' OR '.join(SENDER_DOMAINS)}) newer_than:{days}d"
+def search_query(days: int, domains: tuple[str, ...] = SENDER_DOMAINS) -> str:
+    return f"has:attachment filename:pdf from:({' OR '.join(domains)}) newer_than:{days}d"
 
 
-def allowed_base(domain: str | None) -> str | None:
-    """The SENDER_DOMAINS entry this domain is (or is under), else None."""
+def allowed_base(domain: str | None, domains: tuple[str, ...] = SENDER_DOMAINS) -> str | None:
+    """The entry of `domains` this domain is (or is under), else None."""
     d = (domain or "").lower().strip(".")
-    for base in SENDER_DOMAINS:
+    for base in domains:
         if d == base or d.endswith("." + base):
             return base
     return None
@@ -76,9 +82,9 @@ def dkim_pass_domains(headers: dict[str, list[str]]) -> set[str]:
     return out
 
 
-def trusted(headers: dict[str, list[str]]) -> bool:
-    base = allowed_base(from_domain(headers))
-    return base is not None and any(allowed_base(d) == base for d in dkim_pass_domains(headers))
+def trusted(headers: dict[str, list[str]], domains: tuple[str, ...] = SENDER_DOMAINS) -> bool:
+    base = allowed_base(from_domain(headers), domains)
+    return base is not None and any(allowed_base(d, domains) == base for d in dkim_pass_domains(headers))
 
 
 def header_map(payload: dict) -> dict[str, list[str]]:
@@ -153,6 +159,8 @@ class Gmail:
 @dataclass
 class SyncResult:
     imported: list[dict] = field(default_factory=list)  # PII-free: source, as_of, counts
+    trades: int = 0  # new trades from contract notes
+    notes: int = 0  # contract notes read
     skipped: int = 0
 
 
@@ -192,7 +200,41 @@ def sync_mailbox(conn, slug: str, gmail, pan: str, first: bool) -> SyncResult:
         conn.execute(
             "INSERT INTO gmail_seen (portfolio_id, message_id, outcome) VALUES (%s, %s, %s) "
             "ON CONFLICT DO NOTHING", (pid, mid, outcome))
+        seen.add(mid)
+    _sync_notes(conn, slug, pid, gmail, pan, days, seen, result)
     return result
+
+
+def _sync_notes(conn, slug: str, pid: int, gmail, pan: str, days: int, seen: set[str], result: SyncResult) -> None:
+    """Contract notes from brokers: their trades go into the trade log (contract_note.py)."""
+    from .contract_note import read_contract_note
+    from .private_store import append_trades
+
+    for mid in gmail.search(search_query(days, BROKER_DOMAINS), MAX_NOTES):
+        if mid in seen:
+            continue
+        payload = gmail.message(mid).get("payload", {}) or {}
+        outcome = "not-a-statement"
+        if not trusted(header_map(payload), BROKER_DOMAINS):
+            outcome = "wrong-sender"
+        else:
+            for body in pdf_parts(payload):
+                pdf = _b64url(body["data"]) if body.get("data") else gmail.attachment(mid, body["attachmentId"])
+                if len(pdf) > MAX_PDF_BYTES or not pdf.startswith(b"%PDF"):
+                    continue
+                try:
+                    _, entries = read_contract_note(pdf, pan)
+                except Exception:  # noqa: BLE001 - another broker's layout or password; never echo it
+                    outcome = "unreadable" if outcome != "trades" else outcome
+                    continue
+                result.trades += append_trades(conn, slug, entries)
+                result.notes += 1
+                outcome = "trades"
+        if outcome != "trades":
+            result.skipped += 1
+        conn.execute(
+            "INSERT INTO gmail_seen (portfolio_id, message_id, outcome) VALUES (%s, %s, %s) "
+            "ON CONFLICT DO NOTHING", (pid, mid, outcome))
 
 
 def sync(slug: str) -> dict:
@@ -222,13 +264,27 @@ def sync(slug: str) -> dict:
         return _finish(slug, "error", f"Couldn't reach Gmail ({type(e).__name__}). Will try again tomorrow.", ok=False)
 
     notes: list[str] = []
-    if result.imported:
+    waiting = False  # trades saved, but there's no statement yet to roll them forward from
+    if result.imported or result.trades:
         rc, notes = reload(slug)
         if rc != 0:
-            return _finish(slug, "error", "Statements found, but rebuilding the portfolio failed.", ok=False)
+            from .db import connect as _connect
+            from .private_store import latest_imports
+
+            with _connect() as conn:
+                waiting = not latest_imports(conn, slug)
+            if not waiting:
+                return _finish(slug, "error", "New statements or trades found, but rebuilding the portfolio failed.",
+                               ok=False)
     newest = max((i["as_of"] for i in result.imported), default=None)
+    trades = f" {result.trades} new trade(s) from contract notes." if result.trades else ""
     if result.imported:
-        note = f"Added {len(result.imported)} statement(s)."
+        note = f"Added {len(result.imported)} statement(s).{trades}"
+    elif result.trades and waiting:
+        note = (f"Saved {result.trades} trade(s) from contract notes. They'll show once a CDSL or NSDL "
+                "statement is in.")
+    elif result.trades:
+        note = f"Added {result.trades} new trade(s) from contract notes."
     elif row[2]:  # the first check found nothing in 120 days: most likely the wrong mailbox
         note = ("No statements from CDSL, NSDL, CAMS or KFintech in this Gmail. If they go to a different "
                 "address, disconnect and connect that one.")

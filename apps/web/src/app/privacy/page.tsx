@@ -60,12 +60,14 @@ export default function PrivacyPage() {
         <ul className="list-disc space-y-2 pl-5">
           <li>
             Sunday asks Google for read-only access, and uses it only to search for emails from CDSL, NSDL, CAMS and
-            KFintech that have a PDF attached, about once a day and when you press &ldquo;Check now&rdquo;.
+            KFintech (statements) and from Zerodha (contract notes, sent on days you trade) that have a PDF attached,
+            about once a day and when you press &ldquo;Check now&rdquo;.
           </li>
           <li>
-            An email is used only if Google confirms it really came from one of those senders. Its PDF statement is
-            opened with your PAN, the holdings and transactions in it are saved as above, and the email itself
-            (subject, text, addresses, attachments) is not stored.
+            An email is used only if Google confirms it really came from one of those senders. Its PDF is opened with
+            your PAN; from a statement the holdings and transactions are saved as above, and from a contract note only
+            each trade (stock, buy or sell, quantity, price, date). The email itself (subject, text, addresses,
+            attachments) is not stored.
           </li>
           <li>No other email is opened, read, stored or shared. Sunday never sends, changes or deletes email.</li>
           <li>

@@ -206,7 +206,7 @@ def cmd_load(args: argparse.Namespace) -> int:
         labels = [DEMO_FILE.name]
         p = merge([Portfolio.model_validate_json(DEMO_FILE.read_text(encoding="utf-8"))])
     else:
-        from .kite import log_transactions
+        from .kite import log_transactions, stock_log
         from .private_store import latest_imports, read_trades
 
         slug = args.slug
@@ -222,7 +222,8 @@ def cmd_load(args: argparse.Namespace) -> int:
                   "(laptop, portfolio \"me\").", file=sys.stderr)
             return 1
         labels = [label for label, _ in found]
-        p = merge([part for _, part in found], stock_log=log_transactions(log, "stock"),
+        p = merge([part for _, part in found], stock_log=stock_log(log),
+                  log_symbols={e["isin"]: e["symbol"] for e in log if e.get("asset") == "stock" and e.get("symbol")},
                   fund_log=log_transactions(log, "fund"))
     with connect() as conn:
         load_portfolio(conn, p, slug, name)
@@ -269,6 +270,35 @@ def reload(slug: str) -> tuple[int, list[str]]:
 MAX_STATEMENT_BYTES = 4 * 1024 * 1024
 
 
+def _upload_contract_note(pdf: bytes, password: str, slug: str) -> dict | None:
+    """An uploaded PDF that isn't a CAS may be a broker's contract note. None if it isn't one."""
+    from .contract_note import ContractNoteMismatch, NotAContractNote, read_contract_note
+    from .db import connect
+    from .private_store import NoPortfolio, append_trades, latest_imports
+
+    try:
+        summary, entries = read_contract_note(pdf, password)
+    except NotAContractNote:
+        return None
+    except ContractNoteMismatch:
+        return {"ok": False, "error": "That contract note didn't add up when read, so nothing was saved."}
+    try:
+        with connect() as conn:
+            new = append_trades(conn, slug, entries)
+            has_statement = bool(latest_imports(conn, slug))
+    except NoPortfolio:
+        return {"ok": False, "error": "Unknown portfolio."}
+    notes: list[str] = []
+    if has_statement:
+        rc, notes = reload(slug)
+        if rc != 0:
+            return {"ok": False, "error": "The trades were saved, but reloading the portfolio failed.", "notes": notes}
+    else:
+        notes = ["These trades will show once a CDSL or NSDL statement is in."]
+    return {"ok": True, "source": "contract note", "as_of": summary.trade_date.isoformat(),
+            "funds": 0, "stocks": summary.stocks, "trades": new, "waiting": not has_statement, "notes": notes}
+
+
 def import_statement(pdf: bytes, password: str, slug: str) -> dict:
     """A CAS PDF uploaded from the app: read in memory (never written anywhere), PII stripped
     by the importer, the summary saved like a laptop import, then the portfolio reloaded.
@@ -288,9 +318,13 @@ def import_statement(pdf: bytes, password: str, slug: str) -> dict:
     try:
         portfolio = import_cas_file(io.BytesIO(pdf), password)
     except Exception as e:  # noqa: BLE001 - casparser raises many types; the message may quote the PDF
+        note = _upload_contract_note(pdf, password, slug)
+        if note is not None:
+            return note
         wrong = "password" in str(e).lower() or "decrypt" in str(e).lower()
         return {"ok": False, "error": "That password didn't open the statement." if wrong
-                else "Couldn't read that statement. Is it a CAMS, KFintech, CDSL or NSDL CAS PDF?"}
+                else "Couldn't read that statement. Is it a CAMS, KFintech, CDSL or NSDL CAS PDF, "
+                     "or a Zerodha contract note?"}
     try:
         with connect() as conn:
             save_import(conn, slug, portfolio)

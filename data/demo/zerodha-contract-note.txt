@@ -1,0 +1,41 @@
+CONTRACT NOTE CUM TAX INVOICE
+(Tax Invoice under Section 31 of GST Act)
+Zerodha Broking Limited, #153/154, 4th Cross,
+JP Nagar, 4th Phase, Dollars Colony,
+Bengaluru-560078, Karnataka, India
+Contract Note No : CNT-26/27-99999999
+Settlement No : 2026999
+Settlement Date : 03/12/2026
+TS9999
+RIYA TESTWALA
+Address
+D/O Example Person, 12 Sample Lane, Demo Nagar
+Pune City,,Pune,MAHARASHTRA,411001,India,
+Place of supply : MAHARASHTRA
+PAN : ABCDE1234F
+UCC : TS9999
+Dear RIYA TESTWALA,
+I / We have this day done by your order and on your account the following transactions:
+Equity
+Security Description Buy Sell Net Obligation for ISIN
+INE000T01019 DEMOTECH 10 250.5000 0.0000 250.5000 2505.00 0 0.0000 0.0000 0.0000 0.00 10 −2505.00
+INE000T02017 SAMPLEBANK 0 0.0000 0.0000 0.0000 0.00 4 99.2500 0.0000 99.2500 397.00 −4 397.00
+NCL-Cash NCL-F&O NET TOTAL
+Pay in/Pay out obligation (₹) 2108.00 0.00 2108.00
+Net amount receivable/(payable by client) (₹) (2110.50) 0.00 (2110.50)
+Date: 02/12/2026
+Place: Bengaluru
+Yours Faithfully,
+For ZERODHA BROKING LIMITED,
+Annexure A
+Equity
+Order No. Order Time Trade No. Trade Time Security / Contract Description Buy(B) /
+Sell(S)
+Exchange Quantity Brokerage
+Net Total (Before
+Levies) (₹)
+Remarks
+1100000012345678 09:15:02 77000001 09:15:03 DEMOTECH-EQ/INE000T01019 B NSE 6 0.0000 250.50 (1503.00)
+1100000012345679 10:01:40 77000002 10:01:41 DEMOTECH-EQ/INE000T01019 B NSE 4 0.0000 250.50 (1002.00)
+1300000098765432 11:20:00 66000001 11:20:01 SAMPLEBANK-EQ/INE000T02017 S BSE 2 0.0000 99.25 198.50
+1300000098765432 11:20:00 66000002 11:20:01 SAMPLEBANK-EQ/INE000T02017 S BSE 2 0.0000 99.25 198.50

@@ -42,8 +42,9 @@ export function ConnectGmail({ label = "Connect Gmail", primary = true }: { labe
           </p>
           <ul className="space-y-1.5">
             <li>
-              <span className={strong}>Only statements are read:</span> emails from CDSL, NSDL, CAMS and KFintech, and only
-              if Google confirms they really came from them. Nothing else is opened or kept.
+              <span className={strong}>Only statements are read:</span> emails from CDSL, NSDL, CAMS and KFintech, plus
+              Zerodha&apos;s contract notes (so a trade shows the same evening), and only if Google confirms they really
+              came from them. Nothing else is opened or kept.
             </li>
             <li>
               <span className={strong}>Disconnect any time</span> from Portfolio; Sunday&apos;s access is removed at Google

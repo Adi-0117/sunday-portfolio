@@ -163,6 +163,10 @@ function StocksSteps() {
         <p>
           The PDF&apos;s password is your <span className={strong}>PAN in capitals</span>. Upload it below.
         </p>
+        <p className="mt-2 text-[var(--text-secondary)]">
+          Traded since? A Zerodha contract note (the PDF Zerodha emails on any day you trade) can be uploaded here too,
+          with the same password. Connected Gmail picks these up by itself.
+        </p>
       </Step>
     </ol>
   );
@@ -223,8 +227,19 @@ function UploadForm({ kind, onDone }: { kind: Kind; onDone: () => void }) {
         <p>
           <span className={strong}>Added.</span>{" "}
           <span className="text-[var(--text-secondary)]">
-            Statement of {result.as_of}: {result.funds} funds{result.stocks ? `, ${result.stocks} stocks` : ""}. Your
-            portfolio is up to date.
+            {result.source === "contract note" ? (
+              <>
+                Contract note of {result.as_of}: {result.trades ?? 0} new trade{result.trades === 1 ? "" : "s"}.{" "}
+                {result.waiting
+                  ? "They'll show once your CDSL or NSDL statement is in."
+                  : "Your portfolio is up to date."}
+              </>
+            ) : (
+              <>
+                Statement of {result.as_of}: {result.funds} funds{result.stocks ? `, ${result.stocks} stocks` : ""}.
+                Your portfolio is up to date.
+              </>
+            )}
           </span>
         </p>
         <button type="button" onClick={onDone} className="rounded-md bg-[var(--accent)] px-4 py-1.5 font-medium text-[var(--on-accent)]">

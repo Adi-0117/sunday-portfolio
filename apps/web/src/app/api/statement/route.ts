@@ -13,7 +13,16 @@ export const maxDuration = 180;
 const MAX_BYTES = 4 * 1024 * 1024;
 
 export type StatementResult =
-  | { ok: true; source: string; as_of: string; funds: number; stocks: number; notes: string[] }
+  | {
+      ok: true;
+      source: string; // "contract note" for a broker's contract note
+      as_of: string;
+      funds: number;
+      stocks: number;
+      trades?: number; // contract notes: new trades saved
+      waiting?: boolean; // contract notes: no statement yet to roll them forward from
+      notes: string[];
+    }
   | { ok: false; error: string };
 
 const fail = (error: string) => Response.json({ ok: false, error } satisfies StatementResult);

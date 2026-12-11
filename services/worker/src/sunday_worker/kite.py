@@ -191,3 +191,13 @@ def log_transactions(entries: list[dict], asset: str) -> dict[str, list[Transact
             amount=Decimal(e["amount"]), units=Decimal(e["units"]), price=Decimal(e["price"]),
         ))
     return out
+
+
+def stock_log(entries: list[dict]) -> dict[str, list[Transaction]]:
+    """Stock trades from the log. Kite and contract notes can both report the same trade, so
+    each source is counted separately and combined as a multiset union (counted once)."""
+    from .merge import union
+
+    kite = log_transactions([e for e in entries if e.get("source") != "contract_note"], "stock")
+    notes = log_transactions([e for e in entries if e.get("source") == "contract_note"], "stock")
+    return {isin: union(kite.get(isin, []), notes.get(isin, [])) for isin in kite.keys() | notes.keys()}

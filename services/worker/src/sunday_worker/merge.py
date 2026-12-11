@@ -73,19 +73,46 @@ def attach_trades(e: EquityHolding, txns: list[Transaction], warnings: list[str]
             later = [t for t in txns if not rule(t, cut)]
             break
     else:
-        before = _net(txns, lambda t: t.date < cut)
-        warnings.append(
-            f"{e.symbol or e.isin}: trades up to {cut} add up to {before} shares but the holding shows "
-            f"{e.quantity}; using the broker's average price instead of trade history (bonus, split, "
-            "transfer, or trades on days not synced)"
-        )
-        return e
+        # No full history (e.g. only recent contract notes): keep the statement's shares and
+        # cost, and still roll forward with the trades it can't include yet.
+        rule = _RULES["before"] if e.held_via == Source.KITE else _RULES["settled"]
+        later = [t for t in txns if not rule(t, cut)]
+        if not later:
+            before = _net(txns, lambda t: t.date < cut)
+            warnings.append(
+                f"{e.symbol or e.isin}: trades up to {cut} add up to {before} shares but the holding shows "
+                f"{e.quantity}; using the broker's average price instead of trade history (bonus, split, "
+                "transfer, or trades on days not synced)"
+            )
+            return e
+        return _roll_forward(e, later, warnings)
     qty = e.quantity + _net(later, lambda t: True)
     if qty != e.quantity:
         warnings.append(f"note: {e.symbol or e.isin} traded since {cut}: "
                         f"{'sold out' if qty == 0 else f'now {qty} shares'}")
     return e.model_copy(update={"transactions": txns, "quantity": qty, "cost": None,
                                 "value": (qty * e.price).quantize(Decimal("0.01"))})
+
+
+def _roll_forward(e: EquityHolding, later: list[Transaction], warnings: list[str]) -> EquityHolding:
+    """Statement holding + trades since, without history: average-cost bookkeeping."""
+    qty, cost = e.quantity, e.cost
+    for t in sorted(later, key=lambda t: t.date):
+        units = t.units or Decimal(0)
+        if _sign(t) > 0:
+            cost = None if cost is None else cost + (t.amount or units * (t.price or 0))
+            qty += units
+        elif _sign(t) < 0:
+            if cost is not None and qty > 0:
+                cost = cost * (qty - units) / qty
+            qty -= units
+    qty = max(qty, Decimal(0))
+    warnings.append(f"note: {e.symbol or e.isin} traded since {e.price_date}: "
+                    f"{'sold out' if qty == 0 else f'now {qty} shares'}")
+    return e.model_copy(update={
+        "quantity": qty, "cost": None if cost is None else cost.quantize(Decimal("0.01")),
+        "value": (qty * e.price).quantize(Decimal("0.01")),
+    })
 
 
 def roll_fund(h: FundHolding, snap: FundHolding | None, orders: list[Transaction],
@@ -112,7 +139,8 @@ def roll_fund(h: FundHolding, snap: FundHolding | None, orders: list[Transaction
 
 
 def merge(portfolios: list[Portfolio], stock_log: dict[str, list[Transaction]] | None = None,
-          fund_log: dict[str, list[Transaction]] | None = None) -> Portfolio:
+          fund_log: dict[str, list[Transaction]] | None = None,
+          log_symbols: dict[str, str] | None = None) -> Portfolio:
     if not portfolios:
         raise ValueError("nothing to merge")
     stock_log, fund_log = stock_log or {}, fund_log or {}
@@ -121,7 +149,7 @@ def merge(portfolios: list[Portfolio], stock_log: dict[str, list[Transaction]] |
     snapshots: dict[str, FundHolding] = {}  # newest history-less copy of each fund
     equities: dict[str, tuple[date, EquityHolding]] = {}
     tradebook: dict[str, list[Transaction]] = {}
-    symbols: dict[str, str] = {}
+    symbols: dict[str, str] = {}  # statements and the tradebook first; the trade log fills gaps
     warnings: list[str] = []
     newest_view: tuple[date, set[str]] | None = None
 
@@ -148,6 +176,8 @@ def merge(portfolios: list[Portfolio], stock_log: dict[str, list[Transaction]] |
         if set(p.sources) & FULL_DEMAT_VIEW and (newest_view is None or p.as_of > newest_view[0]):
             newest_view = (p.as_of, {e.isin for e in p.equities})
 
+    for isin, sym in (log_symbols or {}).items():
+        symbols.setdefault(isin, sym)
     history = {isin: union(tradebook.get(isin, []), stock_log.get(isin, []))
                for isin in tradebook.keys() | stock_log.keys()}
 

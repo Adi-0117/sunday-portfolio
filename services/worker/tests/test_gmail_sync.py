@@ -55,7 +55,13 @@ class FakeGmail:
         self.fetched: list[str] = []
 
     def search(self, query, limit):
-        return list(self.messages)
+        """Like Gmail: only messages from the domains in the query's from:(...)."""
+        domains = query.split("from:(", 1)[1].split(")", 1)[0].split(" OR ")
+        def sender(m):
+            frm = next(h["value"] for h in m["payload"]["headers"] if h["name"] == "From")
+            return frm.rsplit("@", 1)[-1].strip(">").lower()
+        return [mid for mid, m in self.messages.items()
+                if any(sender(m) == d or sender(m).endswith("." + d) for d in domains)]
 
     def message(self, mid):
         self.fetched.append(mid)
@@ -86,7 +92,8 @@ def test_a_sync_keeps_only_the_summary_and_never_rereads(conn, monkeypatch):
     ps.ensure_portfolio(conn, "t-riya")
     gmail = FakeGmail({
         "m1": email("eCAS@cdslstatement.com", "mx.google.com; dkim=pass header.i=@cdslstatement.com"),
-        "m2": email("offers@shady.example", "mx.google.com; dkim=pass header.i=@shady.example"),
+        # Claims to be CDSL (so the search finds it) but is signed by someone else.
+        "m2": email("eCAS@cdslstatement.com", "mx.google.com; dkim=pass header.i=@shady.example"),
     })
     out = gs.sync_mailbox(conn, "t-riya", gmail, "ABCDE1234F", first=True)
     assert out.imported == [{"source": "cdsl", "as_of": "2026-11-30", "funds": 0, "stocks": 1}]
