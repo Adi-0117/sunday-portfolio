@@ -32,7 +32,7 @@ export const metadata: Metadata = { title: "Portfolio · Sunday" };
 export default function PortfolioPage({ searchParams }: PageProps<"/portfolio">) {
   return (
     <main className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-8">
-      <PageHeader title="Portfolio" lede={<>Everything you own, across Zerodha and your funds. <Freshness /></>} />
+      <PageHeader title="Portfolio" lede={<>Everything you own, stocks and funds. <Freshness /></>} />
       <Suspense fallback={<PortfolioSkeleton />}>
         <PortfolioContent searchParams={searchParams} />
       </Suspense>
@@ -47,6 +47,7 @@ async function PortfolioContent({ searchParams }: { searchParams: PageProps<"/po
   const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
   const p = await getPortfolio(slug);
   if (!p) return <EmptyState slug={slug} />;
+  if (!p.isDemo && p.funds.length + p.stocks.length === 0) return <Welcome slug={slug} />;
 
   const gain = p.fundsValue - p.fundsInvested;
   const ret = returnLabel(p.fundsReturn);
@@ -59,8 +60,8 @@ async function PortfolioContent({ searchParams }: { searchParams: PageProps<"/po
     <div className="space-y-8">
       {!p.isDemo && (
         <div className="space-y-3">
-          <ZerodhaBar slug={slug} outcome={one(q.kite)} msg={one(q.msg)} />
-          <StatementBar />
+          {slug === "me" && <ZerodhaBar slug={slug} outcome={one(q.kite)} msg={one(q.msg)} />}
+          <StatementBar slug={slug} />
         </div>
       )}
       {p.isDemo && (
@@ -350,8 +351,49 @@ function EmptyState({ slug }: { slug: string }) {
       <p className="font-medium">No portfolio called &ldquo;{slug}&rdquo; in the database yet.</p>
       <p className="mt-2 text-[var(--text-secondary)]">From services/worker, run:</p>
       <pre className="mt-2 overflow-x-auto rounded-lg bg-[var(--surface-2)] p-3 font-mono text-xs">
-        {slug === "demo" ? "sunday load --demo" : "sunday load --me"}
+        {slug === "demo" ? "sunday load --demo" : `sunday load --slug ${slug}`}
       </pre>
+    </div>
+  );
+}
+
+/** A new person's first visit: nothing uploaded yet. */
+function Welcome({ slug }: { slug: string }) {
+  const kinds = [
+    {
+      what: "Stocks, from any broker",
+      how: "Your demat statement (CAS) from CDSL or NSDL. It lists every share you hold, whichever app you bought it through.",
+    },
+    {
+      what: "Mutual funds",
+      how: "The CAS from CAMS or KFintech. One statement covers every fund house, whether you invest through Groww, Kite or the fund itself.",
+    },
+  ];
+  return (
+    <div className="space-y-6">
+      <section className="panel-hero space-y-5">
+        <div>
+          <p className="label">Welcome</p>
+          <h2 className="mt-2 font-display text-2xl">Add what you own</h2>
+          <p className="mt-2 max-w-2xl text-[var(--text-secondary)]">
+            Sunday builds your portfolio from the statements India&apos;s depositories and fund registrars already email
+            you each month. Upload one or both; the next one updates everything.
+          </p>
+        </div>
+        <ul className="grid gap-3 sm:grid-cols-2">
+          {kinds.map((k) => (
+            <li key={k.what} className="rounded-xl border border-[var(--border)] bg-[var(--surface-2)] p-4">
+              <p className="font-medium">{k.what}</p>
+              <p className="mt-1 text-sm text-[var(--text-secondary)]">{k.how}</p>
+            </li>
+          ))}
+        </ul>
+        <p className="text-sm text-[var(--text-secondary)]">
+          The PDF is password-protected; the password is in the email it came with. It&apos;s read in memory and never
+          stored: Sunday keeps only what you hold, with no PAN, folio or account numbers.
+        </p>
+      </section>
+      <StatementBar slug={slug} />
     </div>
   );
 }

@@ -1,0 +1,85 @@
+import type { Metadata } from "next";
+import { Suspense } from "react";
+
+import { PageHeader } from "@/components/ui";
+import { requireAdmin } from "@/lib/auth";
+import { shortDate } from "@/lib/format";
+import { listPeople, type Person } from "@/lib/users";
+
+import { invitePerson, removePerson } from "./actions";
+
+export const metadata: Metadata = { title: "People · Sunday" };
+
+export default function PeoplePage({ searchParams }: PageProps<"/people">) {
+  return (
+    <main className="mx-auto w-full max-w-3xl px-5 py-10 sm:px-8">
+      <PageHeader
+        title="People"
+        lede="Sunday is invite-only. Add someone's Google email and they can sign in; their portfolio is their own, and starts empty."
+      />
+      <Suspense fallback={<div className="h-40 animate-pulse rounded-xl bg-[var(--surface-2)]" aria-busy="true" />}>
+        <PeopleContent searchParams={searchParams} />
+      </Suspense>
+    </main>
+  );
+}
+
+async function PeopleContent({ searchParams }: { searchParams: PageProps<"/people">["searchParams"] }) {
+  const me = await requireAdmin();
+  const [people, q] = await Promise.all([listPeople(), searchParams]);
+
+  return (
+    <div className="space-y-8">
+      <form action={invitePerson} className="flex flex-wrap items-end gap-3">
+        <label className="min-w-0 flex-1 space-y-1.5">
+          <span className="label">Invite by Google email</span>
+          <input
+            name="email"
+            type="email"
+            required
+            maxLength={254}
+            autoComplete="off"
+            placeholder="name@gmail.com"
+            className="w-full rounded-md border border-[var(--border)] bg-black/20 px-3 py-1.5 text-sm outline-none focus:border-[var(--accent)]"
+          />
+        </label>
+        <button type="submit" className="rounded-md bg-[var(--accent)] px-4 py-1.5 text-sm font-medium text-[var(--on-accent)]">
+          Invite
+        </button>
+        {q.bad && <p className="w-full text-sm text-[var(--tone-down)]">That doesn&apos;t look like an email address.</p>}
+      </form>
+
+      <ul className="divide-y divide-[var(--border)] rounded-xl border border-[var(--border)]">
+        {people.map((p) => (
+          <li key={p.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm">
+            <div className="min-w-0">
+              <p className="truncate font-medium">{p.email}</p>
+              <p className="label mt-0.5">{status(p)}</p>
+            </div>
+            {!p.isAdmin && !p.revokedAt && p.id !== me.id && (
+              <form action={removePerson}>
+                <input type="hidden" name="id" value={p.id} />
+                <button
+                  type="submit"
+                  className="rounded-full border border-[var(--border)] px-3 py-1 text-[0.8rem] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                >
+                  Remove
+                </button>
+              </form>
+            )}
+          </li>
+        ))}
+      </ul>
+      <p className="text-sm text-[var(--text-secondary)]">
+        Removing someone stops them signing in. Their portfolio stays in the database until data deletion is built.
+      </p>
+    </div>
+  );
+}
+
+function status(p: Person): string {
+  if (p.revokedAt) return `Removed ${shortDate(p.revokedAt.toISOString().slice(0, 10))}`;
+  const role = p.isAdmin ? "Admin · " : "";
+  if (!p.joined) return `${role}Invited, hasn't signed in yet`;
+  return `${role}Last signed in ${p.lastSeenAt ? shortDate(p.lastSeenAt.toISOString().slice(0, 10)) : "—"}`;
+}

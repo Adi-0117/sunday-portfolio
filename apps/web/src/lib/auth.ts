@@ -4,29 +4,45 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 
-import { authConfig, isAllowed, SESSION_COOKIE } from "./session";
+import { authConfig, sessionEmail, SESSION_COOKIE } from "./session";
+import { type SignedInUser, userFor } from "./users";
+
+/**
+ * The signed-in person, if they're still invited; null when signed out, uninvited, or
+ * the login is off (local use).
+ */
+export async function currentUser(): Promise<SignedInUser | null> {
+  const auth = authConfig();
+  if (auth.mode === "off") return null;
+  // With a login (or a broken one) nothing may be prerendered at build time: decide per
+  // request. The session check also reads the clock.
+  await connection();
+  if (auth.mode === "misconfigured") return null;
+  const email = sessionEmail((await cookies()).get(SESSION_COOKIE)?.value, auth.config);
+  return email ? userFor(email) : null;
+}
 
 /**
  * Which portfolio this request may read. Every page and Server Function that touches
- * portfolio data gets its slug here, so the login is checked next to the data, not only
- * in the proxy. Locally with no login configured the app stays open, as before.
+ * portfolio data gets its slug here, so the login and the invite are checked next to the
+ * data, not only in the proxy. Locally with no login configured the app stays open on
+ * PORTFOLIO_SLUG, as before.
  */
 export async function currentSlug(): Promise<string> {
-  const auth = authConfig();
-  // With a login (or a broken one) nothing may be prerendered at build time: decide per
-  // request. The session check also reads the clock.
-  if (auth.mode !== "off") await connection();
-  if (auth.mode === "misconfigured") throw new Error("Login is not configured; refusing to serve portfolio data.");
-  if (auth.mode === "on") {
-    const cookie = (await cookies()).get(SESSION_COOKIE)?.value;
-    if (!isAllowed(cookie, auth.config)) redirect("/login");
+  const mode = authConfig().mode;
+  if (mode === "off") return process.env.PORTFOLIO_SLUG ?? "demo";
+  if (mode === "misconfigured") {
+    await connection();
+    throw new Error("Login is not configured; refusing to serve portfolio data.");
   }
-  return process.env.PORTFOLIO_SLUG ?? "demo";
+  const user = await currentUser();
+  if (!user) redirect("/login?error=not-allowed");
+  return user.slug;
 }
 
-export async function signedIn(): Promise<boolean> {
-  const auth = authConfig();
-  if (auth.mode !== "on") return false;
-  await connection();
-  return isAllowed((await cookies()).get(SESSION_COOKIE)?.value, auth.config);
+/** For admin pages and actions: the admin, or off to the home page. */
+export async function requireAdmin(): Promise<SignedInUser> {
+  const user = await currentUser();
+  if (!user?.isAdmin) redirect("/");
+  return user;
 }

@@ -1,12 +1,13 @@
 // Google sends the user back here. Check the state, swap the code for an ID token, check
 // the token (our app, unexpired, our nonce, verified email), and sign in only if the email
-// is the one allowed account. Nothing from Google is stored.
+// is invited (lib/users.ts). Only the email is kept; nothing else from Google is stored.
 
 import { timingSafeEqual } from "node:crypto";
 
 import { NextResponse, type NextRequest } from "next/server";
 
 import { authConfig, emailFromIdToken, makeSession, safeNext, SESSION_COOKIE, SESSION_DAYS, STATE_COOKIE } from "@/lib/session";
+import { enter } from "@/lib/users";
 
 const UA = "sunday-portfolio/0.1";
 
@@ -46,11 +47,12 @@ export async function GET(req: NextRequest) {
     const { id_token } = (await tokenRes.json()) as { id_token?: string };
     const email = emailFromIdToken(id_token, { clientId: auth.config.clientId, nonce: state });
     if (!email) return refuse(req, "google");
-    if (email !== auth.config.allowedEmail) return refuse(req, "not-allowed");
+    const user = await enter(email, auth.config.adminEmail);
+    if (!user) return refuse(req, "not-allowed");
 
     const res = NextResponse.redirect(new URL(safeNext(next), req.url));
     res.cookies.delete({ name: STATE_COOKIE, path: "/api/auth" });
-    res.cookies.set(SESSION_COOKIE, makeSession(auth.config.allowedEmail, auth.config.secret), {
+    res.cookies.set(SESSION_COOKIE, makeSession(user.email, auth.config.secret), {
       httpOnly: true,
       secure: req.nextUrl.protocol === "https:",
       sameSite: "lax",

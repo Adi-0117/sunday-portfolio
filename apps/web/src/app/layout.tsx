@@ -1,11 +1,12 @@
 import type { Metadata, Viewport } from "next";
 import { Geist_Mono, Manrope } from "next/font/google";
+import Link from "next/link";
 import { Suspense } from "react";
 
 import { Backdrop } from "@/components/backdrop";
 import { GlossaryProvider } from "@/components/glossary";
 import { SiteNav } from "@/components/site-nav";
-import { signedIn } from "@/lib/auth";
+import { currentUser } from "@/lib/auth";
 
 import "./globals.css";
 
@@ -45,7 +46,24 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
 
 /** Shown only when the login is on and you're signed in. POST, so no link can sign you out. */
 async function SignOut() {
-  if (!(await signedIn())) return null;
+  const user = await currentUser();
+  if (!user) return null;
+  return (
+    <div className="flex items-center gap-2">
+      {user.isAdmin && (
+        <Link
+          href="/people"
+          className="rounded-full px-3 py-1.5 text-[0.84rem] text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)]"
+        >
+          People
+        </Link>
+      )}
+      <SignOutButton />
+    </div>
+  );
+}
+
+function SignOutButton() {
   return (
     <form action="/api/auth/logout" method="post">
       <button

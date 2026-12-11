@@ -32,14 +32,12 @@ GitHub Actions ── 08:00 IST ─────┘ signed "refresh now" ping (pr
 | | `ANTHROPIC_API_KEY`, `SUNDAY_ACCOUNT_SALT` | same as the laptop's `.env` (the salt must match, or account refs won't line up) |
 | | `KITE_API_KEY`, `KITE_API_SECRET` | the *cloud* Kite app's keys (`KITE_CLOUD_*`), once they exist |
 | | `WORKER_TOKEN` | `CLOUD_WORKER_TOKEN` |
-| | `PORTFOLIO_SLUG` | `me` |
 | Vercel env | `DATABASE_URL` | Neon **pooled** connection string (`-pooler`) |
-| | `PORTFOLIO_SLUG` | `me` |
 | | `WORKER_URL` | the Cloud Run URL (`CLOUD_WORKER_URL`) |
 | | `WORKER_TOKEN` | same as Cloud Run |
 | | `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET` | Google OAuth client, type Web application, in project `sundayportfolio` (redirect URI exactly `https://<app>/api/auth/callback`) |
 | | `AUTH_SECRET` | random, 32+ chars (`CLOUD_AUTH_SECRET`) |
-| | `AUTH_ALLOWED_EMAIL` | the one Google account let in (`CLOUD_AUTH_ALLOWED_EMAIL`) |
+| | `AUTH_ALLOWED_EMAIL` | the first admin (`CLOUD_AUTH_ALLOWED_EMAIL`): signs in without an invite and gets the "me" portfolio. Everyone else is invited from `/people` |
 | | `KITE_API_KEY`, `KITE_REDIRECT_URL` | cloud Kite app's key; `https://<app>.vercel.app/api/kite/callback` |
 | GitHub secrets | `WORKER_URL`, `WORKER_TOKEN` | as above |
 

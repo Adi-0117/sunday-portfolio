@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { authConfig, emailFromIdToken, isAllowed, isPublicPath, makeSession, readSession, safeNext } from "./session.ts";
+import { authConfig, emailFromIdToken, isPublicPath, makeSession, mayEnter, readSession, safeNext, sessionEmail } from "./session.ts";
 
 const SECRET = "s".repeat(40);
-const cfg = { clientId: "id", clientSecret: "sec", secret: SECRET, allowedEmail: "me@example.com" };
+const cfg = { clientId: "id", clientSecret: "sec", secret: SECRET, adminEmail: "me@example.com" };
 
 test("a session round-trips and expires", () => {
   const now = 1_800_000_000_000;
@@ -23,9 +23,18 @@ test("tampered, re-signed or garbage cookies are refused", () => {
   for (const junk of [undefined, "", ".", "abc", "a.b.c", `${payload}.`]) assert.equal(readSession(junk, SECRET), null);
 });
 
-test("only the allowed account gets in", () => {
-  assert.ok(isAllowed(makeSession("me@example.com", SECRET), cfg));
-  assert.ok(!isAllowed(makeSession("someone@example.com", SECRET), cfg));
+test("a session names whoever signed in; a forged one names nobody", () => {
+  assert.equal(sessionEmail(makeSession("friend@example.com", SECRET), cfg), "friend@example.com");
+  assert.equal(sessionEmail(makeSession("friend@example.com", "x".repeat(40)), cfg), null);
+});
+
+test("only invited, unrevoked people get in; the admin email starts the list", () => {
+  const admin = "me@example.com";
+  assert.equal(mayEnter("friend@example.com", { revokedAt: null }, admin), "yes");
+  assert.equal(mayEnter("friend@example.com", { revokedAt: new Date() }, admin), "no");
+  assert.equal(mayEnter("stranger@example.com", undefined, admin), "no");
+  assert.equal(mayEnter(admin, undefined, admin), "first-admin");
+  assert.equal(mayEnter(admin, { revokedAt: new Date() }, admin), "no");
 });
 
 test("login is off locally with nothing set, and refused on Vercel unless fully set", () => {
@@ -38,7 +47,7 @@ test("login is off locally with nothing set, and refused on Vercel unless fully 
   assert.equal(authConfig({ ...full, AUTH_SECRET: "short" }).mode, "misconfigured");
   assert.equal(authConfig({ ...full, AUTH_ALLOWED_EMAIL: "not-an-email" }).mode, "misconfigured");
   const on = authConfig(full);
-  assert.ok(on.mode === "on" && on.config.allowedEmail === "me@example.com");
+  assert.ok(on.mode === "on" && on.config.adminEmail === "me@example.com");
 });
 
 const NOW = 1_800_000_000_000;
@@ -83,5 +92,7 @@ test("after login, only go to paths on this site", () => {
 test("public paths are only the login page and the auth routes", () => {
   assert.ok(isPublicPath("/login"));
   assert.ok(isPublicPath("/api/auth/callback"));
-  for (const p of ["/", "/portfolio", "/api/kite/login", "/login/x", "/api/authx"]) assert.ok(!isPublicPath(p), p);
+  assert.ok(isPublicPath("/art/portfolio.webp"));
+  for (const p of ["/", "/portfolio", "/api/kite/login", "/login/x", "/api/authx", "/art/../portfolio", "/art/x.webp/y"])
+    assert.ok(!isPublicPath(p), p);
 });

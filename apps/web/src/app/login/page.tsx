@@ -7,7 +7,7 @@ const ERRORS: Record<string, string> = {
   expired: "That sign-in link expired. Try again.",
   cancelled: "Sign-in was cancelled.",
   google: "Google didn't answer as expected. Try again.",
-  "not-allowed": "This is a private app, and that Google account isn't the one it's for.",
+  "not-allowed": "Sunday is invite-only for now, and that Google account isn't on the list. Ask Adi for an invite.",
 };
 
 export default function LoginPage({ searchParams }: PageProps<"/login">) {

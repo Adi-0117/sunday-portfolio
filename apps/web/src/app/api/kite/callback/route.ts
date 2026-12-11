@@ -19,7 +19,7 @@ function same(a: string, b: string): boolean {
 }
 
 export async function GET(request: NextRequest) {
-  await currentSlug();
+  const slug = await currentSlug();
   const q = request.nextUrl.searchParams;
   const back = new URL("/portfolio", callbackUrl().origin);
   const expected = request.cookies.get("kite_state")?.value ?? "";
@@ -31,6 +31,7 @@ export async function GET(request: NextRequest) {
     return res;
   };
 
+  if (slug !== "me") return done("demo"); // the Kite app is Adi's personal one (see login/route.ts)
   if (!expected || !same(q.get("state") ?? "", expected)) {
     return done("error", "This login didn't start from the Refresh button here. Try the button again.");
   }
@@ -41,9 +42,9 @@ export async function GET(request: NextRequest) {
   try {
     let result: { ok: boolean; error?: string };
     if (remoteWorker()) {
-      result = await callWorker("/kite-sync", { request_token: token }, 180_000);
+      result = await callWorker("/kite-sync", { request_token: token, slug }, 180_000);
     } else {
-      const out = await runWorker(["kite-sync", "--json"], token + "\n", 180_000);
+      const out = await runWorker(["kite-sync", "--json", "--slug", slug], token + "\n", 180_000);
       result = JSON.parse(out.slice(out.lastIndexOf("{\"ok\"")));
     }
     return result.ok ? done("ok") : done("error", result.error);

@@ -8,7 +8,8 @@
 - Never screenshot or snapshot the "me" portfolio into the repo. Browser output belongs outside it; delete it afterwards.
 - Test servers started by Claude use port 3317, not 3100: other local projects (kikailearn-portal) left service workers on 3100 that hijack the page. Stop the server afterwards.
 - Daily refresh steps live in `services/worker/src/sunday_worker/service.py` (`sunday refresh`), shared by `scripts/daily-refresh.ps1` and the cloud worker (`sunday serve`). Cloud setup: `docs/DEPLOY.md`.
-- Pages and Server Functions get the portfolio slug from `currentSlug()` (`lib/auth.ts`), which checks the login. Never read `PORTFOLIO_SLUG` directly in new code.
+- Pages and Server Functions get the portfolio slug from `currentSlug()` (`lib/auth.ts`), which checks the login and the invite (`users` table). Never read `PORTFOLIO_SLUG` directly in new code; it only picks the portfolio locally when the login is off.
+- Multi-user: every worker call that touches personal data takes the signed-in person's slug from the web (`--slug` / `"slug"` in the body). Private tables (`portfolio_imports`, `kite_trade_log`) are keyed by portfolio; laptop-only imports go to "me".
 - `services/worker` is Python 3.12. Venv at `services/worker/.venv`. Run tests with `.venv/Scripts/python -m pytest -q`.
 
 ## Hard rules

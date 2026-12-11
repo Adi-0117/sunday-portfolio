@@ -40,7 +40,6 @@ $settings = [ordered]@{
     ANTHROPIC_API_KEY   = $dotenv["ANTHROPIC_API_KEY"]
     SUNDAY_ACCOUNT_SALT = $dotenv["SUNDAY_ACCOUNT_SALT"]
     WORKER_TOKEN        = $dotenv["CLOUD_WORKER_TOKEN"]
-    PORTFOLIO_SLUG      = "me"
 }
 if ($dotenv["KITE_CLOUD_API_KEY"] -and $dotenv["KITE_CLOUD_API_SECRET"]) {
     $settings["KITE_API_KEY"] = $dotenv["KITE_CLOUD_API_KEY"]

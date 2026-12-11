@@ -19,13 +19,13 @@ export async function ask(question: string): Promise<AskResult> {
   const q = question.trim();
   if (q.length < 3) return { ok: false, error: "Ask a question first." };
   if (q.length > MAX_QUESTION) return { ok: false, error: `Please keep it under ${MAX_QUESTION} characters.` };
-  await currentSlug();
+  const slug = await currentSlug();
   try {
     let out: WorkerAnswer;
     if (remoteWorker()) {
-      out = await callWorker<WorkerAnswer>("/ask", { question: q });
+      out = await callWorker<WorkerAnswer>("/ask", { question: q, slug });
     } else {
-      const { stdout } = await run(workerBin(), ["ask", "--json", "--", q], {
+      const { stdout } = await run(workerBin(), ["ask", "--json", "--slug", slug, "--", q], {
         env: { ...process.env, PYTHONIOENCODING: "utf-8" },
         timeout: 120_000,
         maxBuffer: 4 * 1024 * 1024,

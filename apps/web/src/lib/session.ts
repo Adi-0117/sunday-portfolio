@@ -1,6 +1,7 @@
-// Signed session cookie for the one-person login (Sign in with Google). No database: the
-// cookie holds the account's email and an expiry, signed with AUTH_SECRET (HMAC-SHA256).
-// Pure, so it's unit-tested; the proxy and the server code both use it.
+// Signed session cookie for the invite-only login (Sign in with Google). The cookie holds
+// the account's email and an expiry, signed with AUTH_SECRET (HMAC-SHA256). Who is invited
+// lives in the database (lib/users.ts); this file stays pure, so it's unit-tested. The
+// proxy checks only the signature; lib/auth.ts checks the invite next to the data.
 
 import { createHmac, timingSafeEqual } from "node:crypto";
 
@@ -12,7 +13,7 @@ export type AuthConfig = {
   clientId: string;
   clientSecret: string;
   secret: string;
-  allowedEmail: string; // the one Google account let in, lowercased
+  adminEmail: string; // AUTH_ALLOWED_EMAIL: the first admin (Adi), lowercased
 };
 
 /**
@@ -27,10 +28,10 @@ export function authConfig(env: Record<string, string | undefined> = process.env
     clientId: env.AUTH_GOOGLE_ID ?? "",
     clientSecret: env.AUTH_GOOGLE_SECRET ?? "",
     secret: env.AUTH_SECRET ?? "",
-    allowedEmail: (env.AUTH_ALLOWED_EMAIL ?? "").trim().toLowerCase(),
+    adminEmail: (env.AUTH_ALLOWED_EMAIL ?? "").trim().toLowerCase(),
   };
   const set = Object.values(c).filter(Boolean).length;
-  if (set === 4 && c.secret.length >= 32 && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(c.allowedEmail)) {
+  if (set === 4 && c.secret.length >= 32 && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(c.adminEmail)) {
     return { mode: "on", config: c };
   }
   if (set === 0 && !env.VERCEL) return { mode: "off" };
@@ -61,9 +62,22 @@ export function readSession(cookie: string | undefined, secret: string, now = Da
   }
 }
 
-/** Is this cookie a session for the one allowed account? */
-export function isAllowed(cookie: string | undefined, config: AuthConfig, now = Date.now()): boolean {
-  return readSession(cookie, config.secret, now) === config.allowedEmail;
+/** The signed-in email, if the cookie is a valid session. Whether that email is still invited is lib/users.ts's call. */
+export function sessionEmail(cookie: string | undefined, config: AuthConfig, now = Date.now()): string | null {
+  return readSession(cookie, config.secret, now);
+}
+
+/**
+ * At sign-in: an invited, unrevoked email gets in; the admin email gets in the first time
+ * even with no row (that makes the first admin); everyone else is refused.
+ */
+export function mayEnter(
+  email: string,
+  invite: { revokedAt: Date | null } | undefined,
+  adminEmail: string,
+): "yes" | "first-admin" | "no" {
+  if (invite) return invite.revokedAt ? "no" : "yes";
+  return email === adminEmail ? "first-admin" : "no";
 }
 
 const GOOGLE_ISSUERS = new Set(["https://accounts.google.com", "accounts.google.com"]);
@@ -104,5 +118,7 @@ export function safeNext(next: string | null | undefined): string {
 
 /** Paths that must work while signed out. Everything else needs the session. */
 export function isPublicPath(path: string): boolean {
-  return path === "/login" || path.startsWith("/api/auth/");
+  // /art/ is the stock scenery in public/ (nothing personal); the image optimizer fetches
+  // it without a cookie, so it must not need one.
+  return path === "/login" || path.startsWith("/api/auth/") || /^\/art\/[\w-]+\.webp$/.test(path);
 }

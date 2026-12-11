@@ -61,6 +61,15 @@
 
 Parked until step 2/3: free end-of-day stock prices (option b: try BSE bhavcopy etc. once, honestly) and the 8 AM laptop scheduler (superseded by cloud jobs in step 2).
 
+## Step 3: Sunday for other people (started 2026-12-11)
+Decisions (Adi, 2026-12-11): **invite-only** first (Adi adds emails; Google sign-in); **Adi pays for AI with a per-user daily cap** (about 20 AI questions a day; shared content like Today is written once for everyone); **holdings come from the depository, not the broker**: the CDSL/NSDL CAS lists every stock across every broker, the CAMS/KFintech CAS every fund across every app. Prices update daily for everyone; share counts change when the person uploads a statement (later: CDSL OTP fetch via a partner such as CASParser, no PDF), or taps Refresh for Zerodha. Daily share counts without the person's consent each time need an Account Aggregator licence: not for us. No SIP guessing (dropped 2026-12-11).
+
+- [x] **3a Accounts:** `users` (Google email only, invited by, last seen, removed), invites at `/people` (admins only); `AUTH_ALLOWED_EMAIL` is the first admin and gets "me"; anyone else gets their own `p-<random>` portfolio at first sign-in, with a "what to upload" welcome on Portfolio. The proxy checks only the cookie's signature; `currentSlug()` checks the invite in the DB. Kite stays "me"-only (personal Kite app). Not done: a public demo for signed-out visitors
+- [x] **3b Per-user data:** `portfolio_imports` and `kite_trade_log` keyed by portfolio (migration 0021 moves existing rows to "me"); the worker takes the slug per request (Ask, story questions, statement upload, Zerodha); story cards, threads and the weekly quiz rank by every real portfolio's holdings (one shared quiz; answers already per person). Test: two portfolios never see each other's statements
+- [ ] **3c Getting holdings in:** first-run screen: upload the CDSL/NSDL and CAMS/KFintech statements (any broker, any app); Zerodha connect for Zerodha users (check first that the Kite Connect app may serve other people's accounts); later, evaluate the CDSL OTP fetch partner
+- [ ] **3d AI costs:** `llm_traces` records the user; per-user daily cap with a clear message when reached; a cost-per-user view for Adi
+- [ ] **3e Privacy (DPDP Act):** consent at sign-up, a plain privacy page, "export my data" and "delete my data", nothing personal in logs; Adi is the only admin
+
 ## Phase 1: "What do I actually own?" (W1–W4)
 
 **W1: Import pipeline (worker)** ← *scaffolded*

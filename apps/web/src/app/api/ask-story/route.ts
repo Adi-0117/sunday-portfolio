@@ -38,7 +38,7 @@ function fail(error: string) {
 }
 
 export async function POST(request: Request) {
-  await currentSlug();
+  const slug = await currentSlug();
   let body: { kind?: unknown; ref?: unknown; question?: unknown };
   try {
     body = await request.json();
@@ -61,7 +61,7 @@ export async function POST(request: Request) {
           "Content-Type": "application/json",
           "X-Worker-Token": process.env.WORKER_TOKEN ?? "",
         },
-        body: JSON.stringify({ kind, ref, question }),
+        body: JSON.stringify({ kind, ref, question, slug }),
         signal: AbortSignal.timeout(TIMEOUT_MS),
         cache: "no-store",
       });
@@ -73,7 +73,7 @@ export async function POST(request: Request) {
   }
 
   // Local: run the worker and pass its lines through as they come.
-  const child = spawn(workerBin(), ["ask-story", "--stream", "--kind", kind, "--ref", ref, "--", question], {
+  const child = spawn(workerBin(), ["ask-story", "--stream", "--kind", kind, "--ref", ref, "--slug", slug, "--", question], {
     env: { ...process.env, PYTHONIOENCODING: "utf-8" },
     windowsHide: true,
   });

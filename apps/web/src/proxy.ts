@@ -1,10 +1,11 @@
-// First gate for the one-person login: every page and API route needs a valid session,
-// except the login page and the Google sign-in routes. Pages and Server Functions check
-// again next to the data (lib/auth.ts), so this is not the only line of defence.
+// First gate for the invite-only login: every page and API route needs a validly signed,
+// unexpired session, except the login page and the Google sign-in routes. Whether that
+// person is still invited, and whose portfolio they see, is checked next to the data
+// (lib/auth.ts reads the database; the proxy doesn't).
 
 import { NextResponse, type NextRequest } from "next/server";
 
-import { authConfig, isAllowed, isPublicPath, SESSION_COOKIE } from "@/lib/session";
+import { authConfig, isPublicPath, sessionEmail, SESSION_COOKIE } from "@/lib/session";
 
 export function proxy(req: NextRequest) {
   const auth = authConfig();
@@ -13,7 +14,7 @@ export function proxy(req: NextRequest) {
     return new NextResponse("Login is not configured for this deployment.", { status: 503 });
   }
   const path = req.nextUrl.pathname;
-  if (isPublicPath(path) || isAllowed(req.cookies.get(SESSION_COOKIE)?.value, auth.config)) {
+  if (isPublicPath(path) || sessionEmail(req.cookies.get(SESSION_COOKIE)?.value, auth.config)) {
     return NextResponse.next();
   }
   if (path.startsWith("/api/")) return new NextResponse("Sign in first.", { status: 401 });

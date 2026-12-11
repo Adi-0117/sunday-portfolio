@@ -34,12 +34,18 @@ def require_token(x_worker_token: str | None = Header(default=None)) -> None:
         raise HTTPException(status_code=401, detail="unauthorized")
 
 
+# Whose portfolio: the web app sends the signed-in person's slug (it checked the login).
+Slug = Field(pattern=r"^[a-z0-9-]{1,40}$")
+
+
 class AskIn(BaseModel):
     question: str = Field(min_length=3, max_length=500)
+    slug: str = Slug
 
 
 class AskStoryIn(BaseModel):
     question: str = Field(min_length=3, max_length=500)
+    slug: str = Slug
     kind: str = Field(pattern=r"^(world|company)$")
     ref: str = Field(min_length=1, max_length=20, pattern=r"^[A-Za-z0-9]+$")
 
@@ -49,10 +55,12 @@ class StatementIn(BaseModel):
 
     password: str = Field(min_length=1, max_length=64, repr=False)
     pdf_b64: str = Field(min_length=8, max_length=5_600_000, repr=False)
+    slug: str = Slug
 
 
 class KiteIn(BaseModel):
     request_token: str = Field(pattern=r"^[A-Za-z0-9]{8,64}$")
+    slug: str = Slug
 
 
 class RefreshIn(BaseModel):
@@ -68,14 +76,14 @@ def health() -> dict:
 def ask(body: AskIn) -> dict:
     from .cli import ask_json
 
-    return ask_json(body.question)
+    return ask_json(body.question, body.slug)
 
 
 @app.post("/ask-story", dependencies=[Depends(require_token)])
 def ask_story(body: AskStoryIn) -> dict:
     from .cli import ask_story_json
 
-    return ask_story_json(body.kind, body.ref, body.question)
+    return ask_story_json(body.kind, body.ref, body.question, body.slug)
 
 
 @app.post("/ask-story/stream", dependencies=[Depends(require_token)])
@@ -88,7 +96,7 @@ def ask_story_stream(body: AskStoryIn) -> StreamingResponse:
 
     def work() -> None:
         try:
-            steps.put({"step": "done", "result": ask_story_json(body.kind, body.ref, body.question, progress=steps.put)})
+            steps.put({"step": "done", "result": ask_story_json(body.kind, body.ref, body.question, body.slug, progress=steps.put)})
         except Exception as e:
             log.exception("ask-story failed")
             steps.put({"step": "error", "error": f"{type(e).__name__}"})
@@ -119,7 +127,7 @@ def import_statement_route(body: StatementIn) -> dict:
     if not _refresh_lock.acquire(blocking=False):  # never alongside a refresh: both rebuild the portfolio
         return {"ok": False, "error": "The daily refresh is running. Try again in a few minutes."}
     try:
-        return import_statement(pdf, body.password)
+        return import_statement(pdf, body.password, body.slug)
     finally:
         _refresh_lock.release()
 
@@ -128,7 +136,7 @@ def import_statement_route(body: StatementIn) -> dict:
 def kite(body: KiteIn) -> dict:
     from .cli import kite_sync
 
-    return kite_sync(body.request_token)
+    return kite_sync(body.request_token, body.slug)
 
 
 @app.post("/refresh", dependencies=[Depends(require_token)])

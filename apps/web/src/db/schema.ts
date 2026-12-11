@@ -21,7 +21,7 @@ import {
 const money = (name: string) => numeric(name, { precision: 20, scale: 2, mode: "number" });
 const qty = (name: string) => numeric(name, { precision: 24, scale: 6, mode: "number" });
 
-/** One row per portfolio: "demo" is public and seeded; "me" only ever exists locally. */
+/** One row per portfolio: "demo" is seeded; "me" is Adi's; each invited person gets their own. */
 export const portfolios = pgTable("portfolios", {
   id: serial("id").primaryKey(),
   slug: text("slug").notNull().unique(),
@@ -29,6 +29,24 @@ export const portfolios = pgTable("portfolios", {
   isDemo: boolean("is_demo").notNull().default(false),
   asOf: date("as_of", { mode: "string" }),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/**
+ * Who may sign in. Invite-only: an admin adds the email, and the person's own portfolio is
+ * made at their first sign-in. AUTH_ALLOWED_EMAIL is the first admin (Adi, portfolio "me").
+ * Only the Google email is kept: no name, photo or Google ID.
+ */
+export const users = pgTable("users", {
+  id: serial("id").primaryKey(),
+  email: text("email").notNull().unique(), // lowercased
+  portfolioId: integer("portfolio_id")
+    .unique()
+    .references(() => portfolios.id), // null until the first sign-in
+  isAdmin: boolean("is_admin").notNull().default(false),
+  invitedBy: integer("invited_by"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  lastSeenAt: timestamp("last_seen_at", { withTimezone: true }),
+  revokedAt: timestamp("revoked_at", { withTimezone: true }), // set = can't sign in
 });
 
 /** Anything you can own, keyed by ISIN (the global security ID). */
@@ -420,27 +438,37 @@ export const storyThreads = pgTable("story_threads", {
 
 /**
  * The private, PII-free summary of each imported statement (CAS, tradebook, Zerodha
- * snapshot): what `sunday load --me` merges. Kept here rather than only as files on the
+ * snapshot): what `sunday load --slug <portfolio>` merges. Kept here rather than only as files on the
  * laptop so the cloud worker can re-merge after a Zerodha refresh. No PAN, folio or demat
  * numbers: importers strip those before this point.
  */
 export const portfolioImports = pgTable(
   "portfolio_imports",
   {
+    portfolioId: integer("portfolio_id")
+      .notNull()
+      .references(() => portfolios.id, { onDelete: "cascade" }),
     source: text("source").notNull(), // "cams", "cdsl", "zerodha_tradebook", "kite", ...
     asOf: date("as_of", { mode: "string" }).notNull(),
     data: jsonb("data").notNull(), // the normalized Portfolio model
     importedAt: timestamp("imported_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [primaryKey({ columns: [t.source, t.asOf] })],
+  (t) => [primaryKey({ columns: [t.portfolioId, t.source, t.asOf] })],
 );
 
 /** Every trade and fund order seen at a Zerodha refresh (keys are salted hashes, no IDs). */
-export const kiteTradeLog = pgTable("kite_trade_log", {
-  key: text("key").primaryKey(),
-  entry: jsonb("entry").notNull(),
-  seenAt: timestamp("seen_at", { withTimezone: true }).notNull().defaultNow(),
-});
+export const kiteTradeLog = pgTable(
+  "kite_trade_log",
+  {
+    portfolioId: integer("portfolio_id")
+      .notNull()
+      .references(() => portfolios.id, { onDelete: "cascade" }),
+    key: text("key").notNull(),
+    entry: jsonb("entry").notNull(),
+    seenAt: timestamp("seen_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.portfolioId, t.key] })],
+);
 
 // ---------------------------------------------------------------- Today: the daily dose
 

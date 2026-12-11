@@ -19,7 +19,7 @@ export type StatementResult =
 const fail = (error: string) => Response.json({ ok: false, error } satisfies StatementResult);
 
 export async function POST(request: Request) {
-  await currentSlug();
+  const slug = await currentSlug();
   let form: FormData;
   try {
     form = await request.formData();
@@ -34,7 +34,7 @@ export async function POST(request: Request) {
   const pdf = Buffer.from(await file.arrayBuffer());
   if (pdf.subarray(0, 4).toString("latin1") !== "%PDF") return fail("That isn't a PDF.");
 
-  const body = { password, pdf_b64: pdf.toString("base64") };
+  const body = { password, pdf_b64: pdf.toString("base64"), slug };
   try {
     const out = remoteWorker()
       ? await callWorker<StatementResult>("/import-statement", body, 170_000)

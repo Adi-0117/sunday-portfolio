@@ -17,6 +17,7 @@ import argparse
 import getpass
 import json
 import os
+import re
 import sys
 from datetime import date
 from pathlib import Path
@@ -28,6 +29,17 @@ from .models import Portfolio
 
 REPO_ROOT = Path(__file__).resolve().parents[4]
 PRIVATE_DIR = REPO_ROOT / "private" / "portfolio"
+LAPTOP_SLUG = "me"  # laptop imports (import-cas, import-tradebook) are Adi's
+SLUG_RE = re.compile(r"^[a-z0-9-]{1,40}$")  # what the web app hands us: "me" or "p-<random>"
+# Holdings that steer the shared daily work (which stories get cards, quiz questions,
+# threads): every real portfolio's, or the demo's when there are none (CI, a fresh laptop).
+# Ranking stays in the database; models only ever see the story text.
+HELD = """
+  SELECT h.isin, h.value, i.kind FROM holdings h
+  JOIN portfolios p ON p.id = h.portfolio_id JOIN instruments i ON i.isin = h.isin
+  WHERE NOT p.is_demo OR NOT EXISTS (SELECT 1 FROM portfolios q
+                                     JOIN holdings x ON x.portfolio_id = q.id WHERE NOT q.is_demo)
+"""
 DEMO_FILE = REPO_ROOT / "data" / "demo" / "portfolio.json"
 
 
@@ -97,13 +109,14 @@ def cmd_summary(args: argparse.Namespace) -> int:
     return 0
 
 
-def save_private(portfolio: Portfolio) -> None:
+def save_private(portfolio: Portfolio, slug: str = LAPTOP_SLUG) -> None:
     """Statement summaries live in the database (the cloud worker reads them from there)."""
     from .db import connect
-    from .private_store import save_import
+    from .private_store import ensure_portfolio, save_import
 
     with connect() as conn:
-        save_import(conn, portfolio)
+        ensure_portfolio(conn, slug)
+        save_import(conn, slug, portfolio)
 
 
 KITE_LOG = PRIVATE_DIR / "kite-trades.jsonl"  # old local trade log; `upload-private` moves it
@@ -115,19 +128,19 @@ def cmd_upload_private(args: argparse.Namespace) -> int:
     from .private_store import upload_files
 
     with connect() as conn:
-        n, t = upload_files(conn, PRIVATE_DIR, KITE_LOG)
+        n, t = upload_files(conn, LAPTOP_SLUG, PRIVATE_DIR, KITE_LOG)
     print(f"Saved {n} statement summaries and {t} new trade-log entries to the database.")
     return 0
 
 
 def cmd_kite_sync(args: argparse.Namespace) -> int:
     """One Zerodha refresh: request token on stdin (never argv) -> snapshot + trades -> reload."""
-    out = kite_sync(sys.stdin.readline().strip())
+    out = kite_sync(sys.stdin.readline().strip(), args.slug)
     print(json.dumps(out) if args.json else (out.get("error") or out))
     return 0 if out["ok"] else 1
 
 
-def kite_sync(request_token: str) -> dict:
+def kite_sync(request_token: str, slug: str) -> dict:
     """Exchange the one-time token, read holdings and trades, end the session, reload.
     Returns {"ok": bool, ...}. The Zerodha access token lives only inside this call."""
     from datetime import date as _date
@@ -150,6 +163,8 @@ def kite_sync(request_token: str) -> dict:
         return done(False, error="KITE_API_KEY and KITE_API_SECRET are not set")
     if not request_token.isalnum():
         return done(False, error="no request token received")
+    if not SLUG_RE.match(slug):
+        return done(False, error="unknown portfolio")
     try:
         token = open_session(request_token)
         try:
@@ -169,11 +184,11 @@ def kite_sync(request_token: str) -> dict:
             isin_of.setdefault(sym, isin)
     entries = trade_log_entries(raw, today, isin_of)
     with connect() as conn:
-        save_import(conn, snap)
-        new = append_trades(conn, entries)
+        save_import(conn, slug, snap)
+        new = append_trades(conn, slug, entries)
     unmapped = sum(1 for t in raw["trades"] if t.get("tradingsymbol") not in isin_of)
 
-    rc, notes = reload_me()
+    rc, notes = reload(slug)
     if unmapped:
         notes.append(f"warning: {unmapped} of today's trades had a symbol we couldn't match to a stock")
     if rc != 0:
@@ -194,12 +209,17 @@ def cmd_load(args: argparse.Namespace) -> int:
         from .kite import log_transactions
         from .private_store import latest_imports, read_trades
 
-        slug, name = "me", "My portfolio"
+        slug = args.slug
+        if not SLUG_RE.match(slug):
+            print(f"Not a portfolio name: {slug!r}", file=sys.stderr)
+            return 1
         with connect() as conn:
-            found, log = latest_imports(conn), read_trades(conn)
+            name = (conn.execute("SELECT name FROM portfolios WHERE slug = %s", (slug,)).fetchone()
+                    or ("My portfolio",))[0]
+            found, log = latest_imports(conn, slug), read_trades(conn, slug)
         if not found:
-            print("No statements imported yet. Run `sunday import-cas` (or `sunday upload-private` once "
-                  "to move older imports from private/portfolio into the database).", file=sys.stderr)
+            print("No statements imported yet. Upload one in the app, or run `sunday import-cas` "
+                  "(laptop, portfolio \"me\").", file=sys.stderr)
             return 1
         labels = [label for label, _ in found]
         p = merge([part for _, part in found], stock_log=log_transactions(log, "stock"),
@@ -232,14 +252,14 @@ def cmd_load(args: argparse.Namespace) -> int:
     return 0
 
 
-def reload_me() -> tuple[int, list[str]]:
-    """Rebuild "me" from the saved statement summaries; returns (exit code, notes)."""
+def reload(slug: str) -> tuple[int, list[str]]:
+    """Rebuild one portfolio from its saved statement summaries; returns (exit code, notes)."""
     import contextlib
     import io
 
     buf_out, buf_err = io.StringIO(), io.StringIO()
     with contextlib.redirect_stdout(buf_out), contextlib.redirect_stderr(buf_err):
-        rc = cmd_load(argparse.Namespace(demo=False, no_navs=False))
+        rc = cmd_load(argparse.Namespace(demo=False, slug=slug, no_navs=False))
     notes = [ln.strip().removeprefix("warning: ").removeprefix("note: ")
              for ln in (buf_out.getvalue() + buf_err.getvalue()).splitlines()
              if ln.strip().startswith(("note:", "warning:"))]
@@ -249,7 +269,7 @@ def reload_me() -> tuple[int, list[str]]:
 MAX_STATEMENT_BYTES = 4 * 1024 * 1024
 
 
-def import_statement(pdf: bytes, password: str) -> dict:
+def import_statement(pdf: bytes, password: str, slug: str) -> dict:
     """A CAS PDF uploaded from the app: read in memory (never written anywhere), PII stripped
     by the importer, the summary saved like a laptop import, then the portfolio reloaded.
     Errors never echo the password or the statement's contents."""
@@ -257,8 +277,10 @@ def import_statement(pdf: bytes, password: str) -> dict:
 
     from .cas_import import import_cas_file
     from .db import connect
-    from .private_store import save_import
+    from .private_store import NoPortfolio, save_import
 
+    if not SLUG_RE.match(slug):
+        return {"ok": False, "error": "Unknown portfolio."}
     if not pdf.startswith(b"%PDF") or len(pdf) > MAX_STATEMENT_BYTES:
         return {"ok": False, "error": "That doesn't look like a statement PDF (or it's over 4 MB)."}
     if not password or len(password) > 64:
@@ -269,9 +291,12 @@ def import_statement(pdf: bytes, password: str) -> dict:
         wrong = "password" in str(e).lower() or "decrypt" in str(e).lower()
         return {"ok": False, "error": "That password didn't open the statement." if wrong
                 else "Couldn't read that statement. Is it a CAMS, KFintech, CDSL or NSDL CAS PDF?"}
-    with connect() as conn:
-        save_import(conn, portfolio)
-    rc, notes = reload_me()
+    try:
+        with connect() as conn:
+            save_import(conn, slug, portfolio)
+    except NoPortfolio:
+        return {"ok": False, "error": "Unknown portfolio."}
+    rc, notes = reload(slug)
     if rc != 0:
         return {"ok": False, "error": "The statement was saved, but reloading the portfolio failed.", "notes": notes}
     return {"ok": True, "source": portfolio.sources[0].value, "as_of": portfolio.as_of.isoformat(),
@@ -279,13 +304,13 @@ def import_statement(pdf: bytes, password: str) -> dict:
 
 
 def cmd_import_statement(args: argparse.Namespace) -> int:
-    """For the web app: {"password", "pdf_b64"} as JSON on stdin (never argv)."""
+    """For the web app: {"password", "pdf_b64", "slug"} as JSON on stdin (never argv)."""
     import base64
 
     try:
         body = json.loads(sys.stdin.read())
         pdf = base64.b64decode(body["pdf_b64"], validate=True)
-        out = import_statement(pdf, str(body["password"]))
+        out = import_statement(pdf, str(body["password"]), str(body["slug"]))
     except (ValueError, KeyError, TypeError):
         out = {"ok": False, "error": "That upload didn't make sense."}
     sys.stdout.write(json.dumps(out))
@@ -805,11 +830,7 @@ def cmd_story_cards(args: argparse.Namespace) -> int:
         # Which stories: recent, not tips, mentioning a company you hold (directly or via a
         # fund). Picking them uses your holdings, but that happens here, locally.
         cur.execute(
-            """
-            WITH me AS (
-              SELECT h.isin, h.value, i.kind FROM holdings h
-              JOIN portfolios p ON p.id = h.portfolio_id JOIN instruments i ON i.isin = h.isin
-              WHERE p.slug = %s),
+            "WITH me AS (" + HELD + """),
             latest AS (SELECT fund_isin, max(as_of) a FROM fund_disclosures GROUP BY 1),
             exposure AS (
               SELECT isin, sum(amt) amt FROM (
@@ -836,7 +857,7 @@ def cmd_story_cards(args: argparse.Namespace) -> int:
             WHERE k.cluster_id IS NULL OR %s
             ORDER BY c.touched DESC, c.newest DESC LIMIT %s
             """,
-            (os.environ.get("PORTFOLIO_SLUG", "me"), args.force, args.top),
+            (args.force, args.top),
         )
         todo = cur.fetchall()
         for cluster, item_id, title, snippet, source, names in todo:
@@ -1302,7 +1323,7 @@ def cmd_eval_retrieval(args: argparse.Namespace) -> int:
 
 def cmd_ask(args: argparse.Namespace) -> int:
     """Answer a question from indexed documents (+ your portfolio for personal questions)."""
-    out = ask_json(args.question)
+    out = ask_json(args.question, args.slug)
     if args.json:
         sys.stdout.write(json.dumps(out, ensure_ascii=False))
         return 0
@@ -1318,12 +1339,12 @@ def cmd_ask(args: argparse.Namespace) -> int:
     return 0
 
 
-def ask_json(question: str) -> dict:
+def ask_json(question: str, slug: str) -> dict:
     from .ask import answer
     from .db import connect
 
     with connect() as conn:
-        out = answer(conn, question, slug=os.environ.get("PORTFOLIO_SLUG", "me"))
+        out = answer(conn, question, slug=slug)
         cur = conn.cursor()
         cur.execute("SELECT coalesce(sum(cost_usd), 0) FROM llm_traces WHERE subject = %s "
                     "AND created_at > now() - interval '5 minutes'", (question[:120],))
@@ -1331,7 +1352,7 @@ def ask_json(question: str) -> dict:
     return out
 
 
-def ask_story_json(kind: str, ref: str, question: str, progress=None) -> dict:
+def ask_story_json(kind: str, ref: str, question: str, slug: str, progress=None) -> dict:
     from .db import connect
     from .story_ask import _quiet, answer_story, company_docs, world_docs
 
@@ -1342,7 +1363,7 @@ def ask_story_json(kind: str, ref: str, question: str, progress=None) -> dict:
             company_docs(conn, ref) if kind == "company" else None)
         if story is None:
             return {"error": "That story isn't available any more."}
-        out = answer_story(conn, question, story, slug=os.environ.get("PORTFOLIO_SLUG", "me"), progress=progress)
+        out = answer_story(conn, question, story, slug=slug, progress=progress)
         out.pop("source_text", None)
         cur = conn.cursor()
         cur.execute("SELECT coalesce(sum(cost_usd), 0) FROM llm_traces WHERE subject = %s "
@@ -1359,11 +1380,11 @@ def cmd_ask_story(args: argparse.Namespace) -> int:
             sys.stdout.flush()
 
         try:
-            emit({"step": "done", "result": ask_story_json(args.kind, args.ref, args.question, progress=emit)})
+            emit({"step": "done", "result": ask_story_json(args.kind, args.ref, args.question, args.slug, progress=emit)})
         except Exception as e:  # noqa: BLE001 - the page needs a last line either way
             emit({"step": "error", "error": f"{type(e).__name__}: {e}"[:300]})
         return 0
-    out = ask_story_json(args.kind, args.ref, args.question)
+    out = ask_story_json(args.kind, args.ref, args.question, args.slug)
     if args.json:
         sys.stdout.write(json.dumps(out, ensure_ascii=False))
         return 0
@@ -1492,11 +1513,7 @@ def cmd_quiz(args: argparse.Namespace) -> int:
         # Stories this week that have a shown card, most money touched first. Ranking uses
         # your holdings, locally; the model sees only the story text.
         cur.execute(
-            """
-            WITH me AS (
-              SELECT h.isin, h.value, i.kind FROM holdings h
-              JOIN portfolios p ON p.id = h.portfolio_id JOIN instruments i ON i.isin = h.isin
-              WHERE p.slug = %s),
+            "WITH me AS (" + HELD + """),
             latest AS (SELECT fund_isin, max(as_of) a FROM fund_disclosures GROUP BY 1),
             exposure AS (
               SELECT isin, sum(amt) amt FROM (
@@ -1515,7 +1532,7 @@ def cmd_quiz(args: argparse.Namespace) -> int:
               AND (q.id IS NULL OR %s)
             ORDER BY touched DESC, n.published_at DESC LIMIT %s
             """,
-            (os.environ.get("PORTFOLIO_SLUG", "me"), week, week, args.force, room),
+            (week, week, args.force, room),
         )
         todo = cur.fetchall()
         if not todo:
@@ -1552,11 +1569,7 @@ def cmd_story_threads(args: argparse.Namespace) -> int:
         cur = conn.cursor()
         # Companies you hold (directly or via funds), most money first; ranking stays local.
         cur.execute(
-            """
-            WITH me AS (
-              SELECT h.isin, h.value, i.kind FROM holdings h
-              JOIN portfolios p ON p.id = h.portfolio_id JOIN instruments i ON i.isin = h.isin
-              WHERE p.slug = %s),
+            "WITH me AS (" + HELD + """),
             latest AS (SELECT fund_isin, max(as_of) a FROM fund_disclosures GROUP BY 1),
             exposure AS (
               SELECT isin, sum(amt) amt FROM (
@@ -1575,7 +1588,7 @@ def cmd_story_threads(args: argparse.Namespace) -> int:
               AND n.id = coalesce(n.cluster_id, n.id)  -- one item per story
             ORDER BY e.amt DESC, n.published_at
             """,
-            (os.environ.get("PORTFOLIO_SLUG", "me"),),
+            (),
         )
         by_isin: dict[str, list[Chapter]] = defaultdict(list)
         names, amounts = {}, {}
@@ -1687,6 +1700,7 @@ def main(argv: list[str] | None = None) -> int:
 
     ks = sub.add_parser("kite-sync", help="Refresh from Zerodha (request token on stdin; used by the web app)")
     ks.add_argument("--json", action="store_true")
+    ks.add_argument("--slug", required=True, help="whose portfolio the Zerodha data goes into")
     ks.set_defaults(fn=cmd_kite_sync)
 
     tb = sub.add_parser("import-tradebook", help="Zerodha tradebook CSV/XLSX(s) -> stock buy history")
@@ -1700,7 +1714,8 @@ def main(argv: list[str] | None = None) -> int:
 
     ld = sub.add_parser("load", help="Merge imports and write them to the database")
     which = ld.add_mutually_exclusive_group(required=True)
-    which.add_argument("--me", action="store_true", help="your private imports")
+    which.add_argument("--slug", help='a private portfolio from its saved imports ("me" is Adi\'s)')
+    which.add_argument("--me", dest="slug", action="store_const", const=LAPTOP_SLUG, help="same as --slug me")
     which.add_argument("--demo", action="store_true", help="the public demo portfolio")
     ld.add_argument("--no-navs", action="store_true", help="skip the AMFI price refresh")
     ld.set_defaults(fn=cmd_load)
@@ -1811,6 +1826,7 @@ def main(argv: list[str] | None = None) -> int:
     ak = sub.add_parser("ask", help="Ask anything (documents + your portfolio)")
     ak.add_argument("question")
     ak.add_argument("--json", action="store_true", help="machine-readable output for the web app")
+    ak.add_argument("--slug", default=LAPTOP_SLUG, help="whose portfolio personal questions use")
     ak.set_defaults(fn=cmd_ask)
 
     ast = sub.add_parser("ask-story", help="Ask about one story (Today story id or company ISIN)")
@@ -1819,6 +1835,7 @@ def main(argv: list[str] | None = None) -> int:
     ast.add_argument("question")
     ast.add_argument("--json", action="store_true")
     ast.add_argument("--stream", action="store_true", help="one JSON line per step (for the web page)")
+    ast.add_argument("--slug", default=LAPTOP_SLUG, help="whose portfolio personal questions use")
     ast.set_defaults(fn=cmd_ask_story)
 
     esa = sub.add_parser("eval-story-ask", help="Run the ask-about-a-story eval")

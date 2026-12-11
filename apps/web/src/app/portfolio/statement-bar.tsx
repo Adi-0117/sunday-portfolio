@@ -1,4 +1,4 @@
-import { desc, inArray } from "drizzle-orm";
+import { and, desc, eq, inArray } from "drizzle-orm";
 
 import { db, schema } from "@/db";
 import { shortDate } from "@/lib/format";
@@ -9,11 +9,13 @@ const FUNDS = ["cams", "kfintech"];
 const DEMAT = ["cdsl", "nsdl"];
 
 /** The latest statements behind the portfolio (funds and demat), and the upload. Server component. */
-export async function StatementBar() {
+export async function StatementBar({ slug }: { slug: string }) {
+  const { portfolioImports: pi, portfolios } = schema;
   const rows = await db
-    .select({ source: schema.portfolioImports.source, asOf: schema.portfolioImports.asOf })
-    .from(schema.portfolioImports)
-    .where(inArray(schema.portfolioImports.source, [...FUNDS, ...DEMAT]))
+    .select({ source: pi.source, asOf: pi.asOf })
+    .from(pi)
+    .innerJoin(portfolios, eq(portfolios.id, pi.portfolioId))
+    .where(and(eq(portfolios.slug, slug), inArray(pi.source, [...FUNDS, ...DEMAT])))
     .orderBy(desc(schema.portfolioImports.asOf));
   const funds = rows.find((r) => FUNDS.includes(r.source))?.asOf;
   const demat = rows.find((r) => DEMAT.includes(r.source))?.asOf;
