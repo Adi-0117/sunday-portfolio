@@ -88,8 +88,6 @@ export const transactions = pgTable(
     amount: money("amount"),
     units: qty("units"),
     price: qty("price"),
-    /** An expected SIP instalment the statement doesn't show yet (sip_estimate.py); replaced on the next statement. */
-    estimated: boolean("estimated").notNull().default(false),
   },
   (t) => [index("transactions_portfolio_isin_date").on(t.portfolioId, t.isin, t.date)],
 );

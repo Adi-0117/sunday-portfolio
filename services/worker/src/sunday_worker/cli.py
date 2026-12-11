@@ -224,28 +224,11 @@ def cmd_load(args: argparse.Namespace) -> int:
                     print(f"Updated {store(conn, latest())} stock prices from BSE")
                 except (Blocked, OSError) as e:
                     print(f"Stock prices not updated ({e}); run `sunday stock-prices` later", file=sys.stderr)
-        if not args.demo:
-            from .sip_estimate import apply_estimates
-
-            est = apply_estimates(conn, slug)
-            if est:
-                print(f"note: added {len(est)} estimated SIP instalment(s) since the last statement")
         for w in p.warnings:
             if w.startswith("note: "):
                 print(f"  {w}")
             else:
                 print(f"  warning: {w}", file=sys.stderr)
-    return 0
-
-
-def cmd_sip_estimates(args: argparse.Namespace) -> int:
-    """Recompute estimated SIP instalments (daily, after fund prices)."""
-    from .db import connect
-    from .sip_estimate import apply_estimates
-
-    with connect() as conn:
-        est = apply_estimates(conn, os.environ.get("PORTFOLIO_SLUG", "me"))
-    print(f"{len(est)} estimated SIP instalment(s) since the last statement")
     return 0
 
 
@@ -1695,9 +1678,6 @@ def main(argv: list[str] | None = None) -> int:
     sv.add_argument("--host", default="127.0.0.1")
     sv.add_argument("--port", type=int, default=7860)
     sv.set_defaults(fn=cmd_serve)
-
-    se = sub.add_parser("sip-estimates", help="Recompute estimated SIP instalments since the last statement")
-    se.set_defaults(fn=cmd_sip_estimates)
 
     ist = sub.add_parser("import-statement", help="For the web app: CAS PDF + password as JSON on stdin")
     ist.set_defaults(fn=cmd_import_statement)

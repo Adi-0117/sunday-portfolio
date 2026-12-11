@@ -60,7 +60,7 @@ async function PortfolioContent({ searchParams }: { searchParams: PageProps<"/po
       {!p.isDemo && (
         <div className="space-y-3">
           <ZerodhaBar slug={slug} outcome={one(q.kite)} msg={one(q.msg)} />
-          <StatementBar slug={slug} />
+          <StatementBar />
         </div>
       )}
       {p.isDemo && (

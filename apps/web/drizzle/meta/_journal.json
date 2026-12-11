@@ -141,6 +141,13 @@
       "when": 1796964493031,
       "tag": "0019_special_blob",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1796967449305,
+      "tag": "0020_nebulous_the_santerians",
+      "breakpoints": true
     }
   ]
 }

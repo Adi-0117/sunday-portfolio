@@ -52,10 +52,9 @@ export function StatementUpload({ nudge }: { nudge: boolean }) {
           {open && (
             <form ref={form} onSubmit={upload} className="space-y-3">
               <p className="text-[var(--text-secondary)]">
-                Get a <strong className="text-[var(--text-primary)]">detailed</strong> CAS (with transactions) from
-                camsonline.com → Statements → CAS. It arrives by email as a PDF with the password you chose. The PDF is
-                read once and thrown away; only your holdings and transactions are kept, without PAN, folio or contact
-                details.
+                Any CAS PDF works: CDSL or NSDL (stocks, from any broker) and CAMS or KFintech (mutual funds, from any
+                app). They arrive by email each month you have activity. The PDF is read once and thrown away; only your
+                holdings and transactions are kept, without PAN, folio or contact details.
               </p>
               <div className="flex flex-wrap gap-2">
                 <input
