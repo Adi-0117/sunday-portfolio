@@ -134,6 +134,13 @@
       "when": 1796884914230,
       "tag": "0018_demonic_invisible_woman",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1796964493031,
+      "tag": "0019_special_blob",
+      "breakpoints": true
     }
   ]
 }

@@ -123,3 +123,36 @@ def test_ask_story_stream_ends_with_an_error_line(client, monkeypatch):
     r = client.post("/ask-story/stream", json={"kind": "world", "ref": "7", "question": "Why?"}, headers=auth())
     last = json.loads(r.text.splitlines()[-1])
     assert last == {"step": "error", "error": "RuntimeError"}  # no message leaks
+
+
+def test_statement_upload_needs_the_token_and_never_echoes_the_password(client, monkeypatch):
+    import base64
+
+    seen = {}
+
+    def fake(pdf, password):
+        seen["pdf"], seen["pw"] = pdf, password
+        return {"ok": False, "error": "That password didn't open the statement."}
+
+    monkeypatch.setattr(cli, "import_statement", fake)
+    body = {"password": "SECRETPW1", "pdf_b64": base64.b64encode(b"%PDF-1.4 test").decode()}
+    assert client.post("/import-statement", json=body).status_code == 401
+    r = client.post("/import-statement", json=body, headers=auth())
+    assert r.status_code == 200 and "SECRETPW1" not in r.text
+    assert seen == {"pdf": b"%PDF-1.4 test", "pw": "SECRETPW1"}
+    bad = client.post("/import-statement", json={**body, "pdf_b64": "not base64!!"}, headers=auth())
+    assert bad.json()["ok"] is False
+    assert client.post("/import-statement", json={**body, "password": ""}, headers=auth()).status_code == 422
+
+
+def test_statement_errors_never_quote_the_pdf_or_password(monkeypatch):
+    from sunday_worker import cas_import
+
+    def boom(f, pw):
+        raise ValueError(f"bad file for PAN ABCDE1234F with {pw}")
+
+    monkeypatch.setattr(cas_import, "import_cas_file", boom)
+    out = cli.import_statement(b"%PDF-1.4 x", "SECRETPW1")
+    assert out["ok"] is False
+    assert "SECRETPW1" not in out["error"] and "ABCDE1234F" not in out["error"]
+    assert cli.import_statement(b"not a pdf", "pw")["ok"] is False

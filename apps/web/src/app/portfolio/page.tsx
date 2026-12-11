@@ -24,6 +24,7 @@ import { ValueChart } from "@/components/value-chart";
 import { ChangeChip, PageHeader, SectionHeader } from "@/components/ui";
 
 import { AllocationBar } from "./allocation-bar";
+import { StatementBar } from "./statement-bar";
 import { ZerodhaBar } from "./zerodha-bar";
 
 export const metadata: Metadata = { title: "Portfolio · Sunday" };
@@ -56,7 +57,12 @@ async function PortfolioContent({ searchParams }: { searchParams: PageProps<"/po
 
   return (
     <div className="space-y-8">
-      {!p.isDemo && <ZerodhaBar slug={slug} outcome={one(q.kite)} msg={one(q.msg)} />}
+      {!p.isDemo && (
+        <div className="space-y-3">
+          <ZerodhaBar slug={slug} outcome={one(q.kite)} msg={one(q.msg)} />
+          <StatementBar slug={slug} />
+        </div>
+      )}
       {p.isDemo && (
         <p className="rounded-2xl border border-[var(--border)] bg-[var(--surface-2)] px-4 py-3 text-sm text-[var(--text-secondary)]">
           You&apos;re looking at a <strong className="text-[var(--text-primary)]">demo portfolio</strong>.

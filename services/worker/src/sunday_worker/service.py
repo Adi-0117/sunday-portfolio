@@ -16,6 +16,7 @@ from zoneinfo import ZoneInfo
 
 STEPS: list[tuple[str, list[str]]] = [
     ("fund prices", ["nav-history"]),
+    ("SIP estimates", ["sip-estimates"]),  # Groww SIPs between statements, at the new NAVs
     ("stock prices", ["stock-prices"]),
     ("news", ["news"]),
     ("world news", ["world-news"]),  # Today's daily dose; rewrites only stories with new reporting

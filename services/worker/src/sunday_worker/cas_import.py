@@ -145,6 +145,11 @@ def normalize(cas) -> Portfolio:
 
 
 def import_cas(pdf: Path, password: str) -> Portfolio:
+    return import_cas_file(str(pdf), password)
+
+
+def import_cas_file(pdf, password: str) -> Portfolio:
+    """A path or an open file (an upload kept in memory, never written to disk)."""
     import casparser  # imported lazily so tests of normalize() don't need a PDF backend
 
-    return normalize(casparser.read_cas_pdf(str(pdf), password))
+    return normalize(casparser.read_cas_pdf(pdf, password))

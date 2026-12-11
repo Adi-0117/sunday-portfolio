@@ -13,6 +13,7 @@
 
 ## Hard rules
 - Never commit, print in full, or copy anywhere outside `private/` any real statement, holdings file, PAN, folio or demat number. Use `data/demo/` for examples and fixtures.
+  - One exception (Adi, 2026-12-11): the in-app statement upload (`/api/statement` → worker `import-statement`) may pass a CAS PDF and its password through Vercel and Cloud Run **memory only**. Never write them to disk, logs, responses or the DB; only the importer's PII-free summary is saved.
 - Importers strip PII at the boundary (see `cas_import.py`). New importers must do the same and get a "no PII survives" test.
 - No price predictions or buy/sell advice in product copy or prompts. Scenarios, what-ifs and tone tracking are fine.
 - News: store headline, link and our own summary only. Don't scrape full articles from publishers.

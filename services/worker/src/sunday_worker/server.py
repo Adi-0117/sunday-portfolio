@@ -44,6 +44,13 @@ class AskStoryIn(BaseModel):
     ref: str = Field(min_length=1, max_length=20, pattern=r"^[A-Za-z0-9]+$")
 
 
+class StatementIn(BaseModel):
+    """A CAS PDF from the app, base64 (4 MB of PDF is about 5.6 M characters). Never logged."""
+
+    password: str = Field(min_length=1, max_length=64, repr=False)
+    pdf_b64: str = Field(min_length=8, max_length=5_600_000, repr=False)
+
+
 class KiteIn(BaseModel):
     request_token: str = Field(pattern=r"^[A-Za-z0-9]{8,64}$")
 
@@ -95,6 +102,26 @@ def ask_story_stream(body: AskStoryIn) -> StreamingResponse:
             yield json.dumps(event, ensure_ascii=False) + "\n"
 
     return StreamingResponse(lines(), media_type="application/x-ndjson")
+
+
+@app.post("/import-statement", dependencies=[Depends(require_token)])
+def import_statement_route(body: StatementIn) -> dict:
+    """Read the statement in memory, keep only the PII-free summary, reload the portfolio."""
+    import base64
+    import binascii
+
+    from .cli import import_statement
+
+    try:
+        pdf = base64.b64decode(body.pdf_b64, validate=True)
+    except (binascii.Error, ValueError):
+        return {"ok": False, "error": "That upload didn't make sense."}
+    if not _refresh_lock.acquire(blocking=False):  # never alongside a refresh: both rebuild the portfolio
+        return {"ok": False, "error": "The daily refresh is running. Try again in a few minutes."}
+    try:
+        return import_statement(pdf, body.password)
+    finally:
+        _refresh_lock.release()
 
 
 @app.post("/kite-sync", dependencies=[Depends(require_token)])

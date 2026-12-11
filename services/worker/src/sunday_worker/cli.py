@@ -130,8 +130,6 @@ def cmd_kite_sync(args: argparse.Namespace) -> int:
 def kite_sync(request_token: str) -> dict:
     """Exchange the one-time token, read holdings and trades, end the session, reload.
     Returns {"ok": bool, ...}. The Zerodha access token lives only inside this call."""
-    import contextlib
-    import io
     from datetime import date as _date
 
     from .db import connect
@@ -175,11 +173,7 @@ def kite_sync(request_token: str) -> dict:
         new = append_trades(conn, entries)
     unmapped = sum(1 for t in raw["trades"] if t.get("tradingsymbol") not in isin_of)
 
-    buf_out, buf_err = io.StringIO(), io.StringIO()
-    with contextlib.redirect_stdout(buf_out), contextlib.redirect_stderr(buf_err):
-        rc = cmd_load(argparse.Namespace(demo=False, no_navs=False))
-    notes = [ln.strip().removeprefix("warning: ") for ln in (buf_out.getvalue() + buf_err.getvalue()).splitlines()
-             if ln.strip().startswith(("note:", "warning:"))]
+    rc, notes = reload_me()
     if unmapped:
         notes.append(f"warning: {unmapped} of today's trades had a symbol we couldn't match to a stock")
     if rc != 0:
@@ -230,11 +224,88 @@ def cmd_load(args: argparse.Namespace) -> int:
                     print(f"Updated {store(conn, latest())} stock prices from BSE")
                 except (Blocked, OSError) as e:
                     print(f"Stock prices not updated ({e}); run `sunday stock-prices` later", file=sys.stderr)
+        if not args.demo:
+            from .sip_estimate import apply_estimates
+
+            est = apply_estimates(conn, slug)
+            if est:
+                print(f"note: added {len(est)} estimated SIP instalment(s) since the last statement")
         for w in p.warnings:
             if w.startswith("note: "):
                 print(f"  {w}")
             else:
                 print(f"  warning: {w}", file=sys.stderr)
+    return 0
+
+
+def cmd_sip_estimates(args: argparse.Namespace) -> int:
+    """Recompute estimated SIP instalments (daily, after fund prices)."""
+    from .db import connect
+    from .sip_estimate import apply_estimates
+
+    with connect() as conn:
+        est = apply_estimates(conn, os.environ.get("PORTFOLIO_SLUG", "me"))
+    print(f"{len(est)} estimated SIP instalment(s) since the last statement")
+    return 0
+
+
+def reload_me() -> tuple[int, list[str]]:
+    """Rebuild "me" from the saved statement summaries; returns (exit code, notes)."""
+    import contextlib
+    import io
+
+    buf_out, buf_err = io.StringIO(), io.StringIO()
+    with contextlib.redirect_stdout(buf_out), contextlib.redirect_stderr(buf_err):
+        rc = cmd_load(argparse.Namespace(demo=False, no_navs=False))
+    notes = [ln.strip().removeprefix("warning: ").removeprefix("note: ")
+             for ln in (buf_out.getvalue() + buf_err.getvalue()).splitlines()
+             if ln.strip().startswith(("note:", "warning:"))]
+    return rc, notes
+
+
+MAX_STATEMENT_BYTES = 4 * 1024 * 1024
+
+
+def import_statement(pdf: bytes, password: str) -> dict:
+    """A CAS PDF uploaded from the app: read in memory (never written anywhere), PII stripped
+    by the importer, the summary saved like a laptop import, then the portfolio reloaded.
+    Errors never echo the password or the statement's contents."""
+    import io
+
+    from .cas_import import import_cas_file
+    from .db import connect
+    from .private_store import save_import
+
+    if not pdf.startswith(b"%PDF") or len(pdf) > MAX_STATEMENT_BYTES:
+        return {"ok": False, "error": "That doesn't look like a statement PDF (or it's over 4 MB)."}
+    if not password or len(password) > 64:
+        return {"ok": False, "error": "Enter the statement's password."}
+    try:
+        portfolio = import_cas_file(io.BytesIO(pdf), password)
+    except Exception as e:  # noqa: BLE001 - casparser raises many types; the message may quote the PDF
+        wrong = "password" in str(e).lower() or "decrypt" in str(e).lower()
+        return {"ok": False, "error": "That password didn't open the statement." if wrong
+                else "Couldn't read that statement. Is it a CAMS, KFintech, CDSL or NSDL CAS PDF?"}
+    with connect() as conn:
+        save_import(conn, portfolio)
+    rc, notes = reload_me()
+    if rc != 0:
+        return {"ok": False, "error": "The statement was saved, but reloading the portfolio failed.", "notes": notes}
+    return {"ok": True, "source": portfolio.sources[0].value, "as_of": portfolio.as_of.isoformat(),
+            "funds": len(portfolio.funds), "stocks": len(portfolio.equities), "notes": notes}
+
+
+def cmd_import_statement(args: argparse.Namespace) -> int:
+    """For the web app: {"password", "pdf_b64"} as JSON on stdin (never argv)."""
+    import base64
+
+    try:
+        body = json.loads(sys.stdin.read())
+        pdf = base64.b64decode(body["pdf_b64"], validate=True)
+        out = import_statement(pdf, str(body["password"]))
+    except (ValueError, KeyError, TypeError):
+        out = {"ok": False, "error": "That upload didn't make sense."}
+    sys.stdout.write(json.dumps(out))
     return 0
 
 
@@ -1624,6 +1695,12 @@ def main(argv: list[str] | None = None) -> int:
     sv.add_argument("--host", default="127.0.0.1")
     sv.add_argument("--port", type=int, default=7860)
     sv.set_defaults(fn=cmd_serve)
+
+    se = sub.add_parser("sip-estimates", help="Recompute estimated SIP instalments since the last statement")
+    se.set_defaults(fn=cmd_sip_estimates)
+
+    ist = sub.add_parser("import-statement", help="For the web app: CAS PDF + password as JSON on stdin")
+    ist.set_defaults(fn=cmd_import_statement)
 
     up = sub.add_parser("upload-private", help="One-time: move private/portfolio JSON + trade log into the DB")
     up.set_defaults(fn=cmd_upload_private)

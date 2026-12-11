@@ -1,0 +1,1 @@
+ALTER TABLE "transactions" ADD COLUMN "estimated" boolean DEFAULT false NOT NULL;
