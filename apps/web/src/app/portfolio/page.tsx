@@ -26,6 +26,9 @@ import { ChangeChip, PageHeader, SectionHeader } from "@/components/ui";
 import { AllocationBar } from "./allocation-bar";
 import { StatementBar } from "./statement-bar";
 import { StatementCards } from "./statement-upload";
+import { ConnectGmail } from "./gmail-controls";
+import { GMAIL_OUTCOMES, GmailPanel } from "./gmail-panel";
+import { gmailAvailable, gmailStatus } from "@/lib/gmail";
 import { ZerodhaBar } from "./zerodha-bar";
 
 export const metadata: Metadata = { title: "Portfolio · Sunday" };
@@ -48,7 +51,7 @@ async function PortfolioContent({ searchParams }: { searchParams: PageProps<"/po
   const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
   const p = await getPortfolio(slug);
   if (!p) return <EmptyState slug={slug} />;
-  if (!p.isDemo && p.funds.length + p.stocks.length === 0) return <Welcome />;
+  if (!p.isDemo && p.funds.length + p.stocks.length === 0) return <Welcome slug={slug} gmail={one(q.gmail)} />;
 
   const gain = p.fundsValue - p.fundsInvested;
   const ret = returnLabel(p.fundsReturn);
@@ -61,6 +64,7 @@ async function PortfolioContent({ searchParams }: { searchParams: PageProps<"/po
     <div className="space-y-8">
       {!p.isDemo && (
         <div className="space-y-3">
+          <GmailPanel slug={slug} outcome={one(q.gmail)} />
           {slug === "me" && <ZerodhaBar slug={slug} outcome={one(q.kite)} msg={one(q.msg)} />}
           <StatementBar slug={slug} />
         </div>
@@ -358,24 +362,45 @@ function EmptyState({ slug }: { slug: string }) {
   );
 }
 
-/** A new person's first visit: nothing uploaded yet. Each card opens a how-to-get-it popup with the upload. */
-function Welcome() {
+/** A new person's first visit: nothing in the portfolio yet. Gmail first, uploading as the alternative. */
+async function Welcome({ slug, gmail }: { slug: string; gmail?: string }) {
+  const canEmail = gmailAvailable();
+  const connected = canEmail ? await gmailStatus(slug) : null;
   return (
-    <section className="panel-hero space-y-5">
-      <div>
-        <p className="label">Welcome</p>
-        <h2 className="mt-2 font-display text-2xl">Add what you own</h2>
-        <p className="mt-2 max-w-2xl text-[var(--text-secondary)]">
-          Sunday builds your portfolio from the official statements of everything you hold. Pick one to start; each takes
-          a couple of minutes, and you can add the other later.
+    <div className="space-y-4">
+      <section className="panel-hero space-y-5">
+        <div>
+          <p className="label">Welcome</p>
+          <h2 className="mt-2 font-display text-2xl">Add what you own</h2>
+          <p className="mt-2 max-w-2xl text-[var(--text-secondary)]">
+            Sunday builds your portfolio from the official statements of everything you hold: stocks from any broker and
+            mutual funds from any app.
+          </p>
+        </div>
+        {canEmail && !connected && (
+          <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[var(--accent)]/40 bg-[var(--accent-soft)] p-4">
+            <div className="min-w-0 max-w-xl">
+              <p className="font-medium">Automatic: connect Gmail</p>
+              <p className="mt-1 text-sm text-[var(--text-secondary)]">
+                Sunday picks up the statement CDSL or NSDL already emails you each month, now and from then on. No
+                uploads, ever.
+              </p>
+            </div>
+            <ConnectGmail />
+            {gmail && GMAIL_OUTCOMES[gmail] && <p className="basis-full text-sm text-[var(--tone-down)]">{GMAIL_OUTCOMES[gmail]}</p>}
+          </div>
+        )}
+        <div className="space-y-3">
+          {canEmail && !connected && <p className="label">Or upload a statement yourself</p>}
+          <StatementCards />
+        </div>
+        <p className="text-sm text-[var(--text-secondary)]">
+          Statements are read once in memory and never stored: Sunday keeps only what you hold, with no PAN, folio or account
+          numbers.
         </p>
-      </div>
-      <StatementCards />
-      <p className="text-sm text-[var(--text-secondary)]">
-        Statements are read once in memory and never stored: Sunday keeps only what you hold, with no PAN, folio or account
-        numbers.
-      </p>
-    </section>
+      </section>
+      {connected && <GmailPanel slug={slug} outcome={gmail} />}
+    </div>
   );
 }
 

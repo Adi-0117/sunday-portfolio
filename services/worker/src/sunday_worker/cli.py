@@ -317,6 +317,28 @@ def cmd_import_statement(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_gmail_sync(args: argparse.Namespace) -> int:
+    """New statement emails -> portfolios, for one person (--slug) or everyone connected."""
+    from .gmail_sync import connected_slugs, sync
+    from .sealed import NoKey
+
+    try:
+        slugs = [args.slug] if args.slug else connected_slugs()
+        if args.slug and not SLUG_RE.match(args.slug):
+            raise ValueError("not a portfolio name")
+        results = {s: sync(s) for s in slugs}
+    except (NoKey, ValueError) as e:
+        print(json.dumps({"ok": False, "error": str(e)}) if args.json else str(e), file=sys.stdout if args.json else sys.stderr)
+        return 1
+    if args.json:
+        sys.stdout.write(json.dumps(results[args.slug] if args.slug else results))
+        return 0
+    for s, r in results.items():  # slugs only: no emails or statement details in the log
+        print(f"{s}: {r.get('note') or r.get('error')}")
+    print(f"Checked {len(results)} connected mailbox(es).")
+    return 0 if all(r["ok"] or r["status"] == "revoked" for r in results.values()) else 1
+
+
 def load_demo_disclosures(conn) -> None:
     import json
 
@@ -1691,6 +1713,11 @@ def main(argv: list[str] | None = None) -> int:
     sv.add_argument("--host", default="127.0.0.1")
     sv.add_argument("--port", type=int, default=7860)
     sv.set_defaults(fn=cmd_serve)
+
+    gs = sub.add_parser("gmail-sync", help="Read new statement emails for connected Gmail accounts")
+    gs.add_argument("--slug", help="one portfolio (default: everyone connected)")
+    gs.add_argument("--json", action="store_true")
+    gs.set_defaults(fn=cmd_gmail_sync)
 
     ist = sub.add_parser("import-statement", help="For the web app: CAS PDF + password as JSON on stdin")
     ist.set_defaults(fn=cmd_import_statement)

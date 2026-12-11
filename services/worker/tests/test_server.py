@@ -27,6 +27,7 @@ def test_health_is_open_and_says_nothing(client):
 def test_every_other_route_needs_the_token(client):
     for method, path, body in [("post", "/ask", {"question": "What is NAV?", "slug": "me"}),
                                ("post", "/kite-sync", {"request_token": "abcdefgh12", "slug": "me"}),
+                               ("post", "/gmail-sync", {"slug": "me"}),
                                ("post", "/refresh", None), ("get", "/refresh", None)]:
         for headers in [{}, auth("wrong"), auth(TOKEN + "x"), auth("")]:
             r = client.request(method.upper(), path, json=body, headers=headers)
@@ -69,6 +70,7 @@ def test_every_personal_route_needs_a_well_formed_slug(client):
     for path, body in [("/ask", {"question": "What is NAV?"}),
                        ("/ask-story/stream", {"kind": "world", "ref": "7", "question": "Why?"}),
                        ("/kite-sync", {"request_token": "abcdefgh12"}),
+                       ("/gmail-sync", {}),
                        ("/import-statement", {"password": "pw", "pdf_b64": "JVBERi0xLjQ="})]:
         for slug in [None, "", "ME", "me; drop", "../x", "a" * 41]:
             b = body if slug is None else {**body, "slug": slug}

@@ -41,6 +41,13 @@ $settings = [ordered]@{
     SUNDAY_ACCOUNT_SALT = $dotenv["SUNDAY_ACCOUNT_SALT"]
     WORKER_TOKEN        = $dotenv["CLOUD_WORKER_TOKEN"]
 }
+# Connect Gmail: the key that opens sealed tokens and PANs (same value as Vercel's), and the
+# Google app's ID and secret to refresh each person's access token.
+if ($dotenv["CLOUD_DATA_KEY"] -and $dotenv["CLOUD_AUTH_GOOGLE_ID"] -and $dotenv["CLOUD_AUTH_GOOGLE_SECRET"]) {
+    $settings["SUNDAY_DATA_KEY"] = $dotenv["CLOUD_DATA_KEY"]
+    $settings["AUTH_GOOGLE_ID"] = $dotenv["CLOUD_AUTH_GOOGLE_ID"]
+    $settings["AUTH_GOOGLE_SECRET"] = $dotenv["CLOUD_AUTH_GOOGLE_SECRET"]
+}
 if ($dotenv["KITE_CLOUD_API_KEY"] -and $dotenv["KITE_CLOUD_API_SECRET"]) {
     $settings["KITE_API_KEY"] = $dotenv["KITE_CLOUD_API_KEY"]
     $settings["KITE_API_SECRET"] = $dotenv["KITE_CLOUD_API_SECRET"]

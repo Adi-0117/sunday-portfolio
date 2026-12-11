@@ -58,6 +58,10 @@ class StatementIn(BaseModel):
     slug: str = Slug
 
 
+class GmailSyncIn(BaseModel):
+    slug: str = Slug
+
+
 class KiteIn(BaseModel):
     request_token: str = Field(pattern=r"^[A-Za-z0-9]{8,64}$")
     slug: str = Slug
@@ -128,6 +132,22 @@ def import_statement_route(body: StatementIn) -> dict:
         return {"ok": False, "error": "The daily refresh is running. Try again in a few minutes."}
     try:
         return import_statement(pdf, body.password, body.slug)
+    finally:
+        _refresh_lock.release()
+
+
+@app.post("/gmail-sync", dependencies=[Depends(require_token)])
+def gmail_sync_route(body: GmailSyncIn) -> dict:
+    """Check one person's statement emails now (right after they connect, or "Check now")."""
+    from .gmail_sync import sync
+    from .sealed import NoKey
+
+    if not _refresh_lock.acquire(blocking=False):  # the daily refresh checks everyone's anyway
+        return {"ok": False, "error": "The daily refresh is running. Try again in a few minutes."}
+    try:
+        return sync(body.slug)
+    except NoKey:
+        return {"ok": False, "error": "Email updates aren't set up on the server yet."}
     finally:
         _refresh_lock.release()
 

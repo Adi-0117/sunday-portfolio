@@ -470,6 +470,40 @@ export const kiteTradeLog = pgTable(
   (t) => [primaryKey({ columns: [t.portfolioId, t.key] })],
 );
 
+/**
+ * "Connect Gmail": Sunday reads only statement emails (CDSL, NSDL, CAMS, KFintech) from the
+ * person's mailbox each day. The Google refresh token and the PAN (the statements'
+ * password) are stored sealed with SUNDAY_DATA_KEY (AES-256-GCM), never in plain text,
+ * and are deleted on disconnect. Adi's decision, 2026-12-11.
+ */
+export const gmailConnections = pgTable("gmail_connections", {
+  portfolioId: integer("portfolio_id")
+    .primaryKey()
+    .references(() => portfolios.id, { onDelete: "cascade" }),
+  email: text("email").notNull(), // the connected mailbox, shown so they know which one
+  refreshTokenSealed: text("refresh_token_sealed").notNull(),
+  panSealed: text("pan_sealed").notNull(),
+  status: text("status").notNull().default("ok"), // ok | revoked | error
+  note: text("note"), // our own words about the last check; never email content
+  connectedAt: timestamp("connected_at", { withTimezone: true }).notNull().defaultNow(),
+  checkedAt: timestamp("checked_at", { withTimezone: true }),
+  newestStatement: date("newest_statement", { mode: "string" }),
+});
+
+/** Which emails a person's sync has already handled (Gmail message ids only). */
+export const gmailSeen = pgTable(
+  "gmail_seen",
+  {
+    portfolioId: integer("portfolio_id")
+      .notNull()
+      .references(() => portfolios.id, { onDelete: "cascade" }),
+    messageId: text("message_id").notNull(),
+    outcome: text("outcome").notNull(), // imported | not-a-statement | unreadable | wrong-sender
+    seenAt: timestamp("seen_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.portfolioId, t.messageId] })],
+);
+
 // ---------------------------------------------------------------- Today: the daily dose
 
 /** World and India headlines from general feeds (headline + link + feed snippet only). */

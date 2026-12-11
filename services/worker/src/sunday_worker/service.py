@@ -15,6 +15,7 @@ from datetime import datetime
 from zoneinfo import ZoneInfo
 
 STEPS: list[tuple[str, list[str]]] = [
+    ("statement emails", ["gmail-sync"]),  # connected Gmail accounts; rebuilds those portfolios
     ("fund prices", ["nav-history"]),
     ("stock prices", ["stock-prices"]),
     ("news", ["news"]),

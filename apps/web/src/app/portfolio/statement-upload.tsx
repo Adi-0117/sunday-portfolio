@@ -5,7 +5,9 @@
 // sent with the PDF and kept nowhere: not in state after sending, not in the URL, never logged.
 
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
+
+import { Modal, ModalHeader } from "@/components/modal";
 
 import type { StatementResult } from "@/app/api/statement/route";
 
@@ -78,41 +80,16 @@ function StatementDialog({
   onKind: (k: Kind) => void;
   onClose: () => void;
 }) {
-  const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    const d = ref.current;
-    if (!d) return;
-    if (kind && !d.open) d.showModal();
-    if (!kind && d.open) d.close();
-  }, [kind]);
-
   return (
-    <dialog
-      ref={ref}
-      onClose={onClose}
-      onClick={(e) => e.target === e.currentTarget && onClose()} // a click on the backdrop
-      aria-labelledby="statement-title"
-      className="m-auto w-[calc(100%-1.5rem)] max-w-xl rounded-2xl border border-[var(--border)] bg-[var(--surface-1)] p-0 text-[var(--text-primary)] shadow-2xl backdrop:bg-black/70 backdrop:backdrop-blur-sm"
-    >
+    <Modal open={kind !== null} onClose={onClose} labelledBy="statement-title">
       {kind && (
-        <div className="max-h-[85dvh] overflow-y-auto p-5 sm:p-6">
-          <div className="flex items-start justify-between gap-4">
-            <div>
-              <p className="label">Add a statement</p>
-              <h2 id="statement-title" className="mt-1 font-display text-xl">
-                {kind === "stocks" ? "Your stocks" : "Your mutual funds"}
-              </h2>
-            </div>
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label="Close"
-              className="rounded-full border border-[var(--border)] px-2.5 py-1 text-sm text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-            >
-              ✕
-            </button>
-          </div>
-
+        <>
+          <ModalHeader
+            id="statement-title"
+            eyebrow="Add a statement"
+            title={kind === "stocks" ? "Your stocks" : "Your mutual funds"}
+            onClose={onClose}
+          />
           <div role="tablist" aria-label="Statement type" className="mt-4 inline-flex rounded-full border border-[var(--border)] p-0.5 text-sm">
             {(["stocks", "funds"] as const).map((k) => (
               <button
@@ -127,12 +104,11 @@ function StatementDialog({
               </button>
             ))}
           </div>
-
           {kind === "stocks" ? <StocksSteps /> : <FundsSteps />}
           <UploadForm key={kind} kind={kind} onDone={onClose} />
-        </div>
+        </>
       )}
-    </dialog>
+    </Modal>
   );
 }
 
