@@ -40,6 +40,14 @@ html[data-shell="hotel"] {
     & .hotel-frame { --crop: var(--portrait); }
   }
   & .hotel-frame img { width: 100%; height: 100%; max-width: none; }
+  & .hotel-depth { visibility: hidden; }
+  & .hotel-depth img { position: absolute; inset: 0; }
+  & .hotel-frame[data-depth-active] {
+    & > img { visibility: hidden; }
+    & .hotel-depth { visibility: visible; }
+    & .hotel-spill { translate: var(--depth-room-x, 0px) var(--depth-room-y, 0px); }
+    &::after { translate: var(--depth-far-x, 0px) var(--depth-far-y, 0px); }
+  }
   & .hotel-frame[data-enter] { animation: sunday-arrive var(--dissolve) ease-out; }
   /* Reflected cabin lights below the ferry. Stop after the scene settles. */
   @media (prefers-reduced-motion: no-preference) {
@@ -57,6 +65,7 @@ html[data-shell="hotel"] {
       animation: sunday-reflection 4s ease-in-out;
     }
     & [data-frame="window"]::after { left: 32%; top: 60.6%; height: 6%; }
+    & [data-harbour-active]::after { display: none; }
   }
   /* The spill, opal and reflection share the original image's coordinate space.
      Filters are confined to the lit wood and window, never the reading layer. */
