@@ -5,11 +5,11 @@ import { Suspense, useCallback, useEffect, useState, useSyncExternalStore } from
 
 import { HotelScene } from "./scene";
 import { LAMP_EVENT } from "./hotspots";
+import { useDepth } from "./use-depth";
 import { viewFor } from "./views";
 
 const ARRIVED = "sunday-arrived";
 const ARRIVAL_MS = 1500;
-const PAN = { x: 14, y: 6 };
 
 const query = "(prefers-reduced-motion: reduce)";
 const watchMotion = (cb: () => void) => {
@@ -69,58 +69,12 @@ function Stage() {
     return () => window.removeEventListener(LAMP_EVENT, toggle);
   }, []);
 
-  usePan(atHome && !reducedMotion);
+  useDepth(atHome && settled);
 
   const view = atHome && !settled ? "arrival" : viewFor(path);
   return (
     <div className="hotel-stage" data-view={view} data-dim={path.startsWith("/portfolio")} aria-hidden>
-      <HotelScene view={view} reducedMotion={reducedMotion} lampOn={lampOn} activeHome={atHome && settled} />
+      <HotelScene view={view} reducedMotion={reducedMotion} lampOn={lampOn} settledHome={atHome && settled} />
     </div>
   );
-}
-
-/**
- * A degree or so of parallax on the home view, for a mouse only. Written to CSS variables so the
- * scene and its hotspots move as one; stops while a control is under the pointer or focused, and
- * sleeps once it has caught up.
- */
-function usePan(on: boolean) {
-  useEffect(() => {
-    if (!on) return;
-    const root = document.documentElement;
-    const at = { x: 0, y: 0 };
-    let to = { x: 0, y: 0 };
-    let frame = 0;
-    const step = () => {
-      at.x += (to.x - at.x) * 0.06;
-      at.y += (to.y - at.y) * 0.06;
-      root.style.setProperty("--pan-x", `${at.x.toFixed(2)}px`);
-      root.style.setProperty("--pan-y", `${at.y.toFixed(2)}px`);
-      const moving = Math.abs(to.x - at.x) + Math.abs(to.y - at.y) > 0.05;
-      frame = moving ? requestAnimationFrame(step) : 0;
-    };
-    const aim = (x: number, y: number) => {
-      to = { x, y };
-      if (!frame) frame = requestAnimationFrame(step);
-    };
-    const move = (e: PointerEvent) => {
-      if (e.pointerType !== "mouse") return;
-      const target = e.target instanceof Element ? e.target : null;
-      if (target?.closest("a, button, input, .hotel-overview") || document.activeElement?.matches(".hotel-spot, input")) {
-        to = { ...at };
-        return;
-      }
-      aim((0.5 - e.clientX / window.innerWidth) * 2 * PAN.x, (0.5 - e.clientY / window.innerHeight) * 2 * PAN.y);
-    };
-    const leave = () => aim(0, 0);
-    window.addEventListener("pointermove", move, { passive: true });
-    root.addEventListener("pointerleave", leave);
-    return () => {
-      cancelAnimationFrame(frame);
-      window.removeEventListener("pointermove", move);
-      root.removeEventListener("pointerleave", leave);
-      root.style.removeProperty("--pan-x");
-      root.style.removeProperty("--pan-y");
-    };
-  }, [on]);
 }

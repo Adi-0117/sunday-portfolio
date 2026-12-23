@@ -1,59 +1,43 @@
 "use client";
 
-import { useEffect, useRef } from "react";
-import { useMotion } from "../motion";
+import { useEffect, useRef, type CSSProperties } from "react";
+import { joinMotion } from "../motion";
 
-export function RoomMotion() {
+/**
+ * The city beyond the harbour: train, traffic, aircraft and the neighbouring suites. A transparent
+ * canvas in the artwork's own coordinates; any failure leaves the painting.
+ */
+export function CityMotion({ style }: { style?: CSSProperties }) {
   const ref = useRef<HTMLCanvasElement>(null);
-  const status = useMotion();
-  const elapsed = useRef(0);
-  const draw = useRef<((t: number) => void) | null>(null);
-  const active = status === "playing";
 
   useEffect(() => {
-    const canvas = ref.current;
-    if (!canvas || !active) return;
-    let disposed = false;
-    let frame = 0;
-    let previous: number | undefined;
-    function tick(now: number) {
-      if (disposed || document.hidden || !draw.current) return;
-      if (previous === undefined || now - previous >= 32) {
-        if (previous !== undefined) elapsed.current += Math.min(now - previous, 100) / 1000;
-        previous = now;
-        try {
-          draw.current(elapsed.current);
-        } catch {
-          if (ref.current) ref.current.style.visibility = "hidden";
-          return;
-        }
-      }
-      frame = requestAnimationFrame(tick);
-    }
-    function start() {
-      cancelAnimationFrame(frame);
-      previous = undefined;
-      if (!disposed && !document.hidden && draw.current) frame = requestAnimationFrame(tick);
-    }
-    document.addEventListener("visibilitychange", start);
-    if (draw.current) start();
-    else {
-      import("./city-motion.mjs")
-        .then(({ createCityMotion }) => disposed ? null : createCityMotion(canvas))
-        .then(render => {
-          if (!disposed && render) {
-            draw.current = render;
-            start();
-          }
-        })
-        .catch(() => { /* Original Home image remains in place. */ });
-    }
-    return () => {
-      disposed = true;
-      cancelAnimationFrame(frame);
-      document.removeEventListener("visibilitychange", start);
+    const canvas = ref.current!;
+    let over = false;
+    let motion: ReturnType<typeof joinMotion> | null = null;
+    const end = () => {
+      over = true;
+      motion?.leave();
+      canvas.style.visibility = "hidden";
     };
-  }, [active]);
 
-  return <canvas ref={ref} aria-hidden="true" className="hotel-motion" hidden={status === "still"} />;
+    import("./city-motion.mjs")
+      .then(({ createCityMotion }) => createCityMotion(canvas))
+      .then(render => {
+        if (over) return;
+        render(0);
+        canvas.style.visibility = "";
+        canvas.animate([{ opacity: 0 }, { opacity: 1 }], 600);
+        motion = joinMotion(elapsed => {
+          try {
+            render(elapsed / 1000);
+          } catch {
+            end();
+          }
+        });
+      })
+      .catch(end);
+    return end;
+  }, []);
+
+  return <canvas ref={ref} className="hotel-city" style={style} />;
 }

@@ -23,7 +23,7 @@ export function viewFor(path: string): View {
 export type Size = { w: number; h: number };
 export type Box = { x: number; y: number; w: number; h: number };
 
-/** The stage overhangs the window by this much on every side, so panning never shows an edge. */
+/** The stage overhangs the window by this much on every side, so leaning never shows an edge. */
 export const STAGE_BLEED = 16;
 const MIN_TARGET = 44;
 const SCROLLBAR = 17;

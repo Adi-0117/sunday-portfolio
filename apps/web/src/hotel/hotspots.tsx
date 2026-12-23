@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 
+import { depthTranslate, planeOf } from "./depth";
 import { ANCHORS, FRAMING, IMAGE } from "./scene";
 import { project, STAGE_BLEED, type Size, type View } from "./views";
 
@@ -56,7 +57,14 @@ function Layer({ view, spots, label }: { view: View; spots: Spot[]; label: strin
         const side = middle > stage.w * 0.75 ? "left" : middle < stage.w * 0.25 ? "right" : "centre";
         const margin = STAGE_BLEED + 8;
         const inset = Math.max(0, side === "right" ? margin - box.x : box.x + box.w - (stage.w - margin - 17));
-        const style = { left: box.x, top: box.y, width: box.w, height: box.h, "--inset": `${inset}px` } as CSSProperties;
+        const style = {
+          left: box.x,
+          top: box.y,
+          width: box.w,
+          height: box.h,
+          translate: view === "home" ? depthTranslate(planeOf(s.anchor)) : undefined,
+          "--inset": `${inset}px`,
+        } as CSSProperties;
         const room = view === "home" ? "" : undefined;
         const text = (
           <span className="hotel-spot-label">

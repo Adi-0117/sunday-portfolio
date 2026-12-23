@@ -1,13 +1,81 @@
 "use client";
 
-import { useId, useState, type CSSProperties } from "react";
+import { Fragment, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
+import { depthActive, depthTranslate, onDepthChange, setDepthReady } from "../depth";
+import { HarbourWater } from "../harbour-water";
+import { useMotionAllowed } from "../motion";
+import { useDepthWanted } from "../use-depth";
 import type { View } from "../views";
-import { RoomMotion } from "./room-motion";
 import { FRAMING } from "./anchors";
+import { CityMotion } from "./room-motion";
 
-type Props = { view: View; reducedMotion: boolean; lampOn: boolean; activeHome: boolean };
+type Props = { view: View; reducedMotion: boolean; lampOn: boolean; settledHome: boolean };
 
-export function HotelScene({ view, reducedMotion, lampOn, activeHome }: Props) {
+const sizes = "max(calc(100vw + 32px), calc(178vh + 57px))";
+const planes = ["far", "near", "room"] as const;
+
+function HomeDepth() {
+  const layers = useRef<HTMLDivElement>(null);
+  const active = useSyncExternalStore(onDepthChange, depthActive, () => false);
+  useLayoutEffect(() => {
+    const frame = layers.current!.parentElement!;
+    const images = Array.from(layers.current!.querySelectorAll("img"));
+    let revision = 0;
+    function show(active: boolean) {
+      frame.toggleAttribute("data-depth-active", active);
+      setDepthReady(active);
+    }
+    function fallback() {
+      revision++;
+      show(false);
+    }
+    // A responsive source can change during decode. Ignore stale completions.
+    async function check() {
+      const current = ++revision;
+      if (!images.every(image => image.complete && image.naturalWidth)) return;
+      try {
+        await Promise.all(images.map(image => image.decode()));
+        if (current === revision) show(true);
+      } catch {
+        if (current === revision) fallback();
+      }
+    }
+    for (const image of images) {
+      image.addEventListener("error", fallback);
+      image.addEventListener("load", check);
+    }
+    void check();
+    return () => {
+      fallback();
+      for (const image of images) {
+        image.removeEventListener("error", fallback);
+        image.removeEventListener("load", check);
+      }
+    };
+  }, []);
+
+  return (
+    <div ref={layers} className="hotel-depth">
+      {planes.map(plane => {
+        const src = `/hotel/depth/home-${plane}`;
+        return (
+          <Fragment key={plane}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img alt="" style={{ translate: depthTranslate(plane) }}
+              src={src + "-1672.webp"} sizes={sizes}
+              srcSet={`${src}-1100.webp 1100w, ${src}-1672.webp 1672w`} />
+            {plane === "far" && <HarbourWater />}
+            {plane === "far" && active && <CityMotion style={{ translate: depthTranslate("far") }} />}
+          </Fragment>
+        );
+      })}
+    </div>
+  );
+}
+
+export function HotelScene({ view, reducedMotion, lampOn, settledHome }: Props) {
+  const wanted = useDepthWanted();
+  const motionAllowed = useMotionAllowed();
   const reflection = useId();
   const [shown, setShown] = useState(view);
   const [visited, setVisited] = useState<View[]>([view]);
@@ -57,7 +125,7 @@ export function HotelScene({ view, reducedMotion, lampOn, activeHome }: Props) {
               src={src + "-1672.webp"}
               fetchPriority="high"
               srcSet={`${src}-836.webp 836w, ${src}-1100.webp 1100w, ${src}-1672.webp 1672w`}
-              sizes="max(calc(100vw + 32px), calc(178vh + 57px))"
+              sizes={sizes}
               onLoad={event => {
                 event.currentTarget.style.visibility = "";
                 if (!entering) return;
@@ -69,7 +137,9 @@ export function HotelScene({ view, reducedMotion, lampOn, activeHome }: Props) {
                 if (entering) settle();
               }}
             />
-            {id === "home" && activeHome && <RoomMotion />}
+            {id === "home" && !entering && wanted && <HomeDepth />}
+            {/* Tablets and touch: the city still moves, over the flat painting. */}
+            {id === "home" && settledHome && motionAllowed && !wanted && <CityMotion />}
             <div className="hotel-spill">
               <div className="hotel-opal" />
             </div>

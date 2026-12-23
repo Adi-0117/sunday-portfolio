@@ -192,6 +192,9 @@ Design (2026-12-09):
 ## Hotel redesign ("The Night Before")
 - [x] First pass behind a build flag, off by default: `NEXT_PUBLIC_SUNDAY_SHELL=hotel`. Shell in `apps/web/src/hotel/` (routes to views, hotspots, `/home`), artwork and theme in `src/hotel/visual/` and `public/hotel/` (WebPs from the supplied reference PNGs)
 - [x] Lamp-off state: Blender-made lamp, wood and window glow removed (`src/hotel/visual/studio`)
+- [x] Depth at the window (step 1): on desktop with a mouse, `/home` leans on three registered planes (`src/hotel/depth.ts`, layers in `public/hotel/depth/`, made by `visual/studio/depth.mjs`); everything else keeps the still original. Check the keycard hotspot once while signed in
+- [x] The harbour (step 2A): water ripples and the ferry crosses while Home is idle, on desktop only. WebGL over the far plane (`src/hotel/harbour*.ts`), art in `public/hotel/harbour/` from `visual/studio/harbour.mjs`; any failure leaves the painting
+- [x] The city (step 2B): train, road traffic, aircraft and the neighbouring suites on the far plane (`visual/city-motion.mjs`); tablets get these over the flat painting. All layers share one clock, loop and Pause motion button (`src/hotel/motion.ts`). Optional room sound in "Just the view"
 - [ ] Decide: the brief says no streaks, but Today and Quiz still show them
 - [x] Rolled out 2026-12-23: flag on in Vercel production, deployed from `52f6dc5`
 
