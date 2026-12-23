@@ -74,7 +74,7 @@ function Stage() {
   const view = atHome && !settled ? "arrival" : viewFor(path);
   return (
     <div className="hotel-stage" data-view={view} data-dim={path.startsWith("/portfolio")} aria-hidden>
-      <HotelScene view={view} reducedMotion={reducedMotion} lampOn={lampOn} />
+      <HotelScene view={view} reducedMotion={reducedMotion} lampOn={lampOn} activeHome={atHome && settled} />
     </div>
   );
 }

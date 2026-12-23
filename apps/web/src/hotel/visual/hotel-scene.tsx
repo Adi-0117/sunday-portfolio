@@ -2,11 +2,12 @@
 
 import { useId, useState, type CSSProperties } from "react";
 import type { View } from "../views";
+import { RoomMotion } from "./room-motion";
 import { FRAMING } from "./anchors";
 
-type Props = { view: View; reducedMotion: boolean; lampOn: boolean };
+type Props = { view: View; reducedMotion: boolean; lampOn: boolean; activeHome: boolean };
 
-export function HotelScene({ view, reducedMotion, lampOn }: Props) {
+export function HotelScene({ view, reducedMotion, lampOn, activeHome }: Props) {
   const reflection = useId();
   const [shown, setShown] = useState(view);
   const [visited, setVisited] = useState<View[]>([view]);
@@ -68,6 +69,7 @@ export function HotelScene({ view, reducedMotion, lampOn }: Props) {
                 if (entering) settle();
               }}
             />
+            {id === "home" && activeHome && <RoomMotion />}
             <div className="hotel-spill">
               <div className="hotel-opal" />
             </div>
