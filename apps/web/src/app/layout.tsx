@@ -8,7 +8,7 @@ import { GlossaryProvider } from "@/components/glossary";
 import { SiteNav } from "@/components/site-nav";
 import { HOTEL } from "@/hotel/flag";
 import { HotelShell } from "@/hotel/hotel-shell";
-import { currentUser } from "@/lib/auth";
+import { currentUser, isGuest } from "@/lib/auth";
 
 import "./globals.css";
 import "@/hotel/shell.css";
@@ -48,10 +48,20 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   );
 }
 
-/** Shown only when the login is on and you're signed in. POST, so no link can sign you out. */
+/** Shown only when the login is on: your links when signed in, "Sign in" for a guest. POST, so no link can sign you out. */
 async function SignOut() {
   const user = await currentUser();
-  if (!user) return null;
+  if (!user) {
+    if (!(await isGuest())) return null;
+    return (
+      <Link
+        href="/login"
+        className="rounded-full border border-[var(--border)] px-3.5 py-1.5 text-[0.84rem] text-[var(--text-secondary)] transition-colors hover:border-white/20 hover:text-[var(--text-primary)]"
+      >
+        Sign in
+      </Link>
+    );
+  }
   return (
     <div className="flex items-center gap-2">
       {user.isAdmin && (

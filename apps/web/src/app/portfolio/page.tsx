@@ -3,7 +3,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 
 import { HOTEL } from "@/hotel/flag";
-import { currentSlug } from "@/lib/auth";
+import { viewerSlug } from "@/lib/auth";
 import { Glossed } from "@/components/glossary";
 import {
   pct,
@@ -50,7 +50,7 @@ export default function PortfolioPage({ searchParams }: PageProps<"/portfolio">)
 
 async function PortfolioContent({ searchParams }: { searchParams: PageProps<"/portfolio">["searchParams"] }) {
   await connection(); // personal data: always read fresh, never prerendered
-  const slug = await currentSlug();
+  const slug = await viewerSlug();
   const q = await searchParams;
   const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
   const p = await getPortfolio(slug);

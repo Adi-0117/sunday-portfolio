@@ -8,7 +8,7 @@ import { Globe } from "@/components/globe";
 import { Glossed } from "@/components/glossary";
 import { Meta, SectionHeader } from "@/components/ui";
 import { PhotoCredit } from "@/components/world-bits";
-import { currentSlug } from "@/lib/auth";
+import { viewerSlug } from "@/lib/auth";
 import { timeAgo } from "@/lib/news";
 import { fromDelhi, readMinutes } from "@/lib/world";
 import { getWorldStory } from "@/lib/world-data";
@@ -41,7 +41,7 @@ function Section({ title, children, className = "" }: { title: string; children:
 async function StoryContent({ params }: { params: PageProps<"/today/[id]">["params"] }) {
   const { id } = await params;
   await connection();
-  await currentSlug(); // signed-in only, like every page
+  await viewerSlug(); // signed in, or a guest, like every page
   const s = await getWorldStory(Number(id));
   if (!s) return <p className="mt-8 text-[var(--text-secondary)]">This story isn&apos;t available any more.</p>;
   const c = s.content;

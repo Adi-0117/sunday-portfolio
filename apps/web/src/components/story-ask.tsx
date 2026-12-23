@@ -54,7 +54,8 @@ export function StoryAsk({
       if (!res.ok || !res.body)
         return finish({
           ok: false,
-          error: `Couldn't ask (${res.status}). Try again.`,
+          error:
+            res.status === 401 ? "Asking questions needs an invite: sign in first." : `Couldn't ask (${res.status}). Try again.`,
         });
       const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
       let buffer = "";

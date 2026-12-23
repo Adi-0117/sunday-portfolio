@@ -4,7 +4,7 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 
-import { currentSlug } from "@/lib/auth";
+import { viewerSlug } from "@/lib/auth";
 import { Glossed } from "@/components/glossary";
 import { db, schema } from "@/db";
 import { rupees, share } from "@/lib/format";
@@ -29,7 +29,7 @@ export default function CompanyPage({ params }: PageProps<"/company/[isin]">) {
 async function CompanyContent({ params }: { params: PageProps<"/company/[isin]">["params"] }) {
   const { isin } = await params;
   await connection();
-  const slug = await currentSlug();
+  const slug = await viewerSlug();
   const [lt, [profile], [explainer], tones, [thread]] = await Promise.all([
     getLookThrough(slug),
     db.select().from(schema.companyProfiles).where(eq(schema.companyProfiles.isin, isin)),

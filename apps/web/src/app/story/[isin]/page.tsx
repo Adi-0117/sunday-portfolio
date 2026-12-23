@@ -3,7 +3,7 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 
-import { currentSlug } from "@/lib/auth";
+import { viewerSlug } from "@/lib/auth";
 import { Glossed } from "@/components/glossary";
 import { SpreadGraph } from "@/components/spread-graph";
 import { displayName, rupees } from "@/lib/format";
@@ -32,7 +32,7 @@ export default function StoryPage({ params }: PageProps<"/story/[isin]">) {
 async function StoryContent({ params }: { params: PageProps<"/story/[isin]">["params"] }) {
   const { isin } = await params;
   await connection();
-  const slug = await currentSlug();
+  const slug = await viewerSlug();
   const story = await getStory(slug, isin);
   if (!story) {
     return <p className="mt-6 text-[var(--text-secondary)]">No running story for this company right now.</p>;

@@ -191,9 +191,9 @@ Design (2026-12-09):
 
 ## Hotel redesign ("The Night Before")
 - [x] First pass behind a build flag, off by default: `NEXT_PUBLIC_SUNDAY_SHELL=hotel`. Shell in `apps/web/src/hotel/` (routes to views, hotspots, `/home`), artwork and theme in `src/hotel/visual/` and `public/hotel/` (WebPs from the supplied reference PNGs)
-- [ ] Lamp-off picture: the off state is only a dark overlay, and its glow still shows in the window
+- [x] Lamp-off state: Blender-made lamp, wood and window glow removed (`src/hotel/visual/studio`)
 - [ ] Decide: the brief says no streaks, but Today and Quiz still show them
-- [ ] Roll out: turn the flag on for the deployment
+- [x] Rolled out 2026-12-23: flag on in Vercel production, deployed from `52f6dc5`
 
 ## On "future insights" (kept open, done honestly)
 Not doing: price targets or "will it go up". Doing: scenario ranges (historical return distributions shown as bands, labelled as such), what-ifs on my own cash flows, SIP projection under several return assumptions, management-tone drift, and a "what to watch" list. Revisit later: a backtested, clearly-caveated experiment page, which also makes good eval material.

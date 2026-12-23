@@ -5,7 +5,7 @@ import { Suspense } from "react";
 
 import { CompanyWindow } from "@/hotel/company-window";
 import { HOTEL } from "@/hotel/flag";
-import { currentSlug } from "@/lib/auth";
+import { viewerSlug } from "@/lib/auth";
 import { Glossed } from "@/components/glossary";
 import { SegmentedBar, type Segment } from "@/components/segmented-bar";
 import { rupees, share, shortDate } from "@/lib/format";
@@ -41,7 +41,7 @@ export default function CompaniesPage() {
 
 async function CompaniesContent() {
   await connection();
-  const slug = await currentSlug();
+  const slug = await viewerSlug();
   const lt = await getLookThrough(slug);
   if (!lt) {
     return <p className="text-[var(--text-secondary)]">No portfolio loaded. Run `sunday load`.</p>;

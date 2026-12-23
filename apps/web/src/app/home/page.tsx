@@ -9,7 +9,7 @@ import { HOTEL } from "@/hotel/flag";
 import { Hotspots, type Spot } from "@/hotel/hotspots";
 import { ViewToggle } from "@/hotel/view-toggle";
 import { greeting } from "@/hotel/views";
-import { currentSlug, currentUser } from "@/lib/auth";
+import { viewerSlug, currentUser } from "@/lib/auth";
 import { pct, rupees, shortDate } from "@/lib/format";
 import { getPortfolio } from "@/lib/portfolio";
 import { getWorldStories } from "@/lib/world-data";
@@ -41,7 +41,7 @@ const KEYCARD: Spot = { anchor: "keycard", label: "Your data", detail: "Account 
 
 async function Overview() {
   await connection();
-  const slug = await currentSlug();
+  const slug = await viewerSlug();
   const now = new Date();
   const [p, world, user] = await Promise.all([getPortfolio(slug), getWorldStories(now), currentUser()]);
   const lead = world.top[0];

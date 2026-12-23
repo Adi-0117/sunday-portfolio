@@ -44,6 +44,8 @@ GitHub Actions ── 08:00 IST ─────┘ signed "refresh now" ping (pr
 | | `KITE_API_KEY`, `KITE_REDIRECT_URL` | cloud Kite app's key; `https://<app>.vercel.app/api/kite/callback` |
 | | `SUNDAY_DATA_KEY` | same as Cloud Run (`CLOUD_DATA_KEY`) |
 | | `AI_DAILY_QUESTIONS` | optional; same as Cloud Run |
+| | `SUNDAY_GUEST_VIEW` | optional; `demo` lets signed-out visitors look at every page on the demo portfolio (`viewerSlug()`); uploads, connections, refresh and AI questions still need a sign-in. Remove it and redeploy to close the view |
+| | `NEXT_PUBLIC_SUNDAY_SHELL` | `hotel` turns the hotel redesign on (read at build time) |
 | GitHub secrets | `WORKER_URL`, `WORKER_TOKEN` | as above |
 
 ## Setup order

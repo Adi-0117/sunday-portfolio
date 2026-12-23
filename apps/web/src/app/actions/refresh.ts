@@ -7,7 +7,7 @@
 import { desc } from "drizzle-orm";
 
 import { db, schema } from "@/db";
-import { currentSlug } from "@/lib/auth";
+import { currentSlug, isGuest } from "@/lib/auth";
 import { freshness, updatedLabel, type RefreshRun } from "@/lib/freshness";
 import { callWorker, remoteWorker } from "@/lib/worker";
 
@@ -19,11 +19,12 @@ async function lastRun(): Promise<RefreshRun | null> {
 }
 
 export async function checkFreshness(): Promise<FreshnessState> {
-  await currentSlug();
+  const guest = await isGuest(); // guests see how fresh the data is, but never start a refresh
+  if (!guest) await currentSlug();
   const last = await lastRun();
   const now = new Date();
   const state = freshness(last, now);
-  if (state === "stale" && remoteWorker()) {
+  if (state === "stale" && !guest && remoteWorker()) {
     try {
       const r = await callWorker<{ started: boolean; running: boolean }>("/refresh", { trigger: "open" }, 15_000);
       return { label: updatedLabel(last, now), state: r.started || r.running ? "starting" : "stale" };

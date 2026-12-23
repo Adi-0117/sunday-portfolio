@@ -4,7 +4,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 
-import { authConfig, sessionEmail, SESSION_COOKIE } from "./session";
+import { authConfig, guestView, sessionEmail, SESSION_COOKIE } from "./session";
 import { type SignedInUser, userFor } from "./users";
 
 /**
@@ -39,6 +39,22 @@ export async function currentSlug(): Promise<string> {
   if (!user) redirect("/login?error=not-allowed");
   if (!user.consented) redirect("/welcome");
   return user.slug;
+}
+
+const GUEST_SLUG = "demo";
+
+/** Signed out (or not invited) while guest view is on. */
+export async function isGuest(): Promise<boolean> {
+  return authConfig().mode === "on" && guestView() && (await currentUser()) === null;
+}
+
+/**
+ * Which portfolio this request may *look at*: the person's own, or the synthetic demo for a
+ * guest. Only for pages and for actions that write nothing on a demo portfolio. Anything that
+ * writes, costs money or calls the worker uses currentSlug(), which always needs a sign-in.
+ */
+export async function viewerSlug(): Promise<string> {
+  return (await isGuest()) ? GUEST_SLUG : currentSlug();
 }
 
 /** For pages about the person themselves (consent, their data): the signed-in user, or off to sign in. */

@@ -116,6 +116,19 @@ export function safeNext(next: string | null | undefined): string {
   return next;
 }
 
+/**
+ * Guest view: with SUNDAY_GUEST_VIEW=demo, signed-out visitors may look at the pages, always on
+ * the synthetic demo portfolio. Any other value (or none) keeps everything behind the login.
+ */
+export function guestView(env: Record<string, string | undefined> = process.env): boolean {
+  return env.SUNDAY_GUEST_VIEW === "demo";
+}
+
+/** What a signed-out visitor may open: with guest view on, every page, but never the API. */
+export function openToGuests(path: string, guests: boolean): boolean {
+  return isPublicPath(path) || (guests && path !== "/api" && !path.startsWith("/api/"));
+}
+
 /** Paths that must work while signed out, the hotel pictures included. Everything else needs the session. */
 export function isPublicPath(path: string): boolean {
   return path === "/login" || path === "/privacy" || path.startsWith("/api/auth/") || /^\/hotel\/[\w-]+\.webp$/.test(path);

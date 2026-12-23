@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
 
-import { currentSlug } from "@/lib/auth";
+import { viewerSlug } from "@/lib/auth";
 import { Glossed } from "@/components/glossary";
 import { LineChart } from "@/components/line-chart";
 import { pct, returnLabel, rupees, shortDate, signedRupees } from "@/lib/format";
@@ -31,7 +31,7 @@ export default function WhatIfPage() {
 
 async function WhatIfContent() {
   await connection();
-  const slug = await currentSlug();
+  const slug = await viewerSlug();
   const w = await getWhatIf(slug);
   if (!w) {
     return (

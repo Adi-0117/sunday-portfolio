@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { authConfig, emailFromIdToken, isPublicPath, makeSession, mayEnter, readSession, safeNext, sessionEmail } from "./session.ts";
+import { guestView, openToGuests, authConfig, emailFromIdToken, isPublicPath, makeSession, mayEnter, readSession, safeNext, sessionEmail } from "./session.ts";
 
 const SECRET = "s".repeat(40);
 const cfg = { clientId: "id", clientSecret: "sec", secret: SECRET, adminEmail: "me@example.com" };
@@ -87,6 +87,17 @@ test("after login, only go to paths on this site", () => {
   for (const bad of [null, undefined, "", "https://evil.example", "//evil.example", "/\\evil.example", "/api/auth/login"]) {
     assert.equal(safeNext(bad), "/today");
   }
+});
+
+test("guest view opens pages, never the API, and only when set to demo", () => {
+  assert.ok(guestView({ SUNDAY_GUEST_VIEW: "demo" }));
+  for (const v of [undefined, "", "me", "1", "true"]) assert.ok(!guestView({ SUNDAY_GUEST_VIEW: v }), String(v));
+  for (const p of ["/", "/home", "/portfolio", "/company/X"]) {
+    assert.ok(openToGuests(p, true), p);
+    assert.ok(!openToGuests(p, false), p);
+  }
+  for (const p of ["/api", "/api/statement", "/api/ask-story", "/api/account/export"]) assert.ok(!openToGuests(p, true), p);
+  assert.ok(openToGuests("/api/auth/login", false));
 });
 
 test("public paths are only the login page and the auth routes", () => {

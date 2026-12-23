@@ -2,19 +2,19 @@
 
 // Server Functions for the daily brief and weekly quiz. Reachable by any POST to this app,
 // so inputs are checked against this week's questions, and the login is checked first
-// (currentSlug). On the demo portfolio nothing is written; the browser keeps progress.
+// (viewerSlug). On the demo portfolio nothing is written; the browser keeps progress.
 
 import { count, and, eq } from "drizzle-orm";
 import { connection } from "next/server";
 
-import { currentSlug } from "@/lib/auth";
+import { viewerSlug } from "@/lib/auth";
 import { db, schema } from "@/db";
 import { getPortfolio } from "@/lib/portfolio";
 import { habitState, loadQuiz, markDay, type HabitState, type QuizAnswer } from "@/lib/quiz-data";
 
 async function portfolioSlug() {
   await connection();
-  const slug = await currentSlug();
+  const slug = await viewerSlug();
   const p = await getPortfolio(slug);
   return { slug, demo: !p || p.isDemo };
 }

@@ -4,7 +4,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 
 import { CategoryChip, CategoryDot, StoryVisual } from "@/components/world-bits";
-import { currentSlug } from "@/lib/auth";
+import { viewerSlug } from "@/lib/auth";
 import { GLOSSARY } from "@/lib/glossary";
 import { termOfDay } from "@/lib/habit";
 import { timeAgo } from "@/lib/news";
@@ -37,7 +37,7 @@ function minutesFor(s: WorldStory) {
 
 async function TodayContent() {
   await connection();
-  const slug = await currentSlug();
+  const slug = await viewerSlug();
   const p = await getPortfolio(slug);
   const demo = !p || p.isDemo;
   const now = new Date();

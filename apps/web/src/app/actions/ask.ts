@@ -10,7 +10,7 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 
 import { MAX_QUESTION, toResult, type AskResult, type WorkerAnswer } from "@/lib/ask-result";
-import { currentSlug } from "@/lib/auth";
+import { currentSlug, isGuest } from "@/lib/auth";
 import { callWorker, remoteWorker, workerBin } from "@/lib/worker";
 
 const run = promisify(execFile);
@@ -19,6 +19,7 @@ export async function ask(question: string): Promise<AskResult> {
   const q = question.trim();
   if (q.length < 3) return { ok: false, error: "Ask a question first." };
   if (q.length > MAX_QUESTION) return { ok: false, error: `Please keep it under ${MAX_QUESTION} characters.` };
+  if (await isGuest()) return { ok: false, error: "Asking questions needs an invite: sign in first." };
   const slug = await currentSlug();
   try {
     let out: WorkerAnswer;
