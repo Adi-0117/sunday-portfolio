@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
 
+import { HOTEL } from "@/hotel/flag";
 import { currentSlug } from "@/lib/auth";
 import { Glossed } from "@/components/glossary";
 import {
@@ -38,7 +39,7 @@ export const metadata: Metadata = { title: "Portfolio · Sunday" };
 export default function PortfolioPage({ searchParams }: PageProps<"/portfolio">) {
   return (
     <main className="tight-top solid-cards w-full px-4 py-10 sm:px-8 lg:px-12">
-      <TopoBackdrop />
+      {!HOTEL && <TopoBackdrop />}
       <PageHeader title="Portfolio" />
       <Suspense fallback={<PortfolioSkeleton />}>
         <PortfolioContent searchParams={searchParams} />

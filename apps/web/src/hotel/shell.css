@@ -1,0 +1,88 @@
+/* Structure for the hotel shell (behaviour only; the look lives in visual/theme.css, loaded after). */
+.hotel-stage {
+  position: fixed;
+  inset: -16px; /* STAGE_BLEED in views.ts */
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  transform: translate3d(var(--pan-x, 0), var(--pan-y, 0), 0);
+}
+.hotel-spot {
+  position: absolute;
+  pointer-events: auto;
+  border-radius: 0.75rem;
+  cursor: pointer;
+}
+.hotel-spot:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.hotel-spot-label {
+  position: absolute;
+  bottom: calc(100% + 0.4rem);
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 15rem;
+  padding: 0.4rem 0.75rem;
+  border-radius: 0.6rem;
+  background: rgb(18 16 20 / 0.94);
+  color: var(--text-primary);
+  font-size: 0.85rem;
+  line-height: 1.35;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s;
+}
+.hotel-spot[data-side="left"] .hotel-spot-label { left: auto; right: var(--inset, 0); transform: none; }
+.hotel-spot[data-side="right"] .hotel-spot-label { left: var(--inset, 0); transform: none; }
+.hotel-spot-label small { display: block; color: var(--text-secondary); }
+.hotel-spot:hover .hotel-spot-label,
+.hotel-spot:focus-visible .hotel-spot-label { opacity: 1; }
+
+/* Reading pages are one opaque sheet laid over the room, so no text sits on the picture. The gap
+   above it is margin, not padding: clicks there reach the window. */
+html[data-shell="hotel"] main:not(.hotel-home, .solid-cards) {
+  margin-top: clamp(7.5rem, 24vh, 13rem);
+  margin-bottom: 3rem;
+  padding-top: 2.5rem !important;
+  border-radius: 1.5rem;
+  background: rgb(13 22 35 / 0.96);
+}
+html[data-shell="hotel"] main.window-page { margin-top: 62vh; }
+html[data-shell="hotel"] main:not(.hotel-home) > header::before { content: none; }
+/* Portfolio keeps its own solid cards; the room dims so its headings read. Set from the route:
+   visited pages stay in the document, hidden, so :has() would keep matching them. */
+.hotel-stage[data-dim="true"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgb(9 15 25 / 0.72);
+}
+/* The home view: only the overview takes clicks, the rest is the room. */
+html[data-shell="hotel"] main.hotel-home { pointer-events: none; }
+main.hotel-home > * { pointer-events: auto; }
+
+.hotel-viewtoggle {
+  position: fixed;
+  right: 1.25rem;
+  bottom: 1.25rem;
+  z-index: 2;
+  min-height: 2.75rem;
+  padding: 0 1.1rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: rgb(18 16 20 / 0.8);
+  color: var(--text-primary);
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+html[data-bare] :is(main, .topbar, .tabbar) { visibility: hidden; }
+@media (max-width: 47.99rem) {
+  html[data-shell="hotel"] main:not(.hotel-home, .solid-cards) { margin-bottom: 0; border-radius: 1.5rem 1.5rem 0 0; }
+  /* The overview covers the desk on a phone; its objects come back with "Just the view". */
+  html:not([data-bare]) .hotel-spots:has([data-room]) { visibility: hidden; }
+  .hotel-viewtoggle { top: calc(4.5rem + env(safe-area-inset-top)); bottom: auto; right: 1rem; }
+}
+/* Only as wide as its words, so it never covers the window's own controls. */
+.hotel-overview { width: fit-content; max-width: min(100%, 25rem); }

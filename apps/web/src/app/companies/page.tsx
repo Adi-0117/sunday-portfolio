@@ -3,6 +3,8 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 
+import { CompanyWindow } from "@/hotel/company-window";
+import { HOTEL } from "@/hotel/flag";
 import { currentSlug } from "@/lib/auth";
 import { Glossed } from "@/components/glossary";
 import { SegmentedBar, type Segment } from "@/components/segmented-bar";
@@ -25,7 +27,7 @@ const AMC_PAGES: [match: string, label: string][] = [
 
 export default function CompaniesPage() {
   return (
-    <main className="mx-auto w-full max-w-5xl px-5 py-10 sm:px-8">
+    <main className={`mx-auto w-full max-w-5xl px-5 py-10 sm:px-8 ${HOTEL ? "window-page" : ""}`}>
       <PageHeader
         title="Inside your funds"
         lede="A mutual fund is a basket of companies. Each month every fund publishes what's in its basket, so your SIP money can be followed all the way to the companies it ends up in."
@@ -50,6 +52,9 @@ async function CompaniesContent() {
 
   return (
     <div className="space-y-12">
+      {HOTEL && lt.companies.length > 0 && (
+        <CompanyWindow companies={lt.companies.map(({ isin, name, industry }) => ({ isin, name, industry }))} />
+      )}
       <Coverage lt={lt} />
 
       <section aria-labelledby="comp-h">

@@ -6,9 +6,13 @@ import { Suspense } from "react";
 import { Backdrop } from "@/components/backdrop";
 import { GlossaryProvider } from "@/components/glossary";
 import { SiteNav } from "@/components/site-nav";
+import { HOTEL } from "@/hotel/flag";
+import { HotelShell } from "@/hotel/hotel-shell";
 import { currentUser } from "@/lib/auth";
 
 import "./globals.css";
+import "@/hotel/shell.css";
+import "@/hotel/visual/theme.css";
 
 // One typeface throughout: Manrope, a clean grotesk with even-width figures for money.
 const sans = Manrope({ variable: "--font-manrope", subsets: ["latin"] });
@@ -26,9 +30,9 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${sans.variable} ${mono.variable} h-full antialiased`}>
+    <html lang="en" data-shell={HOTEL ? "hotel" : undefined} className={`${sans.variable} ${mono.variable} h-full antialiased`}>
       <body className="relative flex min-h-full flex-col font-sans">
-        <Backdrop />
+        {HOTEL ? <HotelShell /> : <Backdrop />}
         <GlossaryProvider>
           <SiteNav
             right={

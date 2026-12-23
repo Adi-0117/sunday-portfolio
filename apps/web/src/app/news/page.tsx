@@ -3,6 +3,7 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 
+import { HOTEL } from "@/hotel/flag";
 import { currentSlug } from "@/lib/auth";
 import { Glossed, Term } from "@/components/glossary";
 import { SpreadGraph } from "@/components/spread-graph";
@@ -19,7 +20,7 @@ export default function NewsPage() {
   return (
     <main className="mx-auto w-full max-w-4xl px-5 py-10 sm:px-8">
       <PageHeader
-        title="Your news"
+        title={HOTEL ? "The Sunday Edition" : "Your news"}
         lede="Stories about the companies you own, directly or through your funds. The more of your money a story touches, the higher it sits."
       />
       <Suspense fallback={<div className="h-96 animate-pulse rounded-xl bg-[var(--surface-2)]" />}>

@@ -4,6 +4,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense, useRef } from "react";
 
+import { HOTEL } from "@/hotel/flag";
+
 type Item = { href: string; label: string; icon: keyof typeof ICONS };
 
 const LINKS: Item[] = [
@@ -49,7 +51,7 @@ function Icon({ name, className = "size-5" }: { name: keyof typeof ICONS; classN
 /** The wordmark: SUNDAY in spaced display capitals, lit like late sun. */
 function Wordmark() {
   return (
-    <Link href="/today" className="wordmark" aria-label="Sunday, home">
+    <Link href={HOTEL ? "/home" : "/today"} className="wordmark" aria-label="Sunday, home">
       SUNDAY
     </Link>
   );

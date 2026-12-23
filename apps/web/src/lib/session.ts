@@ -111,12 +111,12 @@ export function emailFromIdToken(
 /** Where to go after login: only a path on this site, never another site. */
 export function safeNext(next: string | null | undefined): string {
   if (!next || !next.startsWith("/") || next.startsWith("//") || next.startsWith("/\\") || next.startsWith("/api/auth")) {
-    return "/today";
+    return process.env.NEXT_PUBLIC_SUNDAY_SHELL === "hotel" ? "/home" : "/today";
   }
   return next;
 }
 
-/** Paths that must work while signed out. Everything else needs the session. */
+/** Paths that must work while signed out, the hotel pictures included. Everything else needs the session. */
 export function isPublicPath(path: string): boolean {
-  return path === "/login" || path === "/privacy" || path.startsWith("/api/auth/");
+  return path === "/login" || path === "/privacy" || path.startsWith("/api/auth/") || /^\/hotel\/[\w-]+\.webp$/.test(path);
 }

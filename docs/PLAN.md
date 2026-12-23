@@ -189,6 +189,12 @@ Design (2026-12-09):
 - Voice (skipped for now, Adi 2026-12-09):
   - 3-minute voice briefing: script → streaming TTS. Then real-time voice Q&A (WebSocket, STT → LLM → TTS, latency budget < 1s to first audio, Hindi + English)
 
+## Hotel redesign ("The Night Before")
+- [x] First pass behind a build flag, off by default: `NEXT_PUBLIC_SUNDAY_SHELL=hotel`. Shell in `apps/web/src/hotel/` (routes to views, hotspots, `/home`), artwork and theme in `src/hotel/visual/` and `public/hotel/` (WebPs from the supplied reference PNGs)
+- [ ] Lamp-off picture: the off state is only a dark overlay, and its glow still shows in the window
+- [ ] Decide: the brief says no streaks, but Today and Quiz still show them
+- [ ] Roll out: turn the flag on for the deployment
+
 ## On "future insights" (kept open, done honestly)
 Not doing: price targets or "will it go up". Doing: scenario ranges (historical return distributions shown as bands, labelled as such), what-ifs on my own cash flows, SIP projection under several return assumptions, management-tone drift, and a "what to watch" list. Revisit later: a backtested, clearly-caveated experiment page, which also makes good eval material.
 
