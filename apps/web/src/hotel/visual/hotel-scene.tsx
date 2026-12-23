@@ -1,12 +1,13 @@
 "use client";
 
-import { useState, type CSSProperties } from "react";
+import { useId, useState, type CSSProperties } from "react";
 import type { View } from "../views";
 import { FRAMING } from "./anchors";
 
 type Props = { view: View; reducedMotion: boolean; lampOn: boolean };
 
 export function HotelScene({ view, reducedMotion, lampOn }: Props) {
+  const reflection = useId();
   const [shown, setShown] = useState(view);
   const [visited, setVisited] = useState<View[]>([view]);
   const frames = shown === view || reducedMotion ? [view] : [shown, view];
@@ -18,6 +19,16 @@ export function HotelScene({ view, reducedMotion, lampOn }: Props) {
 
   return (
     <div aria-hidden="true" className="hotel-art" data-lit={lampOn}>
+      {/* Amber contributes mostly to red and green. Reconstruct the cool
+          window from the remaining blue and the local green-red difference. */}
+      <svg width="0" height="0">
+        <filter id={reflection} colorInterpolationFilters="sRGB">
+          <feColorMatrix values="-.42 .72 .47 0 .035
+                                 -.43 .78 .53 0 .02
+                                 -.16 .25 .85 0 .02
+                                  0   0   0   1 0" />
+        </filter>
+      </svg>
       {frames.map(id => {
         const f = FRAMING[id];
         const entering = id === view && shown !== view;
@@ -31,6 +42,7 @@ export function HotelScene({ view, reducedMotion, lampOn }: Props) {
               "--landscape": f.posX,
               "--portrait": f.mobilePosX,
               "--vertical": f.posY,
+              "--deglow": `url("#${reflection}")`,
               "--dissolve": visited.includes(id) ? "300ms" : "800ms",
             } as CSSProperties}
             onAnimationEnd={event => {
@@ -56,7 +68,9 @@ export function HotelScene({ view, reducedMotion, lampOn }: Props) {
                 if (entering) settle();
               }}
             />
-            <i className="hotel-spill" />
+            <div className="hotel-spill">
+              <div className="hotel-opal" />
+            </div>
           </div>
         );
       })}

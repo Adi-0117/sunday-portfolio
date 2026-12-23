@@ -58,15 +58,69 @@ html[data-shell="hotel"] {
     }
     & [data-frame="window"]::after { left: 32%; top: 60.6%; height: 6%; }
   }
-  & .hotel-spill { position: absolute; inset: 0; opacity: 0; transition: opacity 450ms; }
-  & [data-lit="false"] .hotel-spill { opacity: 1; }
-  & [data-frame="home"] .hotel-spill {
-    background: radial-gradient(ellipse 21% 43% at 9% 74%, #100d14ef 12%, #101420ab 44%, transparent),
-      radial-gradient(ellipse 5% 6% at 28% 65%, #111722a8, transparent);
+  /* The spill, opal and reflection share the original image's coordinate space.
+     Filters are confined to the lit wood and window, never the reading layer. */
+  & .hotel-spill { position: absolute; inset: 0; }
+  & .hotel-spill::before, & .hotel-spill::after {
+    content: "";
+    position: absolute;
+    opacity: 0;
+    transition: opacity 420ms ease-in-out;
   }
-  & [data-frame="desk"] .hotel-spill { background: radial-gradient(ellipse 42% 67% at 6% 41%, #110e17ed 25%, transparent); }
-  & [data-frame="arrival"] .hotel-spill { background: radial-gradient(ellipse 14% 25% at 19% 60%, #100e16ed 18%, transparent); }
-  & [data-frame="window"] .hotel-spill { background: radial-gradient(ellipse 6% 9% at 14% 85%, #111722af, transparent); }
+  & [data-lit="false"] .hotel-spill::before,
+  & [data-lit="false"] .hotel-spill::after,
+  & [data-lit="false"] .hotel-opal { opacity: 1; }
+  & .hotel-spill::before {
+    inset: var(--wood);
+    backdrop-filter: saturate(.43) brightness(.38);
+    background: #0b16263d;
+    mask-image: var(--falloff);
+  }
+  & .hotel-spill::after {
+    inset: var(--reflection);
+    backdrop-filter: var(--deglow) blur(.55px);
+    background: #19263b14;
+    mask-image: radial-gradient(ellipse at 50% 57%, black 42%, transparent 72%);
+  }
+  & .hotel-opal {
+    position: absolute;
+    inset: var(--lamp);
+    background: url("/hotel/opal.webp") center / 100% 100% no-repeat;
+    transform: rotate(var(--tilt));
+    filter: drop-shadow(0 3px 3px #0b0c14ad);
+    opacity: 0;
+    transition: opacity 330ms ease-out;
+  }
+  & [data-frame="home"] .hotel-spill {
+    --wood: 25% 65% 0 0;
+    --falloff: radial-gradient(ellipse 57% 64% at 24% 64%, black 29%, transparent 92%);
+    --lamp: 66.8% 85.1% 22.2% 4.35%;
+    --tilt: -7deg;
+    --reflection: 55.8% 66.2% 29.2% 22.4%;
+  }
+  & [data-frame="desk"] .hotel-spill {
+    --wood: 0 29% 0 0;
+    --falloff: radial-gradient(ellipse 65% 70% at 8% 49%, black 33%, transparent 96%);
+    --lamp: 27.2% 82% 49.2% -5.2%;
+    --tilt: -13deg;
+  }
+  & [data-frame="arrival"] .hotel-spill {
+    --wood: 25% 56% 10% 0;
+    --falloff: radial-gradient(ellipse 39% 44% at 43% 52%, black 24%, transparent);
+    --lamp: 55.25% 77.2% 38.35% 16.6%;
+    --tilt: -6deg;
+    --reflection: 46% 65% 40% 25%;
+  }
+  & [data-frame="window"] .hotel-spill { --reflection: 73% 79% 6% 6.5%; }
+  & [data-frame="window"] .hotel-spill::after {
+    backdrop-filter: var(--deglow) sepia(.48) brightness(1.24) blur(.6px);
+  }
+  & [data-frame="window"] .hotel-opal,
+  & [data-frame="window"] .hotel-spill::before,
+  & [data-frame="desk"] .hotel-spill::after { display: none; }
+  @media (prefers-reduced-motion: reduce) {
+    & .hotel-spill::before, & .hotel-spill::after, & .hotel-opal { transition: none; }
+  }
 
   & :focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; box-shadow: 0 0 0 4px #111925; }
   & .hotel-spot-label, & .hotel-viewtoggle { background: #0c1625ed; border: 1px solid var(--border); }
@@ -134,7 +188,7 @@ html[data-shell="hotel"] {
     & .hotel-overview { margin-inline: auto; }
   }
   @media (prefers-reduced-motion: reduce) {
-    & .hotel-spill, & .hotel-spot-label { transition: none; }
+    & .hotel-spot-label { transition: none; }
     & .hotel-frame[data-enter] { animation-duration: 1ms; }
   }
 }
