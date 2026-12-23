@@ -63,11 +63,29 @@ html[data-shell="hotel"] main:not(.hotel-home) > header::before { content: none;
 html[data-shell="hotel"] main.hotel-home { pointer-events: none; }
 main.hotel-home > * { pointer-events: auto; }
 
-.hotel-viewtoggle {
+.hotel-motion {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+html[data-shell="hotel"] .hotel-frame[data-frame="home"]:has(.hotel-motion)::after {
+  animation: none;
+  opacity: 0;
+}
+.hotel-viewcontrols {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: .5rem;
+  max-width: calc(100vw - 2.5rem);
   position: fixed;
   right: 1.25rem;
   bottom: 1.25rem;
   z-index: 2;
+}
+.hotel-viewtoggle {
   min-height: 2.75rem;
   padding: 0 1.1rem;
   border-radius: 999px;
@@ -82,7 +100,7 @@ html[data-bare] :is(main, .topbar, .tabbar) { visibility: hidden; }
   html[data-shell="hotel"] main:not(.hotel-home, .solid-cards) { margin-bottom: 0; border-radius: 1.5rem 1.5rem 0 0; }
   /* The overview covers the desk on a phone; its objects come back with "Just the view". */
   html:not([data-bare]) .hotel-spots:has([data-room]) { visibility: hidden; }
-  .hotel-viewtoggle { top: calc(4.5rem + env(safe-area-inset-top)); bottom: auto; right: 1rem; }
+  .hotel-viewcontrols { top: calc(4.5rem + env(safe-area-inset-top)); bottom: auto; right: 1rem; }
 }
 /* Only as wide as its words, so it never covers the window's own controls. */
 .hotel-overview { width: fit-content; max-width: min(100%, 25rem); }

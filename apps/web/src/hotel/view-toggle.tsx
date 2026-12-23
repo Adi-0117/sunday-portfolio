@@ -3,10 +3,13 @@
 import { useLayoutEffect, useState } from "react";
 import { createPortal } from "react-dom";
 
+import { RoomSound } from "./room-sound";
+import { toggleMotion, useMotion } from "./motion";
 import { useInBrowser } from "./hotspots";
 
 /** Clears the words off the window. The button stays put, and Escape works too. */
 export function ViewToggle() {
+  const motion = useMotion();
   const [bare, setBare] = useState(false);
   useLayoutEffect(() => {
     if (!bare) return;
@@ -24,9 +27,17 @@ export function ViewToggle() {
 
   if (!useInBrowser()) return null;
   return createPortal(
-    <button type="button" className="hotel-viewtoggle" onClick={() => setBare((b) => !b)}>
-      {bare ? "Back to overview" : "Just the view"}
-    </button>,
+    <div className="hotel-viewcontrols">
+      {bare && <RoomSound />}
+      {motion !== "still" && (
+        <button type="button" className="hotel-viewtoggle" onClick={toggleMotion}>
+          {motion === "paused" ? "Resume motion" : "Pause motion"}
+        </button>
+      )}
+      <button type="button" className="hotel-viewtoggle" onClick={() => setBare((b) => !b)}>
+        {bare ? "Back to overview" : "Just the view"}
+      </button>
+    </div>,
     document.body,
   );
 }
