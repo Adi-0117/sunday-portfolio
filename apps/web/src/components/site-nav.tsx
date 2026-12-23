@@ -57,7 +57,7 @@ function Wordmark() {
 
 function DesktopLinks({ path }: { path: string | null }) {
   return (
-    <ul className="flex items-center gap-0.5 text-[0.84rem]">
+    <ul className="flex items-center gap-1.5 text-[0.84rem] lg:gap-3">
       {LINKS.map((l) => {
         const active = isActive(l.href, path);
         return (
@@ -150,7 +150,7 @@ function Bars({ path, right }: { path: string | null; right?: React.ReactNode })
           <nav aria-label="Main" className="hidden md:block">
             <DesktopLinks path={path} />
           </nav>
-          {right && <div className="ml-auto hidden md:block">{right}</div>}
+          {right && <div className="topbar-right hidden md:block">{right}</div>}
         </div>
       </header>
       <MobileTabs path={path} right={right} />

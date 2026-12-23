@@ -3,7 +3,6 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 
 import { currentSlug } from "@/lib/auth";
-import { Freshness } from "@/components/freshness";
 import { Glossed } from "@/components/glossary";
 import {
   pct,
@@ -24,6 +23,9 @@ import { ValueChart } from "@/components/value-chart";
 import { ChangeChip, PageHeader, SectionHeader } from "@/components/ui";
 
 import { AllocationBar } from "./allocation-bar";
+import { TopoBackdrop } from "./topo-backdrop";
+import { lastUpdated } from "./last-updated";
+import { UpdatePanel } from "./update-panel";
 import { StatementBar } from "./statement-bar";
 import { StatementCards } from "./statement-upload";
 import { ConnectGmail } from "./gmail-controls";
@@ -35,8 +37,9 @@ export const metadata: Metadata = { title: "Portfolio · Sunday" };
 
 export default function PortfolioPage({ searchParams }: PageProps<"/portfolio">) {
   return (
-    <main className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-8">
-      <PageHeader title="Portfolio" lede={<>Everything you own, stocks and funds. <Freshness /></>} />
+    <main className="tight-top solid-cards w-full px-4 py-10 sm:px-8 lg:px-12">
+      <TopoBackdrop />
+      <PageHeader title="Portfolio" />
       <Suspense fallback={<PortfolioSkeleton />}>
         <PortfolioContent searchParams={searchParams} />
       </Suspense>
@@ -60,14 +63,31 @@ async function PortfolioContent({ searchParams }: { searchParams: PageProps<"/po
   const gainPath = history.funds.slice(-120).map((x) => x.value - x.invested);
   const stocksValue = p.stocks.reduce((s, x) => s + x.value, 0);
 
+  const updated = p.isDemo ? null : await lastUpdated(slug);
+  const today = new Date().toISOString().slice(0, 10);
+  const updatedLabel = updated === today ? "today" : updated ? shortDate(updated) : "";
+  const staleDays = updated ? Math.round((new Date(today).getTime() - new Date(updated).getTime()) / 86_400_000) : null;
+
   return (
     <div className="space-y-8">
       {!p.isDemo && (
-        <div className="space-y-3">
-          <GmailPanel slug={slug} outcome={one(q.gmail)} />
+        <UpdatePanel
+          summary={
+            updated ? (
+              <>
+                Holdings as of <strong className="text-[var(--text-primary)]">{updatedLabel}</strong>
+              </>
+            ) : (
+              "No data source has reported in yet"
+            )
+          }
+          stale={staleDays === null || staleDays > 35}
+          autoOpen={Boolean(one(q.kite) || one(q.gmail))}
+        >
           {slug === "me" && <ZerodhaBar slug={slug} outcome={one(q.kite)} msg={one(q.msg)} />}
           <StatementBar slug={slug} />
-        </div>
+          <GmailPanel slug={slug} outcome={one(q.gmail)} />
+        </UpdatePanel>
       )}
       {p.isDemo && (
         <p className="rounded-2xl border border-[var(--border)] bg-[var(--surface-2)] px-4 py-3 text-sm text-[var(--text-secondary)]">
@@ -127,7 +147,7 @@ async function PortfolioContent({ searchParams }: { searchParams: PageProps<"/po
             <Sparkline points={gainPath} className="h-14 w-32 shrink-0" color="var(--accent)" label="Fund gain over the last months" />
           </section>
 
-          <section aria-labelledby="holdings-h">
+          <section aria-labelledby="holdings-h" className="panel">
             <SectionHeader id="holdings-h" title="Holdings" action={{ href: "#all-holdings", label: "See all" }} />
             <HoldingTabs
               tabs={[
@@ -352,7 +372,7 @@ function ShareBar({ weight }: { weight: number }) {
 
 function EmptyState({ slug }: { slug: string }) {
   return (
-    <div className="rounded-xl border border-dashed border-[var(--border)] p-8 text-sm">
+    <div className="rounded-xl border border-dashed border-[var(--border)] bg-[var(--surface-1)] p-8 text-sm">
       <p className="font-medium">No portfolio called &ldquo;{slug}&rdquo; in the database yet.</p>
       <p className="mt-2 text-[var(--text-secondary)]">From services/worker, run:</p>
       <pre className="mt-2 overflow-x-auto rounded-lg bg-[var(--surface-2)] p-3 font-mono text-xs">

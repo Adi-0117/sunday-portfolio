@@ -23,7 +23,7 @@ export async function StatementBar({ slug }: { slug: string }) {
   const ageDays = newest ? Math.floor((new Date().getTime() - new Date(newest).getTime()) / 86_400_000) : null;
 
   return (
-    <section aria-label="Statements" className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--border)] px-4 py-3 text-sm">
+    <section aria-label="Statements" className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--border)] bg-[var(--surface-1)] px-4 py-3 text-sm">
       <span className="text-[var(--text-secondary)]">
         {funds || demat ? (
           <>

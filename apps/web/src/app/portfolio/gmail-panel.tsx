@@ -29,7 +29,7 @@ export async function GmailPanel({ slug, outcome }: { slug: string; outcome?: st
 
   if (!g) {
     return (
-      <section aria-label="Gmail" className="space-y-2 rounded-lg border border-[var(--border)] px-4 py-3 text-sm">
+      <section aria-label="Gmail" className="space-y-2 rounded-lg border border-[var(--border)] bg-[var(--surface-1)] px-4 py-3 text-sm">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <span className="text-[var(--text-secondary)]">
             <strong className="text-[var(--text-primary)]">Update automatically:</strong> connect Gmail and your monthly
@@ -44,7 +44,7 @@ export async function GmailPanel({ slug, outcome }: { slug: string; outcome?: st
 
   const when = g.checkedAt ? shortDate(g.checkedAt.toISOString().slice(0, 10)) : null;
   return (
-    <section aria-label="Gmail" className="space-y-2 rounded-lg border border-[var(--border)] px-4 py-3 text-sm">
+    <section aria-label="Gmail" className="space-y-2 rounded-lg border border-[var(--border)] bg-[var(--surface-1)] px-4 py-3 text-sm">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <span className="min-w-0 text-[var(--text-secondary)]">
           {g.status === "revoked" ? (

@@ -118,9 +118,5 @@ export function safeNext(next: string | null | undefined): string {
 
 /** Paths that must work while signed out. Everything else needs the session. */
 export function isPublicPath(path: string): boolean {
-  // /art/ is the stock scenery in public/ (nothing personal); the image optimizer fetches
-  // it without a cookie, so it must not need one.
-  return (
-    path === "/login" || path === "/privacy" || path.startsWith("/api/auth/") || /^\/art\/[\w-]+\.webp$/.test(path)
-  );
+  return path === "/login" || path === "/privacy" || path.startsWith("/api/auth/");
 }

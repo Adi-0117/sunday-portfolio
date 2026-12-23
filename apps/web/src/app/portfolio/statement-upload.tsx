@@ -143,13 +143,14 @@ function StocksSteps() {
     <ol className="mt-5 space-y-4">
       <Step n={1}>
         <p>
-          Find your demat ID in your broker&apos;s app (profile or account details). <span className={strong}>16 digits</span> means
+          Find your demat ID (also called <span className={strong}>BO ID</span>) in your broker&apos;s app, under profile or
+          account details. <span className={strong}>16 digits</span> means
           CDSL, which most apps use (Zerodha, Groww, Upstox, Angel One). <span className={strong}>Starts with &ldquo;IN&rdquo;</span> means NSDL.
         </p>
       </Step>
       <Step n={2}>
         <p>
-          <span className={strong}>CDSL:</span> enter your PAN, demat ID and date of birth, then the OTP sent to your phone,
+          <span className={strong}>CDSL:</span> enter your PAN, BO ID (your demat ID) and date of birth, then the OTP sent to your phone,
           and tap <span className={strong}>Download CAS</span>. It downloads straight away.
         </p>
         <Go href="https://www.cdslindia.com/CAS/LoginCAS.aspx">Open CDSL</Go>

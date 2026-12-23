@@ -13,7 +13,7 @@ export function HoldingTabs({ tabs }: { tabs: Tab[] }) {
   return (
     <div>
       {shown.length > 1 && (
-        <div role="tablist" aria-label="Holdings" className="grid rounded-full border border-[var(--border)] p-1" style={{ gridTemplateColumns: `repeat(${shown.length}, 1fr)` }}>
+        <div role="tablist" aria-label="Holdings" className="grid rounded-full border border-[var(--border)] bg-[var(--surface-1)] p-1" style={{ gridTemplateColumns: `repeat(${shown.length}, 1fr)` }}>
           {shown.map((t) => (
             <button
               key={t.key}

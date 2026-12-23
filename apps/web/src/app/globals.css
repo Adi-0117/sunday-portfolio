@@ -71,6 +71,111 @@ main {
     padding-bottom: 5rem !important;
   }
 }
+/* ---- Portfolio: "cut paper" theme, to sit on the topographic map ----------------------
+   Cards are solid charcoal sheets with a faint paper grain, lit like the map: a highlight on
+   the top and right edges, a soft shadow cast down and to the left. Monochrome, cream accents
+   like the contour lines; gold stays for actions. */
+main.solid-cards {
+  --surface-1: #141317;
+  --surface-2: #1d1c21;
+  --border: rgb(255 255 255 / 0.085);
+  --sheet: #141317;
+  --paper: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='p'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 0.045 0'/></filter><rect width='100%' height='100%' filter='url(%23p)'/></svg>");
+  --sheet-edge: inset 0 1px 0 rgb(255 255 255 / 0.07), inset -1px 0 0 rgb(255 255 255 / 0.035);
+  --sheet-drop: -12px 16px 28px -12px rgb(0 0 0 / 0.85), -2px 3px 6px -1px rgb(0 0 0 / 0.45);
+  --cream: #ece6dc;
+}
+main.solid-cards .panel,
+main.solid-cards .panel-hero,
+main.solid-cards .tile,
+main.solid-cards .sources,
+main.solid-cards .update-line,
+main.solid-cards [role="tablist"][aria-label="Holdings"] {
+  background: var(--paper), var(--sheet);
+  border: 1px solid var(--border);
+  box-shadow: var(--sheet-edge), var(--sheet-drop);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+main.solid-cards [class*="bg-[var(--surface-1)]"] {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+main.solid-cards .tile:hover {
+  border-color: rgb(236 230 220 / 0.22);
+}
+/* Inside a sheet, tiles and tabs are cells, not sheets of their own. */
+main.solid-cards .panel .tile,
+main.solid-cards .panel [role="tablist"][aria-label="Holdings"] {
+  background: var(--surface-2);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.04);
+}
+
+/* The total: etched contour rings and a warm light gathering in the top-right corner. */
+main.solid-cards .panel-hero {
+  border-color: rgb(255 255 255 / 0.1);
+  background:
+    var(--paper),
+    radial-gradient(ellipse 85% 95% at 100% 0%, transparent 25%, var(--sheet) 78%),
+    repeating-radial-gradient(ellipse 130% 100% at 100% 0%, transparent 0 21px, rgb(236 230 220 / 0.07) 21px 22px),
+    radial-gradient(ellipse 55% 60% at 100% 0%, rgb(244 184 96 / 0.16), transparent 70%),
+    var(--sheet);
+}
+
+/* How fresh the data is, and the one Update button (portfolio/update-panel.tsx). */
+.update-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  border-radius: 1.1rem;
+  padding: 0.8rem 1rem 0.8rem 1.25rem;
+  font-size: 0.875rem;
+}
+/* Inside the popup the source list is flat: the popup is the sheet. */
+main.solid-cards dialog .sources {
+  box-shadow: none;
+  background: var(--surface-2);
+}
+/* Where the data comes from: one sheet, one row per source. */
+main.solid-cards .sources {
+  border-radius: 1.1rem;
+  overflow: hidden;
+}
+main.solid-cards .sources [class~="rounded-lg"]:not([role="status"]) {
+  border-width: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  padding-left: 1.25rem;
+  padding-right: 1.25rem;
+}
+main.solid-cards .sources > [class] + [class] {
+  border-top: 1px solid var(--border); /* outranks the row reset above */
+}
+main.solid-cards .sources [role="status"] {
+  margin: 0 1rem 0.75rem;
+}
+
+/* Small labels like a map's legend. */
+main.solid-cards .label {
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+/* Tabs: the chosen one in contour-line cream. */
+main.solid-cards [role="tablist"] [aria-selected="true"] {
+  background: var(--cream);
+  color: #141317;
+}
+
+/* Pages that start right under the bar, without the photo gap. */
+main.tight-top {
+  padding-top: 2rem !important;
+}
 
 /* Design principles (see docs/DESIGN.md). Few sizes, used the same way on every page:
    - Page title (h1): short and plain ("Portfolio", not a question). Bold, tight.
@@ -310,95 +415,102 @@ table {
 .backdrop {
   position: absolute;
   inset: 0 0 auto 0;
-  height: min(88vh, 54rem);
+  height: min(80vh, 48rem);
   overflow: hidden;
   z-index: 0;
   pointer-events: none;
-  /* Fade the scene out by transparency, so it melts into whatever the page paints below. */
-  -webkit-mask-image: linear-gradient(180deg, #000 62%, transparent 100%);
-  mask-image: linear-gradient(180deg, #000 62%, transparent 100%);
+  /* Fade out downward and toward the sides, so it melts into the night colour. */
+  -webkit-mask-image: radial-gradient(ellipse 85% 100% at 50% 0%, #000 35%, transparent 100%);
+  mask-image: radial-gradient(ellipse 85% 100% at 50% 0%, #000 35%, transparent 100%);
 }
-.backdrop-frame {
-  position: absolute;
-  inset: 0;
-  animation: scene-in 1.4s cubic-bezier(0.2, 0.7, 0.2, 1) both;
-}
-.backdrop-img {
-  object-fit: cover;
-  transform-origin: 60% 40%;
-  animation: drift 40s ease-in-out infinite alternate;
-  filter: saturate(1.08) contrast(1.04);
-}
-.backdrop-shade {
+/* One soft warm light falling from above the bar. */
+.spotlight {
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(90deg, rgb(11 9 16 / 0.86) 0%, rgb(11 9 16 / 0.62) 32%, rgb(11 9 16 / 0.18) 62%, transparent 82%),
-    linear-gradient(180deg, rgb(11 9 16 / 0.5) 0%, rgb(11 9 16 / 0) 16%, rgb(11 9 16 / 0.12) 32%, rgb(11 9 16 / 0.58) 54%, rgb(11 9 16 / 0.85) 80%, rgb(11 9 16 / 0.9) 100%),
-    radial-gradient(120% 80% at 50% 30%, transparent 40%, rgb(11 9 16 / 0.55) 100%);
+    radial-gradient(ellipse 38% 60% at 50% -10%, rgb(244 184 96 / 0.3), transparent 70%),
+    radial-gradient(ellipse 75% 80% at 50% -20%, rgb(140 110 210 / 0.16), transparent 75%);
+  animation: spot-in 1.2s ease-out both;
 }
-.grain {
+/* The grid: 1px dots every 22px, faint everywhere... */
+.dots {
   position: absolute;
-  inset: -50%;
-  opacity: 0.11;
+  inset: 0;
+  background-image: radial-gradient(circle at center, rgb(255 255 255 / 0.11) 1px, transparent 1.4px);
+  background-size: 22px 22px;
+  background-position: center top;
+}
+/* ...and warmer, brighter where the spotlight falls. */
+.dots-lit {
+  background-image: radial-gradient(circle at center, rgb(255 214 150 / 0.6) 1px, transparent 1.5px);
+  -webkit-mask-image: radial-gradient(ellipse 36% 60% at 50% 0%, #000 0%, transparent 100%);
+  mask-image: radial-gradient(ellipse 36% 60% at 50% 0%, #000 0%, transparent 100%);
+}
+/* ---- Portfolio: topographic map (app/portfolio/topo-backdrop.tsx, topo.ts) ---- */
+/* The page's own art layer: spans <main>, behind its content. */
+/* Fixed to the window: the map covers the whole page and stays put while the content scrolls
+   over it (and only one screen's worth is ever rendered). */
+.page-art {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+main > .page-art {
+  animation: none; /* a moving ancestor would unpin a fixed element */
+}
+.page-art .backdrop-topo {
+  height: 100%;
+  background: var(--night); /* the texture blends onto this until the first frame paints */
+  animation: spot-in 1.6s ease-out both;
+}
+.topo-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  opacity: 0;
+  transition: opacity 0.9s ease-out;
+}
+.topo-canvas[data-ready] {
+  opacity: 1;
+}
+/* A light film grain over the lit surface (the material itself is rendered in topo.ts). */
+.topo-texture {
+  position: absolute;
+  inset: 0;
   mix-blend-mode: overlay;
-  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 0.9 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
-  animation: grain 1.2s steps(6) infinite;
+  opacity: 0.18;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 0.55 0'/></filter><rect width='100%' height='100%' filter='url(%23g)'/></svg>");
+  background-size: 240px 240px;
 }
-.backdrop-credit {
+/* Warm light pooling on the highest hill. */
+.topo-light {
   position: absolute;
-  right: 1.25rem;
-  top: calc(var(--topbar-h) + 1.25rem);
-  pointer-events: auto;
-  font-size: 0.68rem;
-  letter-spacing: 0.04em;
-  color: rgb(243 237 228 / 0.55);
-  text-shadow: 0 1px 8px rgb(0 0 0 / 0.6);
-  transition: color 0.2s;
+  inset: 0;
+  background: radial-gradient(ellipse 35% 45% at 80% 22%, rgb(244 184 96 / 0.12), transparent 70%);
+  mix-blend-mode: screen;
 }
-.backdrop-credit:hover {
-  color: var(--text-primary);
-}
+
 @media (max-width: 47.99rem) {
   .backdrop {
     height: min(72vh, 36rem);
-  }
-  .backdrop-shade {
-    background:
-      linear-gradient(180deg, rgb(11 9 16 / 0.45) 0%, rgb(11 9 16 / 0.1) 18%, rgb(11 9 16 / 0.55) 38%, rgb(11 9 16 / 0.82) 58%, rgb(11 9 16 / 0.92) 100%);
-  }
-  .backdrop-credit {
-    top: calc(var(--topbar-h) + 0.25rem);
-    right: 1.1rem;
-    font-size: 0.6rem;
   }
   main > header::before {
     inset: -2rem -1.25rem;
   }
 }
-
-@keyframes scene-in {
+@keyframes spot-in {
   from {
     opacity: 0;
-    transform: scale(1.06);
-    filter: blur(6px);
   }
 }
-@keyframes drift {
-  from {
-    transform: scale(1.04) translate3d(0, 0, 0);
+@media (prefers-reduced-motion: reduce) {
+  .spotlight {
+    animation: none;
   }
-  to {
-    transform: scale(1.14) translate3d(-1.5%, -1%, 0);
-  }
-}
-@keyframes grain {
-  0% { transform: translate(0, 0); }
-  20% { transform: translate(-3%, 2%); }
-  40% { transform: translate(2%, -4%); }
-  60% { transform: translate(-4%, -1%); }
-  80% { transform: translate(3%, 3%); }
-  100% { transform: translate(0, 0); }
 }
 
 /* ---- Navigation (components/site-nav.tsx) ---------------------------------------------- */
@@ -414,13 +526,35 @@ table {
   padding-top: env(safe-area-inset-top);
 }
 .topbar-inner {
-  margin: 0 auto;
-  max-width: 72rem;
   display: flex;
   align-items: center;
   gap: 2rem;
   height: 3.75rem;
-  padding: 0 1.25rem;
+  padding: 0 1rem;
+}
+/* same side padding as page content (px-4 / sm:px-8 / lg:px-12) */
+@media (min-width: 40rem) {
+  .topbar-inner {
+    padding: 0 2rem;
+  }
+}
+@media (min-width: 64rem) {
+  .topbar-inner {
+    padding: 0 3rem;
+  }
+}
+/* desktop: wordmark left, links truly centred, account right */
+@media (min-width: 48rem) {
+  .topbar-inner {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+  }
+  .topbar-inner > .wordmark {
+    justify-self: start;
+  }
+  .topbar-right {
+    justify-self: end;
+  }
 }
 @media (max-width: 47.99rem) {
   .topbar-inner {

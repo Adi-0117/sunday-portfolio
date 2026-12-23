@@ -32,7 +32,7 @@ export async function ZerodhaBar({ slug, outcome, msg }: { slug: string; outcome
 
   return (
     <section aria-label="Zerodha" className="space-y-2">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--border)] px-4 py-3 text-sm">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--border)] bg-[var(--surface-1)] px-4 py-3 text-sm">
         <span className="text-[var(--text-secondary)]">
           {last?.day ? (
             <>
