@@ -10,14 +10,63 @@ html[data-shell="hotel"] {
     background: url("/hotel/folder.webp") center / 100% 100% no-repeat;
     pointer-events: none;
   }
+  /* The flap up and the sheet inside, drawn over the closed folder so nothing shows through. */
+  & .hotel-folder::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: url("/hotel/folder-open.webp") center / 100% 100% no-repeat;
+    opacity: 0;
+  }
+  &:is(:has(#portfolio-note:popover-open), [data-fold], [data-unfold]) .hotel-folder {
+    background-image: none;
+    &::after { opacity: 1; }
+  }
   & .hotel-frame[data-depth-active] .hotel-folder {
     translate: var(--depth-room-x, 0px) var(--depth-room-y, 0px);
   }
   & .hotel-spot[data-anchor="folder"]:hover:not(:focus-visible) { box-shadow: none; }
+  &:has(#portfolio-note:popover-open) .hotel-spot-label { opacity: 0; }
   &:has(.hotel-spot[data-anchor="folder"]:is(:hover, :focus-visible)) .hotel-folder {
     filter: brightness(1.16);
   }
   @media (prefers-reduced-motion: no-preference) {
     & .hotel-folder { transition: filter 160ms ease-out; }
+  }
+}
+
+/* The sheet lifts out of the folder, blank, and its ink comes up as it reaches the reader. The
+   figures never move or count: they are simply there. Closing lays it back down. */
+@media (prefers-reduced-motion: no-preference) {
+  html[data-shell="hotel"] .hotel-note {
+    transform-origin: 0 100%;
+    transition:
+      transform 240ms cubic-bezier(.5, 0, .75, .4),
+      opacity 160ms 80ms ease-in,
+      overlay 240ms allow-discrete,
+      display 240ms allow-discrete;
+    transform: translate(-3.5rem, 1.5rem) scale(.5, .3);
+    opacity: 0;
+    & > * { transition: opacity 90ms; opacity: 0; }
+    &:popover-open {
+      transform: none;
+      opacity: 1;
+      transition:
+        transform 380ms cubic-bezier(.2, .8, .25, 1),
+        opacity 110ms ease-out,
+        overlay 380ms allow-discrete,
+        display 380ms allow-discrete;
+      & > * { opacity: 1; transition: opacity 200ms 190ms; }
+    }
+    @starting-style {
+      &:popover-open { transform: translate(-3.5rem, 1.5rem) scale(.5, .3); opacity: 0; }
+      &:popover-open > * { opacity: 0; }
+    }
+  }
+}
+/* Read by the lamp, while it is on. */
+@media (min-width: 64rem) and (min-height: 44rem) and (max-aspect-ratio: 2/1) {
+  html[data-shell="hotel"]:not([data-lamp="off"]) .hotel-note.statement {
+    --lamplight: radial-gradient(ellipse 75% 62% at 0 78%, #ffb75a4d, #ffcf8a1f 55%, transparent);
   }
 }

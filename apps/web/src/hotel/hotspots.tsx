@@ -5,15 +5,22 @@ import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties }
 import { createPortal } from "react-dom";
 
 import { depthTranslate, planeOf } from "./depth";
+import { lampIsOn, toggleLamp, watchLamp } from "./lamp";
 import { ANCHORS, FRAMING, IMAGE } from "./scene";
 import { project, STAGE_BLEED, type Size, type View } from "./views";
 
-export const LAMP_EVENT = "sunday:lamp";
 /** The id of the summary popover (portfolio-note.tsx). */
 export const PORTFOLIO_NOTE = "portfolio-note";
 
 export type Spot = { anchor: string; label: string; detail?: string } & (
-  | { href: string }
+  | {
+      href: string;
+      current?: boolean;
+      /** Show the label, and bring the lights up, without being pointed at. */
+      named?: boolean;
+      lit?: boolean;
+      onPoint?: (on: boolean) => void;
+    }
   | { action: "lamp" | "portfolio" }
 );
 
@@ -32,6 +39,7 @@ export function Hotspots({ view, spots, label }: { view: View; spots: Spot[]; la
 function Layer({ view, spots, label }: { view: View; spots: Spot[]; label: string }) {
   const ref = useRef<HTMLElement>(null);
   const [stage, setStage] = useState<Size>({ w: 0, h: 0 });
+  const lampOn = useSyncExternalStore(watchLamp, lampIsOn, () => true);
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
@@ -42,13 +50,12 @@ function Layer({ view, spots, label }: { view: View; spots: Spot[]; label: strin
 
   const f = FRAMING[view];
   const posX = stage.w < 768 ? f.mobilePosX : f.posX;
+  const scale = Math.max(stage.w / IMAGE.w, stage.h / IMAGE.h);
   return (
     <nav
       ref={ref}
       className="hotel-stage hotel-spots"
       aria-label={label}
-      // Tabbing here from further down the page: bring the window back out from behind it.
-      onFocus={(e) => e.target.matches(":focus-visible") && window.scrollTo({ top: 0 })}
     >
       {spots.map((s) => {
         const anchor = ANCHORS[view][s.anchor];
@@ -66,6 +73,7 @@ function Layer({ view, spots, label }: { view: View; spots: Spot[]; label: strin
           height: box.h,
           translate: view === "home" ? depthTranslate(planeOf(s.anchor)) : undefined,
           "--inset": `${inset}px`,
+          "--art-w": `${anchor.w * IMAGE.w * scale}px`,
         } as CSSProperties;
         const text = (
           <span className="hotel-spot-label">
@@ -74,7 +82,21 @@ function Layer({ view, spots, label }: { view: View; spots: Spot[]; label: strin
           </span>
         );
         return "href" in s ? (
-          <Link key={s.anchor} href={s.href} className="hotel-spot" data-anchor={s.anchor} data-side={side} style={style}>
+          <Link
+            key={s.anchor}
+            href={s.href}
+            className="hotel-spot"
+            data-anchor={s.anchor}
+            data-side={side}
+            data-named={s.named || undefined}
+            data-lit={s.lit || undefined}
+            aria-current={s.current ? "page" : undefined}
+            style={style}
+            onPointerEnter={() => s.onPoint?.(true)}
+            onPointerLeave={() => s.onPoint?.(false)}
+            onFocus={() => s.onPoint?.(true)}
+            onBlur={() => s.onPoint?.(false)}
+          >
             {text}
           </Link>
         ) : (
@@ -86,7 +108,7 @@ function Layer({ view, spots, label }: { view: View; spots: Spot[]; label: strin
             data-side={side}
             style={style}
             {...(s.action === "lamp"
-              ? { onClick: () => window.dispatchEvent(new Event(LAMP_EVENT)) }
+              ? { onClick: toggleLamp, "aria-pressed": lampOn }
               : { popoverTarget: PORTFOLIO_NOTE, "aria-haspopup": "dialog" as const })}
           >
             {text}

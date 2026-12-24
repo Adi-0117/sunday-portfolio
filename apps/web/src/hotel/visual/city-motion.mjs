@@ -74,16 +74,6 @@ function cityLayer(canvas, assets) {
  }
  // The glass edge and the rooftops mask the ferry and its reflections.
  function neighbours(t){
-  // Passing shadow behind the curtains in the upper suite.
-  const u=(t+5)%77
-  if(u<13){
-   c.save();c.beginPath();c.rect(226,337,32,43);c.rect(265,337,22,43);c.clip()
-   c.globalAlpha=.31
-   c.fillStyle='#231c1c'
-   const x=216+6.5*u,y=352+Math.sin(6*u)*.6
-   c.beginPath();c.ellipse(x,y,4,5,0,0,Math.PI*2);c.fill()
-   c.beginPath();c.ellipse(x-1,y+19,8,15,0,0,Math.PI*2);c.fill();c.restore()
-  }
   for(const [x,y,offset] of [[1110,434,0],[1230,392,23],[1294,472,41]]){
    const v=(t+offset)%87
    if(v<18)light(x,y,'#ffc172',4,.65*Math.min(1,v*2,(18-v)*2))
@@ -92,7 +82,7 @@ function cityLayer(canvas, assets) {
  return function render(seconds){
   const t=Math.max(0,seconds)
   c.clearRect(850,470,580,266);c.clearRect(435,214,1110,122)
-  c.clearRect(210,333,90,50);c.clearRect(1090,380,226,92)
+  c.clearRect(1090,380,226,92)
   neighbours(t);train(t)
   c.drawImage(assets.sky,1124,292)
   const f=(t+22)%156

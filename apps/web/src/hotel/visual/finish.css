@@ -143,11 +143,18 @@ html[data-shell="hotel"] {
     --sheet-drop: none;
     --cream: var(--ink);
   }
-  & :is(main[data-page="portfolio"], .hotel-note.statement) {
-    border-left: .45rem solid var(--leather);
-    box-shadow: inset 2px 0 #c79557, 0 1rem 3rem #05091066;
-    border-radius: .45rem .2rem .2rem .45rem;
-    background: var(--ivory);
+  /* One sheet, in three places: the summary, the full statement, and on its way between them.
+     Bound in the folder's own leather and thread. */
+  & :is(main[data-page="portfolio"], .hotel-note.statement, .hotel-carry-paper) {
+    --lamplight: linear-gradient(transparent, transparent);
+    border: 0;
+    border-radius: .4rem .2rem .2rem .4rem;
+    box-shadow: 0 1rem 3rem #05091066;
+    background:
+      repeating-linear-gradient(#b89a6e 0 5px, transparent 5px 9px) .3rem 0 / 1px 100% no-repeat,
+      linear-gradient(to right, #1f2226 .1rem, #2d2f32 .3rem, #17191c .5rem, #0d121a30 .5rem, transparent .75rem),
+      var(--lamplight),
+      var(--ivory);
   }
   & .hotel-note .hotel-note-close { margin-right: 0; }
   & .hotel-note.statement {
@@ -160,9 +167,9 @@ html[data-shell="hotel"] {
     & .hotel-note.statement:popover-open {
       width: min(36rem, 100vw - 2.5rem);
       display: grid;
-      grid-template-columns: 1fr 1fr;
-      column-gap: 1rem;
-      padding-block: .625rem;
+      grid-template-columns: auto minmax(11rem, 1fr);
+      column-gap: 1.5rem;
+      padding-block: .25rem .625rem;
     }
     & .hotel-note .hotel-note-head {
       grid-column: 1 / -1;
@@ -172,10 +179,10 @@ html[data-shell="hotel"] {
     & .hotel-note .hotel-note-head > div { display: flex; align-items: center; gap: 1.25rem; }
     & .hotel-note .statement-title { margin: 0; }
     & .hotel-note :is(.statement-date, .statement-open, p:only-of-type) { grid-column: 1 / -1; }
-    & .hotel-note .statement-date { margin-bottom: .5rem; }
+    & .hotel-note .statement-date { margin-bottom: .25rem; }
     & .hotel-note > .label { grid-area: 3 / 1; }
     & .hotel-note .statement-total { grid-area: 4 / 1; font-size: 1.5rem; }
-    & .hotel-note .statement-dates { grid-area: 5 / 1; margin: 0; }
+    & .hotel-note .statement-parts { grid-area: 5 / 1; margin: 0; }
     & .hotel-note .statement-change {
       grid-column: 2;
       grid-row: 3 / span 3;
@@ -215,12 +222,11 @@ html[data-shell="hotel"] {
     margin-block: .25rem;
   }
   & .hotel-note .statement-total { font-size: clamp(1.6rem, 7vw, 2rem); }
-  & :is(.statement-date, .statement-dates) {
+  & .statement-date {
     color: var(--text-secondary);
     font-size: .875rem;
     line-height: 1.6;
   }
-  & .hotel-note .statement-dates { margin-top: .875rem; }
   & .hotel-note .statement-open {
     background: var(--ink);
     color: var(--ivory);
@@ -232,6 +238,30 @@ html[data-shell="hotel"] {
     font-weight: 600;
   }
   & .statement-open:hover { background: var(--sea); }
+  /* In forced colours backgrounds go: edges have to say where the paper and the button are. */
+  @media (forced-colors: active) {
+    & :is(.hotel-note.statement, main[data-page]) { border: 1px solid CanvasText; }
+    & .hotel-note .statement-open { border: 2px solid LinkText; }
+  }
+  /* What the total is made of: amounts in one column, their price dates in the next. */
+  & .statement-parts {
+    display: grid;
+    grid-template-columns: auto auto 1fr;
+    gap: .2rem .875rem;
+    margin-top: .625rem;
+    font-size: .9375rem;
+    & > div { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; align-items: baseline; }
+    & dt { color: var(--text-secondary); }
+    & dd { font-weight: 600; text-align: right; }
+    & .statement-priced { font-size: .8125rem; font-weight: 400; color: var(--text-secondary); text-align: left; white-space: nowrap; }
+  }
+  & .statement-close {
+    border-top: 1px solid var(--brass);
+    margin-top: 2rem;
+    padding-top: .75rem;
+    & a { display: inline-flex; align-items: center; min-height: 2.75rem; font-weight: 600; color: var(--accent); }
+    & a:hover { text-decoration: underline; text-underline-offset: .25em; }
+  }
   & .statement-figures {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(10rem, 100%), 1fr));
@@ -275,15 +305,16 @@ html[data-shell="hotel"] {
   /* The full sheet keeps the chart above the fold without moving any
      sections out of reading order. The empty and stocks-only pages stay flat. */
   @media (width >= 64rem) {
+    /* The heading is the same while the figures load, so nothing shifts when they come. */
+    & main.statement { padding-top: 1.75rem !important; }
+    & main.statement .statement-head { display: flex; align-items: center; justify-content: space-between; }
+    & main.statement .statement-mark { order: 1; }
     & main.statement:has(#funds-only-h) {
       display: grid;
       grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
       align-content: start;
       column-gap: 2rem;
-      padding-top: 1.75rem !important;
       & > * { grid-column: 1 / -1; min-width: 0; }
-      & .statement-head { display: flex; align-items: center; justify-content: space-between; }
-      & .statement-mark { order: 1; }
       & [aria-labelledby="total-h"] { grid-column: 1; }
       & .statement-total { font-size: clamp(2.25rem, 3.65vw, 3.125rem); }
       & [aria-labelledby="funds-only-h"] {
@@ -323,21 +354,6 @@ html[data-shell="hotel"] {
   & .statement .update-line { background: var(--surface-2); border-radius: .35rem; }
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  html[data-shell="hotel"]::view-transition-group(statement) {
-    animation-duration: 360ms;
-    animation-timing-function: cubic-bezier(.22,.75,.25,1);
-    overflow: clip;
-  }
-  html[data-shell="hotel"]::view-transition-old(statement),
-  html[data-shell="hotel"]::view-transition-new(statement) {
-    height: 100%;
-    object-fit: cover;
-    object-position: left top;
-    animation-duration: 240ms;
-  }
-}
-
 html[data-shell="hotel"] {
   & :is(.paper-sections, .notebook-tabs) {
     display: flex;
@@ -374,6 +390,7 @@ html[data-shell="hotel"] {
       border-bottom: 1px solid var(--border);
       padding-inline: 0;
     }
+    & .quiet-edition { padding-block: 0; border: 0; font: 400 1.1875rem/1.5 var(--hotel-serif); }
     & .lead-story { gap: 1.5rem; padding-bottom: 1.5rem; }
     & :is(.lead-story, .story-card) > div:last-child { padding: 0 0 1rem; }
     & :is(.lead-story, .story-card):hover :is(h2, h3) { text-decoration: underline; text-underline-offset: .15em; }
@@ -386,6 +403,13 @@ html[data-shell="hotel"] {
     & .prose-story { max-width: 64ch; }
     & .meta { font-size: .875rem; }
     & .paper-column { border-top: 1px solid var(--ink); padding-top: 1rem; }
+    /* A story without a photo gets its globe as a printed engraving: ink on this paper, no glow. */
+    --globe-sea-light: #f4ecdb; --globe-sea: #eadfc9; --globe-sea-edge: #d6c6a8;
+    --globe-grid: rgb(24 48 68 / .1); --globe-land: #cbbb9b; --globe-coast: rgb(24 48 68 / .42);
+    --globe-lit: #bd7a35; --globe-pin: var(--leather); --globe-halo: rgb(138 74 28 / .22); --globe-ink: var(--ivory);
+    --globe-india: rgb(29 90 99 / .2); --globe-india-edge: var(--sea);
+    & .story-globe { background: #f3ead8; }
+    & .story-globe > svg { filter: none; }
     & .paper-lead dl { grid-template-columns: repeat(auto-fit, minmax(min(8rem, 100%), 1fr)); }
     & .paper-lead dl > div { padding: .5rem 0; border: none; border-top: 1px solid var(--border); }
   }
@@ -405,10 +429,32 @@ html[data-shell="hotel"] {
     & .directory-name a, & .directory-more { color: var(--accent); text-decoration: underline; text-underline-offset: .2em; font-weight: 600; }
     & .directory-worth > span { font-weight: 650; }
     & .directory-more { margin-top: 1rem; }
-    & .directory-row:hover { background: var(--surface-2); }
     & :is(th, dt, .label) { font-weight: 600; }
   }
+  /* Asking, on its own page or about a story: your question first, then ours to borrow. */
+  & .concierge-examples {
+    display: grid;
+    justify-items: start;
+    flex-basis: 100%;
+    margin-top: 1.25rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--border);
+    & > p { margin-bottom: .25rem; color: var(--text-secondary); font-size: .875rem; }
+    & > button {
+      min-height: 2.75rem;
+      padding: .25rem 0;
+      border: none;
+      border-radius: 0;
+      text-align: left;
+      font: 400 1.0625rem/1.4 var(--hotel-serif);
+      color: var(--accent);
+      text-decoration: underline transparent;
+      text-underline-offset: .2em;
+      &:hover { text-decoration-color: currentColor; }
+    }
+  }
   & main[data-page="ask"] {
+    & .concierge-question button[type="submit"] { min-width: 6rem; }
     & textarea { padding: 1rem; line-height: 1.55; }
     & button { min-height: 2.75rem; }
     & .concierge-answer { font-size: 1rem; line-height: 1.7; }
@@ -441,5 +487,46 @@ html[data-shell="hotel"] {
     max-width: 28rem;
     margin-block: auto;
     border-top: .25rem solid var(--brass);
+  }
+}
+
+/* Companies. On a wide window the page stands aside and the city is the other half of it. The width
+   keeps clear of every tower (skyline.test.ts; skyline-view.tsx shares the breakpoint). */
+html[data-shell="hotel"] {
+  @media (width >= 80rem) and (aspect-ratio >= 14/9) {
+    & main:is([data-page="companies"], [data-page="company"]) {
+      width: min(52rem, 53vw);
+      max-width: none;
+      margin-inline: clamp(1.5rem, 3.3vw, 4rem) auto;
+    }
+  }
+  & .directory-window { display: flex; gap: .625rem; margin-top: .875rem; font-size: .875rem; line-height: 1.5; color: var(--text-secondary); }
+  & .directory-window .directory-pane { margin-top: .3rem; }
+  /* A window with its lights on. */
+  & .directory-pane {
+    display: inline-block;
+    flex: none;
+    width: .5rem;
+    height: .75rem;
+    margin-left: .5rem;
+    border: 1px solid var(--ink);
+    background: linear-gradient(var(--ink) 0 0) center / 1px 100% no-repeat, #f3b860;
+  }
+  & .directory-window .directory-pane { margin-left: 0; }
+  & main[data-page] .directory-row:is([data-pointed], :hover) { background: var(--surface-2); box-shadow: -.75rem 0 var(--surface-2), .75rem 0 var(--surface-2); }
+  /* A tower pointed at, or looked up: its own windows brighten. Nothing is drawn over the city. */
+  & .hotel-spot[data-anchor^="b"] {
+    box-shadow: none;
+    &::before {
+      content: "";
+      position: absolute;
+      inset: -6% calc(50% - var(--art-w) * .56) 0;
+      backdrop-filter: brightness(1.75) saturate(1.25);
+      mask-image: linear-gradient(to top, transparent, #000 18% 88%, transparent), linear-gradient(to right, transparent, #000 14% 86%, transparent);
+      mask-composite: intersect;
+      opacity: 0;
+      transition: opacity .25s;
+    }
+    &:is(:hover, :focus-visible, [data-lit])::before { opacity: 1; }
   }
 }

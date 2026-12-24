@@ -41,6 +41,11 @@ export function DailyWord({ term, initial }: { term: TermOfDay; initial: HabitSt
         <Term slug={term.slug} label={term.term} />
       </p>
       <p className="mt-2 text-[0.95rem] leading-relaxed text-[var(--text-secondary)]">{term.definition}</p>
+      {HOTEL && (
+        <p className="mt-2 text-sm">
+          <Link href="/learn" className="text-[var(--accent)] underline underline-offset-4">All the words, in your notebook</Link>
+        </p>
+      )}
       <div className="mt-5 border-t border-[var(--border)] pt-4">
         {doneToday ? (
           <p className="text-sm text-[var(--text-secondary)]">

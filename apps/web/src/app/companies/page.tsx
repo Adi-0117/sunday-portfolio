@@ -68,7 +68,7 @@ async function CompaniesContent() {
   return (
     <div className="space-y-12">
       {HOTEL && companies}
-      <Coverage lt={lt} />
+      {(!HOTEL || lt.portfolio.funds.length > 0) && <Coverage lt={lt} />}
 
       <section aria-labelledby="comp-h">
         <SectionTitle id="comp-h" title="What your money is actually in" />

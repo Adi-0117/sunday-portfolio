@@ -5,6 +5,7 @@ import { useState, useTransition } from "react";
 import { ask } from "@/app/actions/ask";
 import type { AskResult } from "@/lib/ask-result";
 import { Glossed } from "@/components/glossary";
+import { HOTEL } from "@/hotel/flag";
 
 const EXAMPLES = [
   "How does ITC make its money?",
@@ -62,17 +63,20 @@ export function AskBox() {
           >
             {pending ? "Thinking…" : "Ask"}
           </button>
-          {EXAMPLES.map((ex) => (
-            <button
-              key={ex}
-              type="button"
-              onClick={() => submit(ex)}
-              disabled={pending}
-              className="rounded-full border border-[var(--border)] px-3 py-1 text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-            >
-              {ex}
-            </button>
-          ))}
+          <div role="group" aria-label="Example questions" className="concierge-examples contents">
+            {HOTEL && <p>Or ask one of these</p>}
+            {EXAMPLES.map((ex) => (
+              <button
+                key={ex}
+                type="button"
+                onClick={() => submit(ex)}
+                disabled={pending}
+                className="rounded-full border border-[var(--border)] px-3 py-1 text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+              >
+                {ex}
+              </button>
+            ))}
+          </div>
         </div>
       </form>
 

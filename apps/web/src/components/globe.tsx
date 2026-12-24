@@ -84,9 +84,9 @@ export function Globe({
     >
       <defs>
         <radialGradient id={`${id}-sea`} cx="38%" cy="32%" r="75%">
-          <stop offset="0%" stopColor="#2a2350" />
-          <stop offset="60%" stopColor="#15112a" />
-          <stop offset="100%" stopColor="#0b0910" />
+          <stop offset="0%" stopColor="var(--globe-sea-light, #2a2350)" />
+          <stop offset="60%" stopColor="var(--globe-sea, #15112a)" />
+          <stop offset="100%" stopColor="var(--globe-sea-edge, #0b0910)" />
         </radialGradient>
         <radialGradient id={`${id}-shine`} cx="35%" cy="28%" r="60%">
           <stop offset="0%" stopColor="rgb(255 255 255 / 0.10)" />
@@ -94,35 +94,35 @@ export function Globe({
         </radialGradient>
       </defs>
       <path d={path({ type: "Sphere" }) ?? ""} fill={`url(#${id}-sea)`} />
-      <path d={path(geoGraticule10()) ?? ""} fill="none" stroke="rgb(255 255 255 / 0.05)" strokeWidth={0.6} />
+      <path d={path(geoGraticule10()) ?? ""} fill="none" stroke="var(--globe-grid, rgb(255 255 255 / 0.05))" strokeWidth={0.6} />
       {COUNTRIES.map((c) => {
         const on = lit.has(c.properties.name);
         return (
           <path
             key={c.properties.name}
             d={path(c) ?? ""}
-            fill={on ? "rgb(244 184 96 / 0.55)" : "rgb(255 255 255 / 0.075)"}
-            stroke={on ? "#f4b860" : "rgb(255 255 255 / 0.14)"}
+            fill={on ? "var(--globe-lit, rgb(244 184 96 / 0.55))" : "var(--globe-land, rgb(255 255 255 / 0.075))"}
+            stroke={on ? "var(--globe-pin, #f4b860)" : "var(--globe-coast, rgb(255 255 255 / 0.14))"}
             strokeWidth={on ? 1 : 0.5}
           />
         );
       })}
       {indiaShown && INDIA && (
-        <path d={path(INDIA) ?? ""} fill="rgb(185 166 232 / 0.16)" stroke="#b9a6e8" strokeWidth={0.9} strokeDasharray="2.5 2" />
+        <path d={path(INDIA) ?? ""} fill="var(--globe-india, rgb(185 166 232 / 0.16))" stroke="var(--globe-india-edge, #b9a6e8)" strokeWidth={0.9} strokeDasharray="2.5 2" />
       )}
-      <path d={path({ type: "Sphere" }) ?? ""} fill={`url(#${id}-shine)`} stroke="rgb(255 255 255 / 0.12)" />
+      <path d={path({ type: "Sphere" }) ?? ""} fill={`url(#${id}-shine)`} stroke="var(--globe-coast, rgb(255 255 255 / 0.12))" />
       {pins.map(({ p, x, y, right, label }) => {
         return (
           <g key={p.name}>
-            <circle cx={x} cy={y} r={size > 200 ? 9 : 5} fill="rgb(244 184 96 / 0.25)" />
-            <circle cx={x} cy={y} r={size > 200 ? 4 : 2.6} fill="#f4b860" stroke="#0b0910" strokeWidth={1.5} />
+            <circle cx={x} cy={y} r={size > 200 ? 9 : 5} fill="var(--globe-halo, rgb(244 184 96 / 0.25))" />
+            <circle cx={x} cy={y} r={size > 200 ? 4 : 2.6} fill="var(--globe-pin, #f4b860)" stroke="var(--globe-ink, #0b0910)" strokeWidth={1.5} />
             {label && (
               <text
                 x={x + (right ? 10 : -10)}
                 y={y + 4}
                 textAnchor={right ? "start" : "end"}
                 className="fill-[var(--text-primary)] text-[11px] font-semibold"
-                stroke="#0b0910"
+                stroke="var(--globe-ink, #0b0910)"
                 strokeWidth={3}
                 paintOrder="stroke"
               >
@@ -137,8 +137,8 @@ export function Globe({
           x={indiaLabel[0]}
           y={indiaLabel[1]}
           textAnchor="middle"
-          className="fill-[#cbbcf0] text-[10px] font-medium"
-          stroke="#0b0910"
+          className="fill-[var(--globe-india-edge,#cbbcf0)] text-[10px] font-medium"
+          stroke="var(--globe-ink, #0b0910)"
           strokeWidth={3}
           paintOrder="stroke"
         >

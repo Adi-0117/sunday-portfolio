@@ -108,7 +108,7 @@ export function ValueChart({ points }: { points: PathPoint[] }) {
             <span className="w-4 border-t border-dashed" style={{ borderColor: PUT_IN }} /> Put in
           </span>
           <span className={HOTEL ? "tabular-nums" : "hidden tabular-nums sm:inline"}>
-            Gain this period <strong className="font-medium text-[var(--text-primary)]">{signedRupees(view.gainChange)}</strong>
+            {HOTEL && view.gainChange < 0 ? "Loss" : "Gain"} this period <strong className="font-medium text-[var(--text-primary)]">{signedRupees(view.gainChange)}</strong>
           </span>
         </div>
         <div role="tablist" aria-label="Time range" className="flex gap-1">

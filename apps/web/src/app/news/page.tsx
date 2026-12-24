@@ -53,8 +53,14 @@ async function NewsContent() {
       {threads.length > 0 && <RunningStories threads={threads} />}
       {news.stories.length === 0 ? (
         <p className="rounded-xl border border-dashed border-[var(--border)] p-6 text-sm text-[var(--text-secondary)]">
-          No recent stories mention companies you own. Run <code className="font-mono text-xs">sunday news</code> to
-          fetch the latest.
+          {HOTEL ? (
+            "No stories about companies you own in the last 14 days."
+          ) : (
+            <>
+              No recent stories mention companies you own. Run <code className="font-mono text-xs">sunday news</code> to
+              fetch the latest.
+            </>
+          )}
         </p>
       ) : (
         <section aria-labelledby="top-h" className="paper-lead">

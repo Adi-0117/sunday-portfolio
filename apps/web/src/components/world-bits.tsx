@@ -45,7 +45,7 @@ export function StoryVisual({
   preload?: boolean;
 }) {
   const globe = (
-    <div className="absolute inset-0 grid place-items-center bg-[radial-gradient(60%_60%_at_50%_45%,rgb(110_80_200/0.25),transparent_70%)]">
+    <div className="story-globe absolute inset-0 grid place-items-center bg-[radial-gradient(60%_60%_at_50%_45%,rgb(110_80_200/0.25),transparent_70%)]">
       <Globe places={story.places} size={globeSize} labels={false} id={`g${story.id}`} className="h-[82%] w-auto drop-shadow-[0_20px_40px_rgb(0_0_0/0.6)]" />
     </div>
   );

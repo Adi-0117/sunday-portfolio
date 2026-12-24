@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { Suspense, useRef } from "react";
 
 import { HOTEL } from "@/hotel/flag";
+import { SheetLink } from "@/hotel/sheet-link";
 
 type Item = { href: string; label: string; icon: keyof typeof ICONS };
 
@@ -185,13 +186,15 @@ const ELSEWHERE: Record<string, string> = {
 
 /** Every other hotel page: the mark, the way back to Home, where you are, and the same Menu. */
 function RoomBar({ path, right }: { path: string | null; right?: React.ReactNode }) {
+  // Leaving the full Portfolio puts the sheet back in its folder.
+  const HomeLink = path === "/portfolio" ? SheetLink : Link;
   const here = LINKS.find((l) => isActive(l.href, path))?.label ?? ELSEWHERE[path ?? ""];
   return (
     <header className="room-bar">
       <Wordmark />
-      <Link href="/home" className="room-home">
+      <HomeLink href="/home" className="room-home">
         Home
-      </Link>
+      </HomeLink>
       {here && <span className="room-here">{here}</span>}
       {path !== "/login" && (
         <>

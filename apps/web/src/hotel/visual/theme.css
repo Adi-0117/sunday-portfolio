@@ -48,7 +48,9 @@ html[data-shell="hotel"] {
     & .hotel-spill { translate: var(--depth-room-x, 0px) var(--depth-room-y, 0px); }
     &::after { translate: var(--depth-far-x, 0px) var(--depth-far-y, 0px); }
   }
-  & .hotel-frame[data-enter] { animation: sunday-arrive var(--dissolve) ease-out; }
+  /* Unseen until its picture is there, or a cached one flashes up before the dissolve begins. */
+  & .hotel-frame[data-entering] { opacity: 0; }
+  & .hotel-frame[data-enter] { animation: sunday-arrive var(--dissolve) ease-out both; }
   /* Reflected cabin lights below the ferry. Stop after the scene settles. */
   @media (prefers-reduced-motion: no-preference) {
     & :is([data-frame="home"], [data-frame="window"])::after {
@@ -76,9 +78,9 @@ html[data-shell="hotel"] {
     opacity: 0;
     transition: opacity 420ms ease-in-out;
   }
-  & [data-lit="false"] .hotel-spill::before,
-  & [data-lit="false"] .hotel-spill::after,
-  & [data-lit="false"] .hotel-opal { opacity: 1; }
+  &[data-lamp="off"] .hotel-spill::before,
+  &[data-lamp="off"] .hotel-spill::after,
+  &[data-lamp="off"] .hotel-opal { opacity: 1; }
   & .hotel-spill::before {
     inset: var(--wood);
     backdrop-filter: saturate(.43) brightness(.38);

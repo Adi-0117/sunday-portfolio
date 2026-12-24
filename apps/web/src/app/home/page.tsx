@@ -7,13 +7,13 @@ import { Suspense } from "react";
 import { HOTEL } from "@/hotel/flag";
 import { Hotspots, type Spot } from "@/hotel/hotspots";
 import { PortfolioNote } from "@/hotel/portfolio-note";
-import { StatementLink } from "@/hotel/statement-link";
+import { SheetLink } from "@/hotel/sheet-link";
 import { ViewToggle } from "@/hotel/view-toggle";
 import { viewerSlug, currentUser } from "@/lib/auth";
 import { pct, rupees, signedRupees } from "@/lib/format";
 import { getPortfolio } from "@/lib/portfolio";
 
-import { PriceDates } from "../portfolio/statement";
+import { TotalParts } from "../portfolio/statement";
 
 export const metadata: Metadata = { title: "Sunday" };
 
@@ -72,7 +72,7 @@ async function Summary() {
       {p.isDemo && <p className="statement-date">Demo portfolio, made-up numbers</p>}
       <p className="label">Total value</p>
       <p className="statement-total tabular-nums">{rupees(p.totalValue)}</p>
-      <PriceDates p={p} />
+      <TotalParts p={p} />
       {p.fundsInvested > 0 && (
         <p className="statement-change" data-tone={gain < 0 ? "down" : "up"}>
           <span className="label">Funds only, {gain < 0 ? "loss" : "gain"} since you started</span>
@@ -81,7 +81,9 @@ async function Summary() {
           </strong>
         </p>
       )}
-      <StatementLink className="hotel-note-open statement-open">Open full Portfolio</StatementLink>
+      <SheetLink href="/portfolio" className="hotel-note-open statement-open">
+        Open full Portfolio
+      </SheetLink>
     </>
   );
 }

@@ -9,8 +9,9 @@ import { useDepthWanted } from "../use-depth";
 import type { View } from "../views";
 import { FRAMING } from "./anchors";
 import { CityMotion } from "./room-motion";
+import { SuiteCanvas } from "./suite-canvas";
 
-type Props = { view: View; reducedMotion: boolean; lampOn: boolean; settledHome: boolean };
+type Props = { view: View; reducedMotion: boolean; settledHome: boolean };
 
 const sizes = "max(calc(100vw + 32px), calc(178vh + 57px))";
 const planes = ["far", "near", "room"] as const;
@@ -67,6 +68,7 @@ function HomeDepth() {
               srcSet={`${src}-1100.webp 1100w, ${src}-1672.webp 1672w`} />
             {plane === "far" && <HarbourWater />}
             {plane === "far" && active && <CityMotion style={{ translate: depthTranslate("far") }} />}
+            {plane === "near" && active && <SuiteCanvas style={{ translate: depthTranslate("near") }} />}
           </Fragment>
         );
       })}
@@ -74,7 +76,7 @@ function HomeDepth() {
   );
 }
 
-export function HotelScene({ view, reducedMotion, lampOn, settledHome }: Props) {
+export function HotelScene({ view, reducedMotion, settledHome }: Props) {
   const wanted = useDepthWanted();
   const motionAllowed = useMotionAllowed();
   const reflection = useId();
@@ -88,7 +90,7 @@ export function HotelScene({ view, reducedMotion, lampOn, settledHome }: Props) 
   }
 
   return (
-    <div aria-hidden="true" className="hotel-art" data-lit={lampOn}>
+    <div aria-hidden="true" className="hotel-art">
       {/* Amber contributes mostly to red and green. Reconstruct the cool
           window from the remaining blue and the local green-red difference. */}
       <svg width="0" height="0">
@@ -107,6 +109,7 @@ export function HotelScene({ view, reducedMotion, lampOn, settledHome }: Props) 
           <div
             key={id}
             data-frame={id}
+            data-entering={entering || undefined}
             className="hotel-frame"
             style={{
               "--landscape": f.posX,
@@ -140,7 +143,12 @@ export function HotelScene({ view, reducedMotion, lampOn, settledHome }: Props) 
             />
             {id === "home" && !entering && wanted && <HomeDepth />}
             {/* Tablets and touch: the city still moves, over the flat painting. */}
-            {id === "home" && settledHome && motionAllowed && !wanted && <CityMotion />}
+            {id === "home" && settledHome && motionAllowed && !wanted && (
+              <>
+                <CityMotion />
+                <SuiteCanvas />
+              </>
+            )}
             {id === "home" && <Curtain />}
             {id === "home" && <div className="hotel-folder" />}
             <div className="hotel-spill">

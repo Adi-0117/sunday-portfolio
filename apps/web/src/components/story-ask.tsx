@@ -9,6 +9,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import { Answer } from "@/app/ask/ask-box";
+import { HOTEL } from "@/hotel/flag";
 import { toResult, type AskResult, type AskSentence, type AskSource, type StoryStep } from "@/lib/ask-result";
 import { SectionHeader } from "@/components/ui";
 
@@ -140,17 +141,20 @@ export function StoryAsk({
           >
             {busy ? "Working…" : "Ask"}
           </button>
-          {suggestions.map((s) => (
-            <button
-              key={s}
-              type="button"
-              onClick={() => submit(s)}
-              disabled={busy}
-              className="rounded-full border border-[var(--border)] px-3 py-1.5 text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] disabled:opacity-40"
-            >
-              {s}
-            </button>
-          ))}
+          <div role="group" aria-label="Suggested questions" className="concierge-examples contents">
+            {HOTEL && <p>Or ask one of these</p>}
+            {suggestions.map((s) => (
+              <button
+                key={s}
+                type="button"
+                onClick={() => submit(s)}
+                disabled={busy}
+                className="rounded-full border border-[var(--border)] px-3 py-1.5 text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] disabled:opacity-40"
+              >
+                {s}
+              </button>
+            ))}
+          </div>
         </div>
       </form>
 
