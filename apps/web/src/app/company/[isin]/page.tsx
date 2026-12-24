@@ -7,8 +7,11 @@ import { Suspense } from "react";
 import { viewerSlug } from "@/lib/auth";
 import { Glossed } from "@/components/glossary";
 import { db, schema } from "@/db";
-import { rupees, share } from "@/lib/format";
+import { displayName, rupees, share } from "@/lib/format";
 import { getLookThrough } from "@/lib/lookthrough-data";
+import { HOTEL } from "@/hotel/flag";
+import { TOWERS } from "@/hotel/skyline";
+import { Skyline } from "@/hotel/skyline-view";
 import { sortCalls, toneRows, type Stance, type ToneCall, type ToneTopic } from "@/lib/tone";
 
 export const metadata: Metadata = { title: "Company · Sunday" };
@@ -53,8 +56,126 @@ async function CompanyContent({ params }: { params: PageProps<"/company/[isin]">
   const fundValue = new Map(lt.portfolio.funds.map((f) => [f.isin, f.value]));
   const stock = lt.portfolio.stocks.find((s) => s.isin === isin);
 
+  const stake = (
+    <section aria-labelledby="stake-h">
+      <h2 id="stake-h" className="mb-3">
+        Your stake
+      </h2>
+      <p className="mb-4 text-sm">
+        You have <strong className="tabular-nums">{rupees(company.total)}</strong> in {company.name} (
+        {share(company.total / lt.portfolio.totalValue)} of everything you own)
+        {company.routes.length > 1 ? `, reaching it ${company.routes.length} ways:` : "."}
+      </p>
+      <ul className="divide-y divide-[var(--border)] rounded-xl border border-[var(--border)] text-sm">
+        {company.routes.map((r, i) => {
+          const fv = r.fundIsin ? fundValue.get(r.fundIsin) : undefined;
+          return (
+            <li key={i} className="flex items-baseline justify-between gap-4 px-4 py-3">
+              <span>
+                {r.via === "direct" ? (
+                  <>
+                    <span className="font-medium">Shares you hold directly</span>
+                    {stock && (
+                      <span className="text-[var(--text-secondary)]"> · {stock.units} shares</span>
+                    )}
+                  </>
+                ) : (
+                  <>
+                    <span className="font-medium">Through {r.label}</span>
+                    {fv ? (
+                      <span className="text-[var(--text-secondary)]">
+                        {" "}
+                        · {share(r.amount / fv)} of the fund
+                      </span>
+                    ) : null}
+                  </>
+                )}
+              </span>
+              <span className="tabular-nums">{rupees(r.amount)}</span>
+            </li>
+          );
+        })}
+      </ul>
+      {company.routes.some((r) => r.via === "fund") && (
+        <p className="mt-2 text-xs text-[var(--text-secondary)]">
+          Through a fund you own a slice of the fund&apos;s stake, worked out from its latest monthly portfolio.
+        </p>
+      )}
+    </section>
+  );
+  const about = (
+    <section aria-labelledby="about-h">
+      <h2 id="about-h" className="mb-3">
+        What the company does
+      </h2>
+      {profile?.status === "found" && profile.extract && explainer ? (
+        <details className="text-sm">
+          <summary className="cursor-pointer text-[var(--text-secondary)]">
+            {profile.description ?? "Source text"} · from Wikipedia
+          </summary>
+          <div className="mt-3 space-y-3 leading-relaxed">
+            <p>{profile.extract}</p>
+            <p className="text-xs text-[var(--text-secondary)]">
+              From the Wikipedia article{" "}
+              <a href={profile.url ?? "#"} className="underline" target="_blank" rel="noreferrer">
+                {profile.title}
+              </a>
+              , licensed CC BY-SA 4.0.
+            </p>
+          </div>
+        </details>
+      ) : profile?.status === "found" && profile.extract ? (
+        <div className="space-y-3 text-sm leading-relaxed">
+          {profile.description && <p className="text-[var(--text-secondary)]">{profile.description}</p>}
+          <p>{profile.extract}</p>
+          <p className="text-xs text-[var(--text-secondary)]">
+            From the Wikipedia article{" "}
+            <a href={profile.url ?? "#"} className="underline" target="_blank" rel="noreferrer">
+              {profile.title}
+            </a>
+            , licensed CC BY-SA 4.0.
+          </p>
+        </div>
+      ) : (
+        <p className="text-sm text-[var(--text-secondary)]">
+          {profile
+            ? "No Wikipedia article matched this company confidently. Showing nothing beats showing the wrong company."
+            : HOTEL
+              ? "No description of this company yet."
+              : "Not looked up yet. Run `sunday profiles` in services/worker."}
+        </p>
+      )}
+    </section>
+  );
+  const inPlainEnglish = explainer ? (
+    <Explainer
+      content={explainer.content as ExplainerContent}
+      model={explainer.model}
+      createdAt={explainer.createdAt}
+      sourceTitle={profile?.title ?? "the source"}
+    />
+  ) : (
+    <section className="rounded-xl border border-dashed border-[var(--border)] p-5 text-sm text-[var(--text-secondary)]">
+      <h2 className="mb-1 font-medium text-[var(--text-primary)]">Plain-English explainer</h2>
+      {profile?.status === "found"
+        ? HOTEL
+          ? "Not written yet. The source article is above."
+          : "Not written yet. Run `sunday explain` in services/worker."
+        : "Needs a source article first: there's nothing to explain from without making things up."}
+    </section>
+  );
+  // The hotel starts with what the business does, whenever there is something to say about it.
+  const businessFirst = HOTEL && (explainer || profile?.status === "found");
+
   return (
     <article className="mt-6 space-y-10">
+      {HOTEL && (
+        <Skyline
+          companies={lt.companies.slice(0, TOWERS.length).map((c) => ({ isin: c.isin, name: displayName(c.name), industry: c.industry }))}
+          current={isin}
+          named={isin}
+        />
+      )}
       <header>
         <p className="eyebrow">{[company.industry, stock?.symbol].filter(Boolean).join(" · ") || "Company"}</p>
         <h1 className="mt-3">{company.name}</h1>
@@ -67,108 +188,11 @@ async function CompanyContent({ params }: { params: PageProps<"/company/[isin]">
         )}
       </header>
 
-      <section aria-labelledby="stake-h">
-        <h2 id="stake-h" className="mb-3">
-          Your stake
-        </h2>
-        <p className="mb-4 text-sm">
-          You have <strong className="tabular-nums">{rupees(company.total)}</strong> in {company.name} (
-          {share(company.total / lt.portfolio.totalValue)} of everything you own)
-          {company.routes.length > 1 ? `, reaching it ${company.routes.length} ways:` : "."}
-        </p>
-        <ul className="divide-y divide-[var(--border)] rounded-xl border border-[var(--border)] text-sm">
-          {company.routes.map((r, i) => {
-            const fv = r.fundIsin ? fundValue.get(r.fundIsin) : undefined;
-            return (
-              <li key={i} className="flex items-baseline justify-between gap-4 px-4 py-3">
-                <span>
-                  {r.via === "direct" ? (
-                    <>
-                      <span className="font-medium">Shares you hold directly</span>
-                      {stock && (
-                        <span className="text-[var(--text-secondary)]"> · {stock.units} shares</span>
-                      )}
-                    </>
-                  ) : (
-                    <>
-                      <span className="font-medium">Through {r.label}</span>
-                      {fv ? (
-                        <span className="text-[var(--text-secondary)]">
-                          {" "}
-                          · {share(r.amount / fv)} of the fund
-                        </span>
-                      ) : null}
-                    </>
-                  )}
-                </span>
-                <span className="tabular-nums">{rupees(r.amount)}</span>
-              </li>
-            );
-          })}
-        </ul>
-        {company.routes.some((r) => r.via === "fund") && (
-          <p className="mt-2 text-xs text-[var(--text-secondary)]">
-            Through a fund you own a slice of the fund&apos;s stake, worked out from its latest monthly portfolio.
-          </p>
-        )}
-      </section>
-
-      <section aria-labelledby="about-h">
-        <h2 id="about-h" className="mb-3">
-          What the company does
-        </h2>
-        {profile?.status === "found" && profile.extract && explainer ? (
-          <details className="text-sm">
-            <summary className="cursor-pointer text-[var(--text-secondary)]">
-              {profile.description ?? "Source text"} · from Wikipedia
-            </summary>
-            <div className="mt-3 space-y-3 leading-relaxed">
-              <p>{profile.extract}</p>
-              <p className="text-xs text-[var(--text-secondary)]">
-                From the Wikipedia article{" "}
-                <a href={profile.url ?? "#"} className="underline" target="_blank" rel="noreferrer">
-                  {profile.title}
-                </a>
-                , licensed CC BY-SA 4.0.
-              </p>
-            </div>
-          </details>
-        ) : profile?.status === "found" && profile.extract ? (
-          <div className="space-y-3 text-sm leading-relaxed">
-            {profile.description && <p className="text-[var(--text-secondary)]">{profile.description}</p>}
-            <p>{profile.extract}</p>
-            <p className="text-xs text-[var(--text-secondary)]">
-              From the Wikipedia article{" "}
-              <a href={profile.url ?? "#"} className="underline" target="_blank" rel="noreferrer">
-                {profile.title}
-              </a>
-              , licensed CC BY-SA 4.0.
-            </p>
-          </div>
-        ) : (
-          <p className="text-sm text-[var(--text-secondary)]">
-            {profile
-              ? "No Wikipedia article matched this company confidently. Showing nothing beats showing the wrong company."
-              : "Not looked up yet. Run `sunday profiles` in services/worker."}
-          </p>
-        )}
-      </section>
-
-      {explainer ? (
-        <Explainer
-          content={explainer.content as ExplainerContent}
-          model={explainer.model}
-          createdAt={explainer.createdAt}
-          sourceTitle={profile?.title ?? "the source"}
-        />
-      ) : (
-        <section className="rounded-xl border border-dashed border-[var(--border)] p-5 text-sm text-[var(--text-secondary)]">
-          <h2 className="mb-1 font-medium text-[var(--text-primary)]">Plain-English explainer</h2>
-          {profile?.status === "found"
-            ? "Not written yet. Run `sunday explain` in services/worker."
-            : "Needs a source article first: there's nothing to explain from without making things up."}
-        </section>
-      )}
+      {!businessFirst && stake}
+      {businessFirst && explainer && inPlainEnglish}
+      {about}
+      {businessFirst && stake}
+      {!(businessFirst && explainer) && inPlainEnglish}
 
       <ManagementTone calls={calls} />
     </article>
@@ -194,8 +218,9 @@ function ManagementTone({ calls }: { calls: ToneCall[] }) {
     return (
       <section className="rounded-xl border border-dashed border-[var(--border)] p-5 text-sm text-[var(--text-secondary)]">
         <h2 className="mb-1 font-medium text-[var(--text-primary)]">How management sounded</h2>
-        No earnings-call transcripts yet. Save one into data/corpus/inbox/, then run `sunday ingest-docs` and `sunday
-        tone` in services/worker.
+        {HOTEL
+          ? "No earnings-call transcripts for this company yet."
+          : "No earnings-call transcripts yet. Save one into data/corpus/inbox/, then run `sunday ingest-docs` and `sunday tone` in services/worker."}
       </section>
     );
   }

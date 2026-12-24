@@ -36,8 +36,7 @@
 .hotel-spot[data-side="left"] .hotel-spot-label { left: auto; right: var(--inset, 0); transform: none; }
 .hotel-spot[data-side="right"] .hotel-spot-label { left: var(--inset, 0); transform: none; }
 .hotel-spot-label small { display: block; color: var(--text-secondary); }
-.hotel-spot:hover .hotel-spot-label,
-.hotel-spot:focus-visible .hotel-spot-label { opacity: 1; }
+.hotel-spot:is(:hover, :focus-visible, [data-named]) .hotel-spot-label { opacity: 1; }
 
 /* Reading pages are one opaque sheet laid over the room, so no text sits on the picture. The
    paper itself is in visual/finish.css; components name these where the classic look is dark. */
@@ -63,9 +62,17 @@ html[data-shell="hotel"] .category-chip { --text-primary: #fff4e2; --text-second
 .room-bar > .wordmark { display: flex; align-items: center; min-height: 2.75rem; }
 .room-here { white-space: nowrap; }
 html[data-shell="hotel"] main[data-page] :is(button, summary) { min-height: 1.5rem; }
-/* Opening the full Portfolio from the summary (statement-link.tsx): one sheet grows into the other. */
-html[data-unfold] .hotel-note:popover-open,
-html[data-unfold] main[data-page="portfolio"] { view-transition-name: statement; }
+/* The sheet of paper on its way between the folder and the full Portfolio (sheet.ts). It covers the
+   real page until it lands, then the page's ink comes up through it. */
+.hotel-carry { position: fixed; inset: 0; z-index: 30; overflow: hidden; pointer-events: none; }
+/* The paper takes the clicks that land on it: what is underneath is still changing. */
+.hotel-carry-paper { position: absolute; pointer-events: auto; }
+.hotel-carry > span { position: absolute; white-space: nowrap; transform-origin: 0 0; }
+html[data-unfold="wait"] .hotel-carry { visibility: hidden; }
+html[data-unfold="wait"] .hotel-note .statement-open { cursor: progress; }
+html[data-unfold]:not([data-unfold="wait"]) .hotel-note { display: none; }
+html:is([data-unfold="wait"], [data-unfold=""]) main[data-page="portfolio"] { visibility: hidden; }
+html[data-unfold="ink"] main[data-page="portfolio"] :is(h1, .statement-total) { opacity: 0; }
 /* The room dims behind Portfolio. Set from the route: visited pages stay in the document, hidden,
    so :has() would keep matching them. */
 .hotel-stage[data-dim="true"]::after {
@@ -125,6 +132,17 @@ html[data-shell="hotel"] main.hotel-home { padding: 0 !important; }
   .hotel-note { left: auto; right: 1.25rem; }
   @media (min-width: 48rem) {
     .hotel-desk { right: 19.5rem; }
+  }
+}
+/* Where the desk is in view, the sheet comes out beside the lamp: its corner still in the folder,
+   the light on its edge. The same frame arithmetic as the painting (views.ts), in CSS. */
+@media (min-width: 64rem) and (min-height: 44rem) and (max-aspect-ratio: 2/1) {
+  .hotel-note {
+    --frame-w: max(100vw + 32px, (100dvh + 32px) * 1672 / 941);
+    --frame-h: max(100dvh + 32px, (100vw + 32px) * 941 / 1672);
+    left: calc((100vw + 32px - var(--frame-w)) * .2 - 16px + var(--frame-w) * .158);
+    bottom: calc(100dvh - ((100dvh + 32px - var(--frame-h)) * .5 - 16px + var(--frame-h) * .842));
+    max-height: calc(100dvh * .75);
   }
 }
 .hotel-note-head { display: flex; align-items: center; justify-content: space-between; }
@@ -232,10 +250,12 @@ html[data-arrived] :is(.home-bar, .hotel-desk, .hotel-spots, .hotel-viewcontrols
 .directory-worth { grid-area: worth; min-width: 7rem; text-align: right; }
 .directory-row small { display: block; }
 .directory-more { min-height: 2.75rem; cursor: pointer; }
-@media (max-width: 47.99rem) {
+/* By the width of the list, not the window: beside the city it is narrower. */
+.directory-list { container-type: inline-size; }
+@container (max-width: 48rem) {
   .directory-row { grid-template: "name worth" auto "routes routes" auto / minmax(0, 1fr) auto; column-gap: 1rem; }
-  .directory-name > a { min-height: 2.75rem; }
 }
+@media (max-width: 47.99rem) { .directory-name > a { min-height: 2.75rem; } }
 .worksheet-assumptions dl > div { display: grid; grid-template-columns: 9rem minmax(0, 1fr); gap: 0 1rem; padding-block: .375rem; }
 @media (max-width: 29.99rem) { .worksheet-assumptions dl > div { grid-template-columns: 1fr; } }
 [data-page="quiz"] .notebook-progress { height: .5rem; padding: 0; margin-bottom: 1.5rem; }

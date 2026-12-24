@@ -37,6 +37,8 @@ const lean = createLean({
 });
 
 const CONTROLS = "a, button, input, select, textarea, [popover]";
+/** A summary or the menu is being read: the room holds still behind it. */
+const reading = () => document.querySelector(".hotel-note:popover-open, .home-menu:popover-open") !== null;
 /** Someone is on the keyboard. A mouse click also leaves focus behind, but must not freeze the room. */
 const keyboardOnControl = () => document.activeElement?.matches(":is(.hotel-spot, input):focus-visible") ?? false;
 
@@ -54,10 +56,10 @@ export function useDepth(settledHome: boolean) {
       // The room keeps still until the curtains are open.
       if (e.pointerType !== "mouse" || !depthActive() || root.dataset.arrival) return;
       const target = e.target instanceof Element ? e.target : null;
-      if (target?.closest(CONTROLS) || keyboardOnControl()) lean.hold();
+      if (target?.closest(CONTROLS) || keyboardOnControl() || reading()) lean.hold();
       else lean.aim(leanFor({ x: e.clientX, y: e.clientY }, { w: window.innerWidth, h: window.innerHeight }));
     };
-    const exit = () => depthActive() && lean.aim({ x: 0, y: 0 });
+    const exit = () => depthActive() && !reading() && lean.aim({ x: 0, y: 0 });
     const focus = () => keyboardOnControl() && lean.hold();
     const hide = () => document.hidden && lean.reset();
     const lost = () => !depthActive() && lean.reset();

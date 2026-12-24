@@ -1,10 +1,9 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { Suspense, useEffect, useState, useSyncExternalStore } from "react";
+import { Suspense, useSyncExternalStore } from "react";
 
 import { HotelScene } from "./scene";
-import { LAMP_EVENT } from "./hotspots";
 import { useDepth } from "./use-depth";
 import { viewFor } from "./views";
 
@@ -29,21 +28,14 @@ export function HotelShell() {
 function Stage() {
   const path = usePathname() ?? "/home";
   const reducedMotion = useReducedMotion();
-  const [lampOn, setLampOn] = useState(true);
   const atHome = path === "/home";
-
-  useEffect(() => {
-    const toggle = () => setLampOn((on) => !on);
-    window.addEventListener(LAMP_EVENT, toggle);
-    return () => window.removeEventListener(LAMP_EVENT, toggle);
-  }, []);
 
   useDepth(atHome);
 
   const view = viewFor(path);
   return (
     <div className="hotel-stage" data-view={view} data-dim={path.startsWith("/portfolio")} aria-hidden>
-      <HotelScene view={view} reducedMotion={reducedMotion} lampOn={lampOn} settledHome={atHome} />
+      <HotelScene view={view} reducedMotion={reducedMotion} settledHome={atHome} />
     </div>
   );
 }

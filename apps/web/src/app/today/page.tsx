@@ -75,12 +75,13 @@ async function TodayContent() {
       {lead ? (
         <LeadStory story={lead} now={now} />
       ) : (
-        <section className="panel text-[var(--text-secondary)]">
-          Nothing big yet. Stories appear here once they&apos;re confirmed by more than one outlet and pass the fact checks.
+        <section className="panel quiet-edition text-[var(--text-secondary)]">
+          {HOTEL ? "A quiet edition." : "Nothing big yet."} Stories appear here once they&apos;re confirmed by more than one outlet and pass the fact checks.
         </section>
       )}
 
       <div className="mt-10 grid gap-6 lg:grid-cols-12">
+        {(!HOTEL || rest.length > 0) && (
         <section aria-labelledby="also-h" className="paper-column lg:col-span-8">
           {rest.length > 0 && (
             <>
@@ -93,7 +94,9 @@ async function TodayContent() {
             </>
           )}
         </section>
-        <aside className="paper-column space-y-6 lg:col-span-4">
+        )}
+        {/* With nothing beside it, the side column opens out instead of leaving a blank one. */}
+        <aside className={HOTEL && !rest.length ? "paper-column grid gap-x-12 lg:col-span-12 lg:grid-cols-2" : "paper-column space-y-6 lg:col-span-4"}>
           <DailyWord term={{ slug: term.slug, term: term.term, definition: term.definition }} initial={habit} />
           {world.earlier.length > 0 && <Earlier stories={world.earlier} now={now} />}
           <HowItWorks />

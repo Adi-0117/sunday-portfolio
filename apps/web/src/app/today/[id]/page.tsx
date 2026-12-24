@@ -132,7 +132,7 @@ async function StoryContent({ params }: { params: PageProps<"/today/[id]">["para
                   </li>
                 ))}
               </ul>
-              <p className="label mt-4">India is outlined in lavender for scale.</p>
+              <p className="label mt-4">India is outlined in {HOTEL ? "green" : "lavender"} for scale.</p>
             </div>
           </div>
         </Section>

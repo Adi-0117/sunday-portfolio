@@ -8,16 +8,30 @@ import { displayName, pct, returnLabel, rupees, share, shortDate, signedRupees }
 import type { PortfolioHistory, Spark } from "@/lib/history-data";
 import type { HoldingView, PortfolioView } from "@/lib/portfolio";
 
+import { SheetLink } from "@/hotel/sheet-link";
+
 import { AllocationBar } from "./allocation-bar";
 import { FundsTable, SectionTitle, StocksTable } from "./tables";
 
-/** When the prices behind a total were taken. Funds and stocks are priced on different days. */
-export function PriceDates({ p }: { p: PortfolioView }) {
+/** What the total adds up from, and when each part was priced: funds and stocks have different days. */
+export function TotalParts({ p }: { p: PortfolioView }) {
+  const parts: [name: string, worth: number, priced: string | null][] = [
+    ["Funds", p.fundsValue, p.funds.length ? p.fundsPriceDate : null],
+    ["Stocks", p.stocks.reduce((s, x) => s + x.value, 0), p.stocks.length ? p.stocksPriceDate : null],
+  ];
   return (
-    <p className="statement-dates">
-      {p.fundsPriceDate && <span className="mr-4 inline-block">Funds priced {shortDate(p.fundsPriceDate)}</span>}
-      {p.stocksPriceDate && <span className="inline-block">Stocks priced {shortDate(p.stocksPriceDate)}</span>}
-    </p>
+    <dl className="statement-parts">
+      {parts.map(
+        ([name, worth, priced]) =>
+          priced && (
+            <div key={name}>
+              <dt>{name}</dt>
+              <dd className="tabular-nums">{rupees(worth)}</dd>
+              <dd className="statement-priced">priced {shortDate(priced)}</dd>
+            </div>
+          ),
+      )}
+    </dl>
   );
 }
 
@@ -43,7 +57,7 @@ export function Statement({ p, history, update }: { p: PortfolioView; history: P
           Total value
         </h2>
         <p className="statement-total">{rupees(p.totalValue)}</p>
-        <PriceDates p={p} />
+        <TotalParts p={p} />
       </section>
 
       {p.funds.length > 0 && (
@@ -140,6 +154,10 @@ export function Statement({ p, history, update }: { p: PortfolioView; history: P
           />
         </p>
       )}
+
+      <p className="statement-close">
+        <SheetLink href="/home">Close Portfolio</SheetLink>
+      </p>
     </>
   );
 }

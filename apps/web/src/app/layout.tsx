@@ -9,6 +9,7 @@ import { SiteNav } from "@/components/site-nav";
 import { ARRIVAL_SCRIPT } from "@/hotel/arrival";
 import { HOTEL } from "@/hotel/flag";
 import { HotelShell } from "@/hotel/hotel-shell";
+import { LAMP_SCRIPT } from "@/hotel/lamp";
 import { currentUser, isGuest } from "@/lib/auth";
 
 import "./globals.css";
@@ -34,10 +35,10 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    // The arrival script marks <html> before React starts.
+    // The hotel's scripts mark <html> before React starts.
     <html lang="en" suppressHydrationWarning data-shell={HOTEL ? "hotel" : undefined} className={`${sans.variable} ${mono.variable} h-full antialiased`}>
       <body className="relative flex min-h-full flex-col font-sans">
-        {HOTEL && <script dangerouslySetInnerHTML={{ __html: ARRIVAL_SCRIPT }} />}
+        {HOTEL && <script dangerouslySetInnerHTML={{ __html: LAMP_SCRIPT + ARRIVAL_SCRIPT }} />}
         {HOTEL ? <HotelShell /> : <Backdrop />}
         <GlossaryProvider>
           <SiteNav
