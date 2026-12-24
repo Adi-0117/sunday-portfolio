@@ -200,7 +200,7 @@ Design (2026-12-09):
 - [x] The rest of the hotel (FINISH-01): one bar on every page but Home (`RoomBar` in `components/site-nav.tsx`: mark, Home, Menu with the current page marked). The folder or the Portfolio button opens one summary, and "Open full Portfolio" unfolds it into `/portfolio` (`hotel/sheet-link.tsx`; a plain link when motion is reduced or paused). Today and News as a dated paper, Companies as a searchable directory, Ask as the concierge, What if as a worksheet, Learn and Quiz as a notebook. Looks in `visual/finish.css`; no maths, data or worker changes
 - [x] Streaks: hidden on Today and Quiz in the hotel look only. Scores and progress stay, days are still recorded, the classic look still shows them
 - [x] Rolled out 2026-12-23: flag on in Vercel production, deployed from `52f6dc5`
-- [x] The evening pass (EVENING-01, on `hotel/evening-01`, not released):
+- [x] The evening pass (EVENING-01):
   - One sheet of paper from folder to statement and back (`hotel/sheet.ts`, over ordinary navigation). The view transition is gone: it froze the room for about 0.4 s. The note stays readable until the page arrives. The total shows its Funds and Stocks parts, each with its price date
   - Companies: the page moves aside and the seven largest companies have a tower in the window (`hotel/skyline.ts`, `skyline-view.tsx`), named and lit from the directory and back. From 1280px, 14:9 or wider, with a mouse; the directory always lists everyone. The city is made up and the page says so
   - The room opposite: a guest crosses, turns off the lamp and leaves (`hotel/suite.ts`, `visual/suite-canvas.tsx`), once every 223 s on the shared clock
