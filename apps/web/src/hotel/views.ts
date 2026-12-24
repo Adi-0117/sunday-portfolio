@@ -46,11 +46,3 @@ export function project(anchor: Box, image: Size, stage: Size, posX: number, pos
   const h = Math.max(anchor.h * image.h * scale, MIN_TARGET);
   return { x: cx - w / 2, y: cy - h / 2, w, h };
 }
-
-/** "Good evening" by the clock in India, where the app's dates live. */
-export function greeting(now: Date): string {
-  const hour = Number(
-    new Intl.DateTimeFormat("en-GB", { hour: "2-digit", hourCycle: "h23", timeZone: "Asia/Kolkata" }).format(now),
-  );
-  return hour >= 5 && hour < 12 ? "Good morning" : hour >= 12 && hour < 17 ? "Good afternoon" : "Good evening";
-}

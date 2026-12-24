@@ -51,7 +51,8 @@ export function useDepth(settledHome: boolean) {
     setDepthWanted(true);
 
     const move = (e: PointerEvent) => {
-      if (e.pointerType !== "mouse" || !depthActive()) return;
+      // The room keeps still until the curtains are open.
+      if (e.pointerType !== "mouse" || !depthActive() || root.dataset.arrival) return;
       const target = e.target instanceof Element ? e.target : null;
       if (target?.closest(CONTROLS) || keyboardOnControl()) lean.hold();
       else lean.aim(leanFor({ x: e.clientX, y: e.clientY }, { w: window.innerWidth, h: window.innerHeight }));

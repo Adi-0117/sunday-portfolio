@@ -1,6 +1,7 @@
 "use client";
 
 import { Fragment, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
+import { Curtain } from "../curtain";
 import { depthActive, depthTranslate, onDepthChange, setDepthReady } from "../depth";
 import { HarbourWater } from "../harbour-water";
 import { useMotionAllowed } from "../motion";
@@ -140,6 +141,7 @@ export function HotelScene({ view, reducedMotion, lampOn, settledHome }: Props) 
             {id === "home" && !entering && wanted && <HomeDepth />}
             {/* Tablets and touch: the city still moves, over the flat painting. */}
             {id === "home" && settledHome && motionAllowed && !wanted && <CityMotion />}
+            {id === "home" && <Curtain />}
             {id === "home" && <div className="hotel-folder" />}
             <div className="hotel-spill">
               <div className="hotel-opal" />

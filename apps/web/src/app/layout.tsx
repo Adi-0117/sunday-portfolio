@@ -6,6 +6,7 @@ import { Suspense } from "react";
 import { Backdrop } from "@/components/backdrop";
 import { GlossaryProvider } from "@/components/glossary";
 import { SiteNav } from "@/components/site-nav";
+import { ARRIVAL_SCRIPT } from "@/hotel/arrival";
 import { HOTEL } from "@/hotel/flag";
 import { HotelShell } from "@/hotel/hotel-shell";
 import { currentUser, isGuest } from "@/lib/auth";
@@ -14,6 +15,7 @@ import "./globals.css";
 import "@/hotel/shell.css";
 import "@/hotel/visual/theme.css";
 import "@/hotel/visual/home.css";
+import "@/hotel/visual/arrival.css";
 
 // One typeface throughout: Manrope, a clean grotesk with even-width figures for money.
 const sans = Manrope({ variable: "--font-manrope", subsets: ["latin"] });
@@ -31,8 +33,10 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" data-shell={HOTEL ? "hotel" : undefined} className={`${sans.variable} ${mono.variable} h-full antialiased`}>
+    // The arrival script marks <html> before React starts.
+    <html lang="en" suppressHydrationWarning data-shell={HOTEL ? "hotel" : undefined} className={`${sans.variable} ${mono.variable} h-full antialiased`}>
       <body className="relative flex min-h-full flex-col font-sans">
+        {HOTEL && <script dangerouslySetInnerHTML={{ __html: ARRIVAL_SCRIPT }} />}
         {HOTEL ? <HotelShell /> : <Backdrop />}
         <GlossaryProvider>
           <SiteNav

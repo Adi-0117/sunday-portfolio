@@ -103,11 +103,10 @@ html[data-shell="hotel"] main.hotel-home { padding: 0 !important; }
   width: min(22rem, calc(100vw - 2.5rem));
 }
 /* A wide, shallow window crops the desk down to the folder: the control moves clear of it, beside
-   the view controls. The greeting is only for the screen reader there. */
+   the view controls. */
 @media (min-aspect-ratio: 2/1), (max-height: 29rem) {
   .hotel-desk { left: auto; right: 1.25rem; }
   .hotel-note { left: auto; right: 1.25rem; }
-  .hotel-desk h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   @media (min-width: 48rem) {
     .hotel-desk { right: 19.5rem; }
   }
@@ -151,3 +150,33 @@ html[data-bare] .hotel-note { visibility: visible; }
   html[data-shell="hotel"] main:not(.hotel-home, .solid-cards) { margin-bottom: 0; border-radius: 1.5rem 1.5rem 0 0; }
   .hotel-viewcontrols { top: calc(4.5rem + env(safe-area-inset-top)); bottom: auto; right: 1.25rem; }
 }
+
+/* Arriving (arrival.ts): the curtains, a way past them, and nothing else until they are open. */
+.hotel-curtain, .hotel-curtain > canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+html:not([data-arrival]) :is([data-arrival-skip], .hotel-welcome) { display: none; }
+html[data-arrival] :is(.home-bar, .hotel-desk, .hotel-spots, .hotel-viewcontrols) { visibility: hidden; }
+/* Until the curtain can be drawn, a dim room rather than an open window. */
+html[data-arrival] .hotel-art { background: #20150e !important; }
+html[data-arrival]:not([data-arrival-on]) .hotel-frame { opacity: 0; }
+/* The painted ferry's shimmer (theme.css) would show through the fabric. */
+html[data-arrival] .hotel-frame::after { display: none !important; }
+[data-arrival-skip] {
+  position: fixed;
+  z-index: 3;
+  right: 1.25rem;
+  bottom: calc(1.25rem + env(safe-area-inset-bottom));
+}
+/* Later visits are over in half a second: Skip only shows if something is slow. */
+html[data-arrival="again"] [data-arrival-skip] { animation: sunday-settle .2s .6s both; }
+.hotel-welcome {
+  position: fixed;
+  z-index: 2;
+  inset: 30% 1.25rem auto;
+  text-align: center;
+  opacity: 0;
+  pointer-events: none !important;
+}
+html[data-arrival-welcome] .hotel-welcome { animation: sunday-welcome 1s ease-in-out both; }
+html[data-arrived] :is(.home-bar, .hotel-desk, .hotel-spots, .hotel-viewcontrols) { animation: sunday-settle .4s ease-out; }
+@keyframes sunday-settle { from { opacity: 0; } }
+@keyframes sunday-welcome { 0%, 100% { opacity: 0; } 35%, 65% { opacity: 1; } }
