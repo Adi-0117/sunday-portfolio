@@ -28,13 +28,13 @@ export function AskBox() {
   }
 
   return (
-    <div className="space-y-8">
+    <div className="concierge space-y-8">
       <form
         onSubmit={(e) => {
           e.preventDefault();
           submit(question);
         }}
-        className="space-y-3"
+        className="concierge-question space-y-3"
       >
         <label htmlFor="q" className="sr-only">
           Your question
@@ -76,6 +76,7 @@ export function AskBox() {
         </div>
       </form>
 
+      <div aria-live="polite" className="space-y-8">
       {pending && (
         <p className="text-sm text-[var(--text-secondary)]">
           Searching your documents, writing an answer, then checking every sentence against the sources (about 15
@@ -86,6 +87,7 @@ export function AskBox() {
       {result && !result.ok && <p className="text-sm text-[var(--text-secondary)]">{result.error}</p>}
 
       {result?.ok && asked && <Answer question={asked} r={result} />}
+      </div>
     </div>
   );
 }
@@ -113,7 +115,7 @@ export function Answer({
   const num = new Map(order.map((d, i) => [d, i + 1]));
 
   return (
-    <article className="space-y-5">
+    <article className="concierge-answer space-y-5">
       <Heading>{question}</Heading>
       <div className="space-y-2 text-[15px] leading-relaxed">
         {r.sentences.map((s, i) => (
@@ -130,21 +132,21 @@ export function Answer({
 
       {pending && (
         <aside
-          className="rounded-2xl border-l-2 border-[var(--accent)]/50 bg-white/[0.02] px-5 py-4"
+          className="rounded-2xl border-l-2 border-[var(--accent)]/50 bg-[var(--wash,rgb(255_255_255/0.02))] px-5 py-4"
           aria-live="polite"
         >
           <p className="eyebrow">Thinking it through</p>
           <div className="mt-3 space-y-2 motion-safe:animate-pulse" aria-hidden>
-            <div className="h-3 w-11/12 rounded bg-white/[0.07]" />
-            <div className="h-3 w-4/5 rounded bg-white/[0.07]" />
-            <div className="h-3 w-2/3 rounded bg-white/[0.07]" />
+            <div className="h-3 w-11/12 rounded bg-[var(--edge,rgb(255_255_255/0.07))]" />
+            <div className="h-3 w-4/5 rounded bg-[var(--edge,rgb(255_255_255/0.07))]" />
+            <div className="h-3 w-2/3 rounded bg-[var(--edge,rgb(255_255_255/0.07))]" />
           </div>
           <p className="sr-only">Sunday is working out how this connects.</p>
         </aside>
       )}
 
       {r.thinking && r.thinking.length > 0 && (
-        <aside className="rounded-2xl border-l-2 border-[var(--accent)] bg-white/[0.035] px-5 py-4">
+        <aside className="rounded-2xl border-l-2 border-[var(--accent)] bg-[var(--wash,rgb(255_255_255/0.035))] px-5 py-4">
           <p className="eyebrow">Thinking it through</p>
           <p className="mt-2 text-[15px] leading-relaxed">
             <Glossed text={r.thinking.join(" ")} />
@@ -157,7 +159,7 @@ export function Answer({
       )}
 
       {order.length > 0 && (
-        <ol className="space-y-2 border-t border-[var(--border)] pt-4 text-sm">
+        <ol className="concierge-evidence space-y-2 border-t border-[var(--border)] pt-4 text-sm">
           {order.map((d) => {
             const src = r.sources[d];
             const quotes = [
@@ -191,7 +193,7 @@ export function Answer({
       )}
 
       {!pending && (
-        <p className="text-xs text-[var(--text-secondary)]">
+        <p className="concierge-limits text-xs text-[var(--text-secondary)]">
           {r.personal && "Used your portfolio · "}
           {r.dropped > 0 && `${r.dropped} unsupported sentence${r.dropped === 1 ? "" : "s"} removed · `}
           {(r.latencyMs / 1000).toFixed(1)} s · ${r.costUsd.toFixed(4)} · Answers come only from the sources listed; not

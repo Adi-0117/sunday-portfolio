@@ -3,6 +3,8 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 
+import { HOTEL } from "@/hotel/flag";
+import { PaperMasthead } from "@/hotel/paper";
 import { viewerSlug } from "@/lib/auth";
 import { Glossed } from "@/components/glossary";
 import { SpreadGraph } from "@/components/spread-graph";
@@ -18,7 +20,7 @@ const day = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", t
 
 export default function StoryPage({ params }: PageProps<"/story/[isin]">) {
   return (
-    <main className="mx-auto w-full max-w-3xl px-5 py-10 sm:px-8">
+    <main data-page="company-story" className="mx-auto w-full max-w-3xl px-5 py-10 sm:px-8">
       <Link href="/news" className="text-sm text-[var(--text-secondary)] hover:text-[var(--text-primary)]">
         ← News
       </Link>
@@ -40,7 +42,9 @@ async function StoryContent({ params }: { params: PageProps<"/story/[isin]">["pa
   const name = displayName(story.name);
 
   return (
-    <article className="mt-6 space-y-10">
+    <>
+      {HOTEL && <PaperMasthead section="/news" now={new Date()} />}
+      <article className="mt-6 space-y-10">
       <header>
         <p className="eyebrow">Story mode</p>
         <h1 className="mt-3">{name}: the story so far</h1>
@@ -122,6 +126,7 @@ async function StoryContent({ params }: { params: PageProps<"/story/[isin]">["pa
         {story.dropped > 0 ? `, and ${story.dropped} that didn't hold up ${story.dropped === 1 ? "was" : "were"} removed` : ""}.
         Events are only linked as cause and effect where a story says so. The amounts are worked out on your computer.
       </p>
-    </article>
+      </article>
+    </>
   );
 }

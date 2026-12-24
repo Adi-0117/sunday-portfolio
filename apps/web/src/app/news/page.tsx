@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 
 import { HOTEL } from "@/hotel/flag";
+import { PaperMasthead } from "@/hotel/paper";
 import { viewerSlug } from "@/lib/auth";
 import { Glossed, Term } from "@/components/glossary";
 import { SpreadGraph } from "@/components/spread-graph";
@@ -18,9 +19,14 @@ export const metadata: Metadata = { title: "News · Sunday" };
 
 export default function NewsPage() {
   return (
-    <main className="mx-auto w-full max-w-4xl px-5 py-10 sm:px-8">
+    <main data-page="news" className="mx-auto w-full max-w-4xl px-5 py-10 sm:px-8">
+      {HOTEL && (
+        <Suspense fallback={<PaperMasthead section="/news" />}>
+          <Masthead />
+        </Suspense>
+      )}
       <PageHeader
-        title={HOTEL ? "The Sunday Edition" : "Your news"}
+        title={HOTEL ? "News" : "Your news"}
         lede="Stories about the companies you own, directly or through your funds. The more of your money a story touches, the higher it sits."
       />
       <Suspense fallback={<div className="h-96 animate-pulse rounded-xl bg-[var(--surface-2)]" />}>
@@ -28,6 +34,11 @@ export default function NewsPage() {
       </Suspense>
     </main>
   );
+}
+
+async function Masthead() {
+  await connection();
+  return <PaperMasthead section="/news" now={new Date()} />;
 }
 
 async function NewsContent() {
@@ -46,7 +57,7 @@ async function NewsContent() {
           fetch the latest.
         </p>
       ) : (
-        <section aria-labelledby="top-h">
+        <section aria-labelledby="top-h" className="paper-lead">
         <SectionHeader id="top-h" title="Top stories" action={news.other.length ? { href: "#other-h", label: "Other market news" } : undefined} />
         <ol className="space-y-4">
           {news.stories.map((s) => (
@@ -64,7 +75,7 @@ async function NewsContent() {
       )}
 
       {news.other.length > 0 && (
-        <section aria-labelledby="other-h">
+        <section aria-labelledby="other-h" className="paper-column">
           <SectionHeader id="other-h" title="Other market news" sub="Market news that doesn't mention anything you own." />
           <ul className="panel divide-y divide-[var(--border)] !py-1">
             {news.other.map((o) => (
@@ -103,7 +114,7 @@ function RunningStories({ threads }: { threads: ThreadSummary[] }) {
           <li key={t.isin}>
             <Link
               href={`/story/${t.isin}`}
-              className="panel block h-full transition-colors hover:border-white/20"
+              className="panel block h-full transition-colors hover:border-[var(--edge-hover,rgb(255_255_255/0.2))]"
             >
               <span className="eyebrow">{t.chapters} stories</span>
               <span className="mt-2 block text-[1.05rem] font-semibold tracking-tight">{displayName(t.name)}</span>
@@ -162,11 +173,11 @@ function StoryCard({
               <Glossed text={card.content.watch} />
             </dd>
           </div>
-          <CardTerms terms={card.content.terms} />
         </dl>
       ) : (
         s.snippet && <p className="mt-2 text-sm text-[var(--text-secondary)]">{s.snippet}</p>
       )}
+      {card && <CardTerms terms={card.content.terms} />}
       <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
         <span className="text-[var(--text-secondary)]">Touches {rupees(total)} of yours:</span>
         {s.touches.map((t) => (
@@ -214,7 +225,7 @@ function CardTerms({ terms }: { terms: { term: string; meaning: string }[] }) {
   const shown = terms.filter((t) => !TRIVIAL.has(t.term.trim().toLowerCase()));
   if (!shown.length) return null;
   return (
-    <div className="flex flex-wrap items-center gap-2 pt-1 text-xs">
+    <div className="mt-4 flex flex-wrap items-center gap-2 text-xs">
       <span className="text-[var(--text-secondary)]">Words worth knowing:</span>
       {shown.map((t) => {
         const slug = glossarySlugFor(t.term);

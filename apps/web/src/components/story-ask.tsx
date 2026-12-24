@@ -130,7 +130,7 @@ export function StoryAsk({
           rows={2}
           maxLength={500}
           placeholder="e.g. How could this affect fuel prices?"
-          className="w-full resize-none rounded-xl border border-[var(--border)] bg-black/20 px-4 py-3 text-base outline-none focus:border-[var(--accent)]"
+          className="w-full resize-none rounded-xl border border-[var(--border)] bg-[var(--well,rgb(0_0_0/0.2))] px-4 py-3 text-base outline-none focus:border-[var(--accent)]"
         />
         <div className="flex flex-wrap items-center gap-2">
           <button

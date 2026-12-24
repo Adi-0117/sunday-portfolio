@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: "Your data · Sunday" };
 
 export default function AccountPage({ searchParams }: PageProps<"/account">) {
   return (
-    <main className="mx-auto w-full max-w-2xl px-5 py-10 sm:px-8">
+    <main data-page="account" className="mx-auto w-full max-w-2xl px-5 py-10 sm:px-8">
       <PageHeader title="Your data" lede="Everything Sunday keeps about you: download it, or delete it." />
       <Suspense fallback={<div className="h-60 animate-pulse rounded-xl bg-[var(--surface-2)]" aria-busy="true" />}>
         <AccountContent searchParams={searchParams} />
@@ -47,7 +47,7 @@ async function AccountContent({ searchParams }: { searchParams: PageProps<"/acco
         </p>
         <a
           href="/api/account/export"
-          className="inline-flex rounded-full border border-[var(--border)] px-4 py-2 text-sm hover:border-white/20"
+          className="inline-flex rounded-full border border-[var(--border)] px-4 py-2 text-sm hover:border-[var(--edge-hover,rgb(255_255_255/0.2))]"
         >
           Download my data
         </a>
@@ -74,7 +74,7 @@ async function AccountContent({ searchParams }: { searchParams: PageProps<"/acco
                   required
                   autoComplete="off"
                   pattern="DELETE"
-                  className="block w-40 rounded-md border border-[var(--border)] bg-black/20 px-3 py-1.5 text-sm outline-none focus:border-[var(--tone-down)]"
+                  className="block w-40 rounded-md border border-[var(--border)] bg-[var(--well,rgb(0_0_0/0.2))] px-3 py-1.5 text-sm outline-none focus:border-[var(--tone-down)]"
                 />
               </label>
               <button

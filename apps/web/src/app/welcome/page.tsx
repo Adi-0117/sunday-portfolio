@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
+import { HOTEL } from "@/hotel/flag";
 import { requireUser } from "@/lib/auth";
 
 import { agree } from "./actions";
@@ -15,7 +16,7 @@ export const metadata: Metadata = { title: "Before you start · Sunday" };
 
 export default function WelcomePage() {
   return (
-    <main className="mx-auto w-full max-w-2xl px-5 py-12 sm:px-8">
+    <main data-page="welcome" className="mx-auto w-full max-w-2xl px-5 py-12 sm:px-8">
       <p className="eyebrow">Before you start</p>
       <h1 className="mt-3">What Sunday keeps</h1>
       <Suspense fallback={<div className="mt-8 h-60 animate-pulse rounded-xl bg-[var(--surface-2)]" aria-busy="true" />}>
@@ -52,7 +53,7 @@ async function Consent() {
       </ul>
       <p className="text-[var(--text-secondary)]">
         Nobody else using Sunday sees your portfolio. You can download everything or delete it at any time from{" "}
-        <strong className="text-[var(--text-primary)]">Your data</strong> at the top of every page. The full details
+        <strong className="text-[var(--text-primary)]">Your data</strong> {HOTEL ? "in the Menu" : "at the top of every page"}. The full details
         are on the{" "}
         <Link href="/privacy" className="underline">
           privacy page

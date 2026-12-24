@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
 
+import { HOTEL } from "@/hotel/flag";
 import { viewerSlug } from "@/lib/auth";
 import { Glossed } from "@/components/glossary";
 import { LineChart } from "@/components/line-chart";
@@ -17,7 +18,7 @@ const COLOR = { you: "var(--series-1)", benchmark: "var(--series-2)", fd: "var(-
 
 export default function WhatIfPage() {
   return (
-    <main className="mx-auto w-full max-w-5xl px-5 py-10 sm:px-8">
+    <main data-page="what-if" className="mx-auto w-full max-w-5xl px-5 py-10 sm:px-8">
       <PageHeader
         title="What if"
         lede="Your real SIPs, same dates and amounts, replayed into other choices. What already happened, not predictions."
@@ -42,7 +43,8 @@ async function WhatIfContent() {
     );
   }
   return (
-    <div className="space-y-12">
+    <div className="worksheet space-y-12">
+      {HOTEL && <Assumptions w={w} />}
       {w.equity && <EquitySection eq={w.equity} asOf={w.asOf} skipped={w.skippedFunds} />}
       {w.parked.length > 0 && <ParkedSection parked={w.parked} />}
       {w.directCosts.length > 0 && (
@@ -86,6 +88,38 @@ async function WhatIfContent() {
   );
 }
 
+/** What the comparisons rest on, stated before any result. */
+function Assumptions({ w }: { w: WhatIfView }) {
+  const eq = w.equity;
+  const bench = eq?.scenarios.find((s) => s.key === "benchmark");
+  const rows: [string, string][] = [
+    ...(eq
+      ? ([
+          ["Money put in", `${rupees(eq.invested)}, on the same dates and in the same amounts as your SIPs`],
+          ["Period", `${shortDate(eq.firstDate)} to ${shortDate(w.asOf)}`],
+        ] as [string, string][])
+      : []),
+    ...(bench ? ([["Index fund", bench.label]] as [string, string][]) : []),
+    ["Fixed deposit", `${(FD_RATE * 100).toFixed(0)}% a year`],
+    ["Left out", ["stocks", ...w.skippedFunds].join(", ")],
+  ];
+  return (
+    <section aria-labelledby="assume-h" className="worksheet-assumptions">
+      <h2 id="assume-h" className="mb-3">
+        Assumptions
+      </h2>
+      <dl>
+        {rows.map(([k, v]) => (
+          <div key={k}>
+            <dt>{k}</dt>
+            <dd>{v}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  );
+}
+
 type Equity = NonNullable<WhatIfView["equity"]>;
 
 function EquitySection({ eq, asOf, skipped }: { eq: Equity; asOf: string; skipped: string[] }) {
@@ -105,7 +139,8 @@ function EquitySection({ eq, asOf, skipped }: { eq: Equity; asOf: string; skippe
           {eq.scenarios.map((s) => {
             const r = returnLabel(s.ret);
             return (
-              <div key={s.key} className="rounded-xl border border-[var(--border)] bg-[var(--surface-1)] p-4">
+              <div key={s.key} data-actual={s.key === "you"} className="worksheet-result rounded-xl border border-[var(--border)] bg-[var(--surface-1)] p-4">
+                {HOTEL && <p className="worksheet-tag">{s.key === "you" ? "What happened" : "Hypothetical"}</p>}
                 <div className="flex items-center gap-2 text-xs font-medium text-[var(--text-secondary)]">
                   <span aria-hidden className="inline-block h-0.5 w-3" style={{ background: COLOR[s.key] }} />
                   {s.label}

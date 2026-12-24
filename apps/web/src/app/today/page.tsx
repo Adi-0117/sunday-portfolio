@@ -4,6 +4,8 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 
 import { CategoryChip, CategoryDot, StoryVisual } from "@/components/world-bits";
+import { HOTEL } from "@/hotel/flag";
+import { PaperMasthead } from "@/hotel/paper";
 import { viewerSlug } from "@/lib/auth";
 import { GLOSSARY } from "@/lib/glossary";
 import { termOfDay } from "@/lib/habit";
@@ -20,8 +22,15 @@ export const metadata: Metadata = { title: "Today · Sunday" };
 
 export default function TodayPage() {
   return (
-    <main className="mx-auto w-full max-w-6xl px-5 pb-16 sm:px-8">
-      <Suspense fallback={<div className="h-[32rem] animate-pulse rounded-[1.75rem] bg-[var(--surface-2)]" />}>
+    <main data-page="today" className="mx-auto w-full max-w-6xl px-5 pb-16 sm:px-8">
+      <Suspense
+        fallback={
+          <>
+            {HOTEL && <PaperMasthead section="/today" />}
+            <div className="h-[32rem] animate-pulse rounded-[1.75rem] bg-[var(--surface-2)]" />
+          </>
+        }
+      >
         <TodayContent />
       </Suspense>
     </main>
@@ -47,9 +56,10 @@ async function TodayContent() {
 
   return (
     <>
+      {HOTEL && <PaperMasthead section="/today" now={now} />}
       <PageHeader
-        eyebrow={dayFmt.format(now)}
-        title="The big picture"
+        eyebrow={HOTEL ? undefined : dayFmt.format(now)}
+        title={HOTEL ? "Today" : "The big picture"}
         lede={
           <>
             The biggest stories in India and the world, explained simply.
@@ -71,7 +81,7 @@ async function TodayContent() {
       )}
 
       <div className="mt-10 grid gap-6 lg:grid-cols-12">
-        <section aria-labelledby="also-h" className="lg:col-span-8">
+        <section aria-labelledby="also-h" className="paper-column lg:col-span-8">
           {rest.length > 0 && (
             <>
               <SectionHeader id="also-h" title="Also today" action={world.earlier.length ? { href: "#more-h", label: "More stories" } : undefined} />
@@ -83,7 +93,7 @@ async function TodayContent() {
             </>
           )}
         </section>
-        <aside className="space-y-6 lg:col-span-4">
+        <aside className="paper-column space-y-6 lg:col-span-4">
           <DailyWord term={{ slug: term.slug, term: term.term, definition: term.definition }} initial={habit} />
           {world.earlier.length > 0 && <Earlier stories={world.earlier} now={now} />}
           <HowItWorks />
@@ -96,10 +106,10 @@ async function TodayContent() {
 function LeadStory({ story: s, now }: { story: WorldStory; now: Date }) {
   const c = s.content;
   return (
-    <Link href={`/today/${s.id}`} className="lead-story group">
+    <Link href={`/today/${s.id}`} className="lead-story paper-lead group">
       <div className="relative order-first min-h-60 overflow-hidden sm:min-h-72 lg:order-last lg:min-h-full">
         <StoryVisual story={s} sizes="(min-width: 1024px) 560px, 100vw" globeSize={360} preload />
-        <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-[rgb(16_13_24)] via-transparent to-transparent lg:bg-gradient-to-r" />
+        <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-[var(--photo-fade,rgb(16_13_24))] via-transparent to-transparent lg:bg-gradient-to-r" />
         <CategoryChip category={s.category} region={s.region} className="absolute left-4 top-4 lg:hidden" />
       </div>
       <div className="relative flex flex-col p-6 sm:p-8">
@@ -111,7 +121,7 @@ function LeadStory({ story: s, now }: { story: WorldStory; now: Date }) {
         {c.key_numbers.length > 0 && (
           <dl className="mt-6 grid grid-cols-3 gap-3">
             {c.key_numbers.slice(0, 3).map((k) => (
-              <div key={k.value + k.label} className="rounded-2xl border border-white/[0.08] bg-white/[0.04] px-3 py-2.5">
+              <div key={k.value + k.label} className="rounded-2xl border border-[var(--edge,rgb(255_255_255/0.08))] bg-[var(--wash,rgb(255_255_255/0.04))] px-3 py-2.5">
                 <dt className="sr-only">{k.label}</dt>
                 <dd className="font-display text-xl text-[var(--text-primary)] sm:text-2xl">{k.value}</dd>
                 <dd className="mt-1 text-[0.78rem] leading-snug text-[var(--text-secondary)]">{k.label}</dd>
@@ -138,7 +148,7 @@ function StoryCard({ story: s, now, wide }: { story: WorldStory; now: Date; wide
     <Link href={`/today/${s.id}`} className={`story-card group ${wide ? "sm:col-span-2" : ""}`}>
       <div className={`relative overflow-hidden ${wide ? "aspect-[21/9]" : "aspect-[16/9]"}`}>
         <StoryVisual story={s} sizes="(min-width: 1024px) 380px, (min-width: 640px) 50vw, 100vw" globeSize={200} />
-        <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-[rgb(23_19_31)] via-transparent to-transparent" />
+        <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-[var(--photo-fade,rgb(23_19_31))] via-transparent to-transparent" />
         <CategoryChip category={s.category} className="absolute left-3 top-3" />
       </div>
       <div className="flex flex-1 flex-col p-5 pt-3">

@@ -16,7 +16,7 @@ export function LearnBoard() {
 
   return (
     <div className="space-y-10">
-      <section aria-label="Progress" className="rounded-xl border border-[var(--border)] bg-[var(--surface-1)] p-5">
+      <section aria-label="Progress" className="notebook-progress rounded-xl border border-[var(--border)] bg-[var(--surface-1)] p-5">
         <div className="flex items-baseline justify-between">
           <span className="text-2xl font-semibold tabular-nums">
             {learned.length} <span className="text-base font-normal text-[var(--text-secondary)]">of {GLOSSARY.length} terms learned</span>
@@ -42,7 +42,7 @@ export function LearnBoard() {
               : "Tap any underlined term in the app and press “Got it” to start learning it."}
           </p>
         ) : (
-          <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-1)] p-6 text-center">
+          <div className="notebook-page rounded-xl border border-[var(--border)] bg-[var(--surface-1)] p-6 text-center">
             <p className="eyebrow">Do you remember what this means?</p>
             <p className="mt-2 text-2xl font-semibold">{card.term}</p>
             {revealed === card.slug ? (
@@ -79,7 +79,7 @@ export function LearnBoard() {
         )}
       </section>
 
-      <section aria-labelledby="all-h">
+      <section aria-labelledby="all-h" className="notebook">
         <h2 id="all-h" className="mb-3">
           All terms
         </h2>

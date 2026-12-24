@@ -12,7 +12,7 @@ const ERRORS: Record<string, string> = {
 
 export default function LoginPage({ searchParams }: PageProps<"/login">) {
   return (
-    <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center px-5 py-16">
+    <main data-page="login" className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center px-5 py-16">
       <p className="eyebrow">Sunday Portfolio</p>
       <h1 className="mt-3">Welcome back</h1>
       <p className="lede mt-3">A private app. Sign in to see your money.</p>

@@ -19,7 +19,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 
 export default function PrivacyPage() {
   return (
-    <main className="mx-auto w-full max-w-2xl space-y-10 px-5 py-12 sm:px-8">
+    <main data-page="privacy" className="mx-auto w-full max-w-2xl space-y-10 px-5 py-12 sm:px-8">
       <header>
         <p className="eyebrow">Sunday Portfolio</p>
         <h1 className="mt-3">Privacy</h1>
