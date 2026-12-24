@@ -13,6 +13,7 @@ import { currentUser, isGuest } from "@/lib/auth";
 import "./globals.css";
 import "@/hotel/shell.css";
 import "@/hotel/visual/theme.css";
+import "@/hotel/visual/home.css";
 
 // One typeface throughout: Manrope, a clean grotesk with even-width figures for money.
 const sans = Manrope({ variable: "--font-manrope", subsets: ["latin"] });

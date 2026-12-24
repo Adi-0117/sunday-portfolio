@@ -61,6 +61,60 @@ html[data-shell="hotel"] main:not(.hotel-home) > header::before { content: none;
 /* The home view: only the overview takes clicks, the rest is the room. */
 html[data-shell="hotel"] main.hotel-home { pointer-events: none; }
 main.hotel-home > * { pointer-events: auto; }
+/* Home has no bars: a wordmark and a Menu on the glass, one control on the desk. */
+html[data-shell="hotel"] main.hotel-home { padding: 0 !important; }
+.home-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: fixed;
+  z-index: 40;
+  inset: 0 0 auto;
+  padding: calc(1.25rem + env(safe-area-inset-top)) 1.25rem 0;
+  pointer-events: none;
+}
+.home-bar > * { pointer-events: auto; }
+.home-bar .wordmark { display: flex; align-items: center; min-height: 2.75rem; }
+.home-menu, .hotel-note {
+  position: fixed;
+  margin: 0;
+  max-height: calc(100dvh - 7rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  color: var(--text-primary);
+}
+.home-menu {
+  inset: calc(4.5rem + env(safe-area-inset-top)) 1.25rem auto auto;
+  width: min(17rem, calc(100vw - 2.5rem));
+}
+.home-menu-link { display: flex; align-items: center; gap: .75rem; min-height: 2.75rem; }
+.home-menu-account { display: flex; justify-content: center; }
+.hotel-desk {
+  position: fixed;
+  z-index: 2;
+  left: 1.25rem;
+  bottom: calc(1.25rem + env(safe-area-inset-bottom));
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+.hotel-note {
+  inset: auto auto calc(4.75rem + env(safe-area-inset-bottom)) 1.25rem;
+  width: min(22rem, calc(100vw - 2.5rem));
+}
+/* A wide, shallow window crops the desk down to the folder: the control moves clear of it, beside
+   the view controls. The greeting is only for the screen reader there. */
+@media (min-aspect-ratio: 2/1), (max-height: 29rem) {
+  .hotel-desk { left: auto; right: 1.25rem; }
+  .hotel-note { left: auto; right: 1.25rem; }
+  .hotel-desk h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  @media (min-width: 48rem) {
+    .hotel-desk { right: 19.5rem; }
+  }
+}
+.hotel-note-head { display: flex; align-items: center; justify-content: space-between; }
+.hotel-note-close { min-width: 2.75rem; min-height: 2.75rem; cursor: pointer; }
+.hotel-note-open { display: flex; align-items: center; min-height: 2.75rem; }
 
 .hotel-city {
   position: absolute;
@@ -90,12 +144,10 @@ main.hotel-home > * { pointer-events: auto; }
   font-size: 0.875rem;
   cursor: pointer;
 }
-html[data-bare] :is(main, .topbar, .tabbar) { visibility: hidden; }
+html[data-bare] :is(main, .topbar, .tabbar, .home-bar) { visibility: hidden; }
+/* The folder still opens the summary while the words are off the window. */
+html[data-bare] .hotel-note { visibility: visible; }
 @media (max-width: 47.99rem) {
   html[data-shell="hotel"] main:not(.hotel-home, .solid-cards) { margin-bottom: 0; border-radius: 1.5rem 1.5rem 0 0; }
-  /* The overview covers the desk on a phone; its objects come back with "Just the view". */
-  html:not([data-bare]) .hotel-spots:has([data-room]) { visibility: hidden; }
-  .hotel-viewcontrols { top: calc(4.5rem + env(safe-area-inset-top)); bottom: auto; right: 1rem; }
+  .hotel-viewcontrols { top: calc(4.5rem + env(safe-area-inset-top)); bottom: auto; right: 1.25rem; }
 }
-/* Only as wide as its words, so it never covers the window's own controls. */
-.hotel-overview { width: fit-content; max-width: min(100%, 25rem); }

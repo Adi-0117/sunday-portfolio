@@ -1,0 +1,23 @@
+html[data-shell="hotel"] {
+  /* Original 360 x 112 wallet render on the 1672 x 941 room plane.
+     Keep under the spill so the lamp grades the leather and timber together. */
+  & [data-frame="home"] .hotel-folder {
+    position: absolute;
+    left: 0;
+    top: calc(100% * 728 / 941);
+    width: calc(100% * 360 / 1672);
+    height: calc(100% * 112 / 941);
+    background: url("/hotel/folder.webp") center / 100% 100% no-repeat;
+    pointer-events: none;
+  }
+  & .hotel-frame[data-depth-active] .hotel-folder {
+    translate: var(--depth-room-x, 0px) var(--depth-room-y, 0px);
+  }
+  & .hotel-spot[data-anchor="folder"]:hover:not(:focus-visible) { box-shadow: none; }
+  &:has(.hotel-spot[data-anchor="folder"]:is(:hover, :focus-visible)) .hotel-folder {
+    filter: brightness(1.16);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    & .hotel-folder { transition: filter 160ms ease-out; }
+  }
+}

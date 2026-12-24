@@ -9,10 +9,12 @@ import { ANCHORS, FRAMING, IMAGE } from "./scene";
 import { project, STAGE_BLEED, type Size, type View } from "./views";
 
 export const LAMP_EVENT = "sunday:lamp";
+/** The id of the summary popover (portfolio-note.tsx). */
+export const PORTFOLIO_NOTE = "portfolio-note";
 
 export type Spot = { anchor: string; label: string; detail?: string } & (
   | { href: string }
-  | { action: "lamp" }
+  | { action: "lamp" | "portfolio" }
 );
 
 const never = () => () => {};
@@ -65,7 +67,6 @@ function Layer({ view, spots, label }: { view: View; spots: Spot[]; label: strin
           translate: view === "home" ? depthTranslate(planeOf(s.anchor)) : undefined,
           "--inset": `${inset}px`,
         } as CSSProperties;
-        const room = view === "home" ? "" : undefined;
         const text = (
           <span className="hotel-spot-label">
             {s.label}
@@ -73,7 +74,7 @@ function Layer({ view, spots, label }: { view: View; spots: Spot[]; label: strin
           </span>
         );
         return "href" in s ? (
-          <Link key={s.anchor} href={s.href} className="hotel-spot" data-room={room} data-side={side} style={style}>
+          <Link key={s.anchor} href={s.href} className="hotel-spot" data-anchor={s.anchor} data-side={side} style={style}>
             {text}
           </Link>
         ) : (
@@ -81,10 +82,12 @@ function Layer({ view, spots, label }: { view: View; spots: Spot[]; label: strin
             key={s.anchor}
             type="button"
             className="hotel-spot"
-            data-room={room}
+            data-anchor={s.anchor}
             data-side={side}
             style={style}
-            onClick={() => window.dispatchEvent(new Event(LAMP_EVENT))}
+            {...(s.action === "lamp"
+              ? { onClick: () => window.dispatchEvent(new Event(LAMP_EVENT)) }
+              : { popoverTarget: PORTFOLIO_NOTE, "aria-haspopup": "dialog" as const })}
           >
             {text}
           </button>

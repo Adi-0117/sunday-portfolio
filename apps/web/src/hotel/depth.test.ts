@@ -69,7 +69,7 @@ test("full lean gives each plane its limit, nearer planes further, inside the bl
 test("each Home anchor moves with the plane it is painted on", () => {
   assert.deepEqual(
     Object.fromEntries(Object.keys(ANCHORS.home).map((a) => [a, planeOf(a)])),
-    { window: "far", lamp: "room", notebook: "room", keycard: "room" },
+    { folder: "room", window: "far", lamp: "room", notebook: "room", keycard: "room" },
   );
   for (const plane of ["far", "near", "room"] as const) {
     const used = depthTranslate(plane).match(/--[\w-]+/g)!;

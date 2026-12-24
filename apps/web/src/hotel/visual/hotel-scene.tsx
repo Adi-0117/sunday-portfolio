@@ -140,6 +140,7 @@ export function HotelScene({ view, reducedMotion, lampOn, settledHome }: Props) 
             {id === "home" && !entering && wanted && <HomeDepth />}
             {/* Tablets and touch: the city still moves, over the flat painting. */}
             {id === "home" && settledHome && motionAllowed && !wanted && <CityMotion />}
+            {id === "home" && <div className="hotel-folder" />}
             <div className="hotel-spill">
               <div className="hotel-opal" />
             </div>
