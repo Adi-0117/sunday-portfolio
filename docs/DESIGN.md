@@ -13,6 +13,10 @@ Every page opens with `PageHeader`:
 
 Don't put sizes on `h1`/`h2`/`h3`; the global rules set them.
 
+In the hotel look (`NEXT_PUBLIC_SUNDAY_SHELL=hotel`) pages set their own `data-page` on `<main>` and
+`src/hotel/visual/finish.css` dresses them: Portfolio is a statement with its own heading, Today and News
+share a dated masthead (`hotel/paper.tsx`), Learn and Quiz share notebook tabs. No streaks there.
+
 ## Sections
 - `SectionHeader` gives an h2 with an optional quiet action on the right ("See all", "More stories") and an
   optional one-line sub.
