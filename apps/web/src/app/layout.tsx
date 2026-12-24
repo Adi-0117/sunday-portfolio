@@ -16,6 +16,7 @@ import "@/hotel/shell.css";
 import "@/hotel/visual/theme.css";
 import "@/hotel/visual/home.css";
 import "@/hotel/visual/arrival.css";
+import "@/hotel/visual/finish.css";
 
 // One typeface throughout: Manrope, a clean grotesk with even-width figures for money.
 const sans = Manrope({ variable: "--font-manrope", subsets: ["latin"] });
