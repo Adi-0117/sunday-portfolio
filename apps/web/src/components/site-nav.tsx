@@ -133,6 +133,35 @@ function MobileTabs({ path, right }: { path: string | null; right?: React.ReactN
   );
 }
 
+/** The hotel's one menu, on Home and on every reading page. */
+function RoomMenu({ path, right }: { path: string | null; right?: React.ReactNode }) {
+  const menu = useRef<HTMLDivElement>(null);
+  return (
+    <div
+      id="home-menu"
+      popover="auto"
+      ref={menu}
+      className="home-menu"
+      // The bar stays between reading pages, so choosing a page has to put the menu away.
+      onClick={(e) => (e.target as Element).closest("a") && menu.current?.hidePopover()}
+    >
+      <nav aria-label="Main">
+        <ul>
+          {LINKS.map((l) => (
+            <li key={l.href}>
+              <Link href={l.href} aria-current={isActive(l.href, path) ? "page" : undefined} className="home-menu-link">
+                <Icon name={l.icon} />
+                {l.label}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
+      {right && <div className="home-menu-account">{right}</div>}
+    </div>
+  );
+}
+
 /** Home keeps the window clear: the mark, and everything else behind one labelled Menu. */
 function HomeBar({ right }: { right?: React.ReactNode }) {
   return (
@@ -141,26 +170,43 @@ function HomeBar({ right }: { right?: React.ReactNode }) {
       <button type="button" popoverTarget="home-menu" className="hotel-viewtoggle">
         Menu
       </button>
-      <div id="home-menu" popover="auto" className="home-menu">
-        <nav aria-label="Main">
-          <ul>
-            {LINKS.map((l) => (
-              <li key={l.href}>
-                <Link href={l.href} className="home-menu-link">
-                  <Icon name={l.icon} />
-                  {l.label}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </nav>
-        {right && <div className="home-menu-account">{right}</div>}
-      </div>
+      <RoomMenu path="/home" right={right} />
+    </header>
+  );
+}
+
+const ELSEWHERE: Record<string, string> = {
+  "/account": "Your data",
+  "/people": "People",
+  "/privacy": "Privacy",
+  "/welcome": "Before you start",
+  "/login": "Sign in",
+};
+
+/** Every other hotel page: the mark, the way back to Home, where you are, and the same Menu. */
+function RoomBar({ path, right }: { path: string | null; right?: React.ReactNode }) {
+  const here = LINKS.find((l) => isActive(l.href, path))?.label ?? ELSEWHERE[path ?? ""];
+  return (
+    <header className="room-bar">
+      <Wordmark />
+      <Link href="/home" className="room-home">
+        Home
+      </Link>
+      {here && <span className="room-here">{here}</span>}
+      {path !== "/login" && (
+        <>
+          <button type="button" popoverTarget="home-menu" className="room-menu-button">
+            Menu
+          </button>
+          <RoomMenu path={path} right={right} />
+        </>
+      )}
     </header>
   );
 }
 
 function Bars({ path, right }: { path: string | null; right?: React.ReactNode }) {
+  if (HOTEL) return path === "/home" ? <HomeBar right={right} /> : <RoomBar path={path} right={right} />;
   // Signed out there is nowhere to go yet: the sign-in page shows only the mark.
   if (path === "/login") {
     return (
@@ -171,7 +217,6 @@ function Bars({ path, right }: { path: string | null; right?: React.ReactNode })
       </header>
     );
   }
-  if (HOTEL && path === "/home") return <HomeBar right={right} />;
   return (
     <>
       <header className="topbar">

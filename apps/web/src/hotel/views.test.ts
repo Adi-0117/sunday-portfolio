@@ -3,14 +3,16 @@ import { test } from "node:test";
 
 import { project, viewFor } from "./views.ts";
 
-test("every route has a composition; unknown ones sit at home", () => {
+test("every route has a composition; the rest sit at the desk", () => {
   assert.equal(viewFor("/portfolio"), "window");
   assert.equal(viewFor("/company/INE000A01001"), "window");
   assert.equal(viewFor("/companies"), "window");
   assert.equal(viewFor("/story/INE000A01001"), "desk");
   assert.equal(viewFor("/login"), "arrival");
-  assert.equal(viewFor("/today/12"), "home");
-  assert.equal(viewFor("/newsletter"), "home");
+  assert.equal(viewFor("/home"), "home");
+  assert.equal(viewFor("/today/12"), "desk");
+  assert.equal(viewFor("/account"), "desk");
+  assert.equal(viewFor("/portfolios"), "desk");
 });
 
 const image = { w: 1600, h: 900 };
