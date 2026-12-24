@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { greeting, project, viewFor } from "./views.ts";
+import { project, viewFor } from "./views.ts";
 
 test("every route has a composition; unknown ones sit at home", () => {
   assert.equal(viewFor("/portfolio"), "window");
@@ -49,11 +49,4 @@ test("small targets grow to 44px; an unmeasured stage shows nothing", () => {
   assert.equal(b?.w, 44);
   assert.equal(b?.h, 44);
   assert.equal(project(centre, image, { w: 0, h: 0 }, 0.5, 0.5), null);
-});
-
-test("the greeting follows India's clock", () => {
-  assert.equal(greeting(new Date("2026-12-23T02:00:00Z")), "Good morning"); // 07:30
-  assert.equal(greeting(new Date("2026-12-23T08:00:00Z")), "Good afternoon"); // 13:30
-  assert.equal(greeting(new Date("2026-12-23T15:00:00Z")), "Good evening"); // 20:30
-  assert.equal(greeting(new Date("2026-12-23T20:00:00Z")), "Good evening"); // 01:30
 });

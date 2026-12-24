@@ -8,11 +8,6 @@ html[data-shell="hotel"] {
     letter-spacing: .19em;
     text-shadow: 0 1px 4px #140c07, 0 0 12px #140c07aa;
   }
-  & .hotel-desk h1 {
-    font: 400 1.125rem/1.2 var(--hotel-serif) !important;
-    letter-spacing: 0 !important;
-    text-shadow: 0 1px 4px #100b09, 0 0 10px #100b09;
-  }
   & .hotel-viewtoggle {
     background: #0d1623dc;
     border-color: #ffe4bf4d;
@@ -69,7 +64,5 @@ html[data-shell="hotel"] {
   }
   @media (width < 360px) {
     & .hotel-viewtoggle { padding-inline: .8rem; }
-    & .hotel-desk { gap: .625rem; }
-    & .hotel-desk h1 { font-size: 1rem !important; }
   }
 }

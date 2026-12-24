@@ -9,7 +9,6 @@ import { HOTEL } from "@/hotel/flag";
 import { Hotspots, type Spot } from "@/hotel/hotspots";
 import { PortfolioNote } from "@/hotel/portfolio-note";
 import { ViewToggle } from "@/hotel/view-toggle";
-import { greeting } from "@/hotel/views";
 import { viewerSlug, currentUser } from "@/lib/auth";
 import { pct, rupees, shortDate } from "@/lib/format";
 import { getPortfolio } from "@/lib/portfolio";
@@ -21,6 +20,11 @@ export default function HomePage() {
   if (!HOTEL) redirect("/portfolio");
   return (
     <main className="hotel-home">
+      <h1 className="sr-only">Home</h1>
+      <button type="button" data-arrival-skip="" className="hotel-viewtoggle">
+        Skip
+      </button>
+      <p className="hotel-welcome">Welcome to Sunday.</p>
       <Suspense fallback={null}>
         <Room />
       </Suspense>
@@ -30,9 +34,6 @@ export default function HomePage() {
             <Summary />
           </Suspense>
         </PortfolioNote>
-        <Suspense fallback={null}>
-          <Greeting />
-        </Suspense>
       </section>
       <ViewToggle />
     </main>
@@ -51,11 +52,6 @@ const KEYCARD: Spot = { anchor: "keycard", label: "Your data", detail: "Account 
 async function Room() {
   const user = await currentUser();
   return <Hotspots view="home" label="In the room" spots={user ? [...SPOTS, KEYCARD] : SPOTS} />;
-}
-
-async function Greeting() {
-  await connection();
-  return <h1>{greeting(new Date())}</h1>;
 }
 
 async function Summary() {
