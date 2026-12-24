@@ -1,9 +1,8 @@
-import Image from "next/image";
-
 import type { WorldPhoto } from "@/db/schema";
 import type { WorldStory } from "@/lib/world-data";
 
 import { Globe } from "./globe";
+import { StoryPhoto } from "./story-photo";
 
 // One dot colour per category; the label itself stays in text colours.
 const CATEGORY_DOT: Record<string, string> = {
@@ -24,7 +23,7 @@ export function CategoryChip({ category, region, className = "" }: { category: s
   const showRegion = region && region !== category && region !== "Global";
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-black/60 px-2.5 py-1 text-[0.7rem] font-medium tracking-wide text-[var(--text-primary)] backdrop-blur-md ${className}`}
+      className={`category-chip inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-black/60 px-2.5 py-1 text-[0.7rem] font-medium tracking-wide text-[var(--text-primary)] backdrop-blur-md ${className}`}
     >
       <CategoryDot category={category} />
       {category}
@@ -45,11 +44,16 @@ export function StoryVisual({
   globeSize?: number;
   preload?: boolean;
 }) {
+  const globe = (
+    <div className="absolute inset-0 grid place-items-center bg-[radial-gradient(60%_60%_at_50%_45%,rgb(110_80_200/0.25),transparent_70%)]">
+      <Globe places={story.places} size={globeSize} labels={false} id={`g${story.id}`} className="h-[82%] w-auto drop-shadow-[0_20px_40px_rgb(0_0_0/0.6)]" />
+    </div>
+  );
   if (story.photo) {
     return (
-      <Image
+      <StoryPhoto
+        fallback={globe}
         src={story.photo.src}
-        alt=""
         fill
         unoptimized // served by Wikimedia, which allows direct linking
         sizes={sizes}
@@ -58,11 +62,7 @@ export function StoryVisual({
       />
     );
   }
-  return (
-    <div className="absolute inset-0 grid place-items-center bg-[radial-gradient(60%_60%_at_50%_45%,rgb(110_80_200/0.25),transparent_70%)]">
-      <Globe places={story.places} size={globeSize} labels={false} id={`g${story.id}`} className="h-[82%] w-auto drop-shadow-[0_20px_40px_rgb(0_0_0/0.6)]" />
-    </div>
-  );
+  return globe;
 }
 
 /** What the photo's licence asks for: author, licence, a link to the file. */

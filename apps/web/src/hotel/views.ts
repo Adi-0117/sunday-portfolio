@@ -1,23 +1,19 @@
-// Which composition each route sits in, and how a point in the artwork lands on screen.
+// Which composition each route sits in (reading pages are at the desk: only Home moves), and how a point in the artwork lands on screen.
 // Pure, so it can be tested without a browser.
 
 export type View = "arrival" | "home" | "window" | "desk";
 
 const ROUTES: [prefix: string, view: View][] = [
+  ["/home", "home"],
   ["/portfolio", "window"],
   ["/companies", "window"],
   ["/company", "window"],
   ["/what-if", "window"],
-  ["/news", "desk"],
-  ["/story", "desk"],
-  ["/ask", "desk"],
-  ["/learn", "desk"],
-  ["/quiz", "desk"],
   ["/login", "arrival"],
 ];
 
 export function viewFor(path: string): View {
-  return ROUTES.find(([p]) => path === p || path.startsWith(p + "/"))?.[1] ?? "home";
+  return ROUTES.find(([p]) => path === p || path.startsWith(p + "/"))?.[1] ?? "desk";
 }
 
 export type Size = { w: number; h: number };

@@ -6,6 +6,7 @@ import { useState, useTransition } from "react";
 import { answerQuestion } from "@/app/actions/habit";
 import { Term } from "@/components/glossary";
 import { saveLocalAnswer, StreakBadge, useHabit, useLocalAnswers } from "@/components/habit";
+import { HOTEL } from "@/hotel/flag";
 import { shortDate } from "@/lib/format";
 import type { HabitState, QuizAnswer, QuizQuestionView } from "@/lib/quiz-data";
 import { PageHeader } from "@/components/ui";
@@ -86,13 +87,25 @@ export function Quiz({
         eyebrow={`Week of ${shortDate(week)}`}
         title="This week's quiz"
         lede={`${answeredCount} of ${total} answered${answeredCount > 0 ? ` · ${right} right` : ""}`}
-        aside={<StreakBadge habit={habit} />}
+        aside={HOTEL ? undefined : <StreakBadge habit={habit} />}
       />
+
+      {HOTEL && total > 0 && (
+        <div className="notebook-progress" role="img" aria-label={`${answeredCount} of ${total} answered`}>
+          <span style={{ width: `${(answeredCount / total) * 100}%` }} />
+        </div>
+      )}
 
       {answeredCount === total && total > 0 && (
         <p className="mb-6 rounded-xl border border-[var(--border)] bg-[var(--surface-1)] p-4 text-sm">
-          All done: {right} of {total} right. That counts for today. New questions arrive on Monday;{" "}
-          <Link href="/today" className="underline">today&apos;s brief</Link> keeps the streak going in between.
+          All done: {right} of {total} right. {!HOTEL && "That counts for today. "}New questions arrive on Monday
+          {HOTEL ? (
+            "."
+          ) : (
+            <>
+              ; <Link href="/today" className="underline">today&apos;s brief</Link> keeps the streak going in between.
+            </>
+          )}
         </p>
       )}
       {error && <p className="mb-4 text-sm text-[var(--tone-down)]">{error}</p>}
@@ -143,7 +156,7 @@ function QuestionCard({
   onChoose: (choice: number) => void;
 }) {
   return (
-    <li className="rounded-xl border border-[var(--border)] bg-[var(--surface-1)] p-5">
+    <li className="notebook-page rounded-xl border border-[var(--border)] bg-[var(--surface-1)] p-5">
       <p className="font-medium leading-snug">
         <span className="mr-1.5 tabular-nums text-[var(--text-secondary)]">{n}.</span>
         {q.question}

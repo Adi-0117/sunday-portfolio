@@ -14,6 +14,7 @@ export type Segment = {
 export function SegmentedBar({ segments }: { segments: Segment[] }) {
   const total = segments.reduce((s, x) => s + x.value, 0) || 1;
   const visible = segments.filter((s) => s.value > 0);
+  if (!visible.length) return <p className="text-sm text-[var(--text-secondary)]">Nothing to show yet.</p>;
   return (
     <figure>
       <div

@@ -6,11 +6,12 @@ import { useState, useTransition } from "react";
 import { finishBrief } from "@/app/actions/habit";
 import { Term } from "@/components/glossary";
 import { StreakBadge, useHabit } from "@/components/habit";
+import { HOTEL } from "@/hotel/flag";
 import type { HabitState } from "@/lib/quiz-data";
 
 type TermOfDay = { slug: string; term: string; definition: string };
 
-/** The word of the day, and the streak: reading Today and tapping "Done" counts for the day. */
+/** The word of the day, and marking the day as read. The classic look also counts days in a row. */
 export function DailyWord({ term, initial }: { term: TermOfDay; initial: HabitState }) {
   const { habit, done } = useHabit(initial);
   const [pending, start] = useTransition();
@@ -34,7 +35,7 @@ export function DailyWord({ term, initial }: { term: TermOfDay; initial: HabitSt
         <p id="word-of-day" className="eyebrow">
           Word of the day
         </p>
-        <StreakBadge habit={habit} />
+        {!HOTEL && <StreakBadge habit={habit} />}
       </div>
       <p className="mt-3 text-2xl font-semibold tracking-tight">
         <Term slug={term.slug} label={term.term} />
@@ -43,7 +44,7 @@ export function DailyWord({ term, initial }: { term: TermOfDay; initial: HabitSt
       <div className="mt-5 border-t border-[var(--border)] pt-4">
         {doneToday ? (
           <p className="text-sm text-[var(--text-secondary)]">
-            Done for today. <Link href="/quiz" className="text-[var(--text-primary)] underline">Try this week&apos;s quiz</Link>.
+            {HOTEL ? "Read today." : "Done for today."} <Link href="/quiz" className="text-[var(--text-primary)] underline">Try this week&apos;s quiz</Link>.
           </p>
         ) : (
           <button
@@ -52,12 +53,12 @@ export function DailyWord({ term, initial }: { term: TermOfDay; initial: HabitSt
             disabled={pending}
             className="rounded-full bg-[var(--accent)] px-4 py-2 text-sm font-semibold text-[var(--on-accent)] disabled:opacity-60"
           >
-            {pending ? "Saving…" : "I'm caught up for today"}
+            {pending ? "Saving…" : HOTEL ? "Mark today as read" : "I'm caught up for today"}
           </button>
         )}
         {error && <p className="mt-2 text-sm text-[var(--tone-down)]">{error}</p>}
         {habit.mode === "local" && (
-          <p className="mt-3 text-xs text-[var(--text-secondary)]">Demo mode: your streak is saved in this browser only.</p>
+          <p className="mt-3 text-xs text-[var(--text-secondary)]">{HOTEL ? "Demo mode: saved in this browser only." : "Demo mode: your streak is saved in this browser only."}</p>
         )}
       </div>
     </section>

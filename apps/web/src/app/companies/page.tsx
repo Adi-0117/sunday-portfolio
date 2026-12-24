@@ -3,7 +3,7 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 
-import { CompanyWindow } from "@/hotel/company-window";
+import { CompanyDirectory } from "@/hotel/company-directory";
 import { HOTEL } from "@/hotel/flag";
 import { viewerSlug } from "@/lib/auth";
 import { Glossed } from "@/components/glossary";
@@ -27,9 +27,9 @@ const AMC_PAGES: [match: string, label: string][] = [
 
 export default function CompaniesPage() {
   return (
-    <main className={`mx-auto w-full max-w-5xl px-5 py-10 sm:px-8 ${HOTEL ? "window-page" : ""}`}>
+    <main data-page="companies" className="mx-auto w-full max-w-5xl px-5 py-10 sm:px-8">
       <PageHeader
-        title="Inside your funds"
+        title={HOTEL ? "Companies" : "Inside your funds"}
         lede="A mutual fund is a basket of companies. Each month every fund publishes what's in its basket, so your SIP money can be followed all the way to the companies it ends up in."
       />
       <Suspense fallback={<div className="h-96 animate-pulse rounded-xl bg-[var(--surface-2)]" />}>
@@ -50,11 +50,24 @@ async function CompaniesContent() {
   const total = lt.portfolio.totalValue;
   const equity = lt.composition.find((c) => c.key === "equity")?.amount ?? 0;
 
+  const companies = (
+    <section aria-labelledby="co-h">
+      <SectionTitle
+        id="co-h"
+        title={`Companies you own · ${lt.companies.length}`}
+        aside={`${rupees(equity)} in company shares`}
+      />
+      {HOTEL && lt.companies.length > 0 ? (
+        <CompanyDirectory companies={lt.companies} total={total} />
+      ) : (
+        <CompaniesTable companies={lt.companies} total={total} />
+      )}
+    </section>
+  );
+
   return (
     <div className="space-y-12">
-      {HOTEL && lt.companies.length > 0 && (
-        <CompanyWindow companies={lt.companies.map(({ isin, name, industry }) => ({ isin, name, industry }))} />
-      )}
+      {HOTEL && companies}
       <Coverage lt={lt} />
 
       <section aria-labelledby="comp-h">
@@ -69,14 +82,7 @@ async function CompaniesContent() {
         </p>
       </section>
 
-      <section aria-labelledby="co-h">
-        <SectionTitle
-          id="co-h"
-          title={`Companies you own · ${lt.companies.length}`}
-          aside={`${rupees(equity)} in company shares`}
-        />
-        <CompaniesTable companies={lt.companies} total={total} />
-      </section>
+      {!HOTEL && companies}
 
       {lt.sectors.length > 0 && (
         <section aria-labelledby="sec-h">

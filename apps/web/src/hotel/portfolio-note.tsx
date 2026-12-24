@@ -20,9 +20,14 @@ export function PortfolioNote({ children }: { children: ReactNode }) {
       <button type="button" popoverTarget={PORTFOLIO_NOTE} aria-haspopup="dialog" className="hotel-viewtoggle hotel-portfolio">
         Portfolio
       </button>
-      <div ref={note} id={PORTFOLIO_NOTE} popover="auto" role="dialog" aria-labelledby="portfolio-note-title" className="hotel-note">
+      <div ref={note} id={PORTFOLIO_NOTE} popover="auto" role="dialog" aria-labelledby="portfolio-note-title" className="hotel-note statement">
         <div className="hotel-note-head">
-          <h2 id="portfolio-note-title">Portfolio</h2>
+          <div>
+            <p className="statement-mark">Sunday</p>
+            <h2 id="portfolio-note-title" className="statement-title">
+              Portfolio
+            </h2>
+          </div>
           <button type="button" popoverTarget={PORTFOLIO_NOTE} popoverTargetAction="hide" aria-label="Close" className="hotel-note-close">
             ✕
           </button>

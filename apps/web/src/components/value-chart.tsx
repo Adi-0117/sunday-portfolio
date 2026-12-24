@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 
+import { HOTEL } from "@/hotel/flag";
 import { compactRupees, rupees, shortDate, signedRupees } from "@/lib/format";
 import type { PathPoint } from "@/lib/history";
 
@@ -15,8 +16,8 @@ const RANGES = [
 type RangeKey = (typeof RANGES)[number]["key"];
 
 const M = { top: 24, right: 12, bottom: 26, left: 52 };
-const VALUE = "var(--accent)";
-const PUT_IN = "#b9a6e8";
+const VALUE = "var(--chart-value, var(--accent))";
+const PUT_IN = "var(--chart-put-in, #b9a6e8)";
 
 function since(last: string, days: number) {
   if (!Number.isFinite(days)) return "";
@@ -49,7 +50,10 @@ export function ValueChart({ points }: { points: PathPoint[] }) {
   useEffect(() => {
     const el = boxRef.current;
     if (!el) return;
-    const ro = new ResizeObserver(([e]) => setW(Math.max(280, Math.round(e.contentRect.width))));
+    const ro = new ResizeObserver(([e]) => {
+      // A page you have left is hidden, not gone: keep its size, or coming back loses your place.
+      if (e.contentRect.width) setW(Math.max(280, Math.round(e.contentRect.width)));
+    });
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
@@ -94,16 +98,16 @@ export function ValueChart({ points }: { points: PathPoint[] }) {
   const tipLeft = h !== null ? `${(x(h) / W) * 100}%` : "0";
 
   return (
-    <div>
+    <div className="value-chart">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-4 text-xs text-[var(--text-secondary)]">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[var(--text-secondary)]">
           <span className="flex items-center gap-1.5">
             <span className="h-0.5 w-4 rounded-full" style={{ background: VALUE }} /> Worth
           </span>
           <span className="flex items-center gap-1.5">
             <span className="w-4 border-t border-dashed" style={{ borderColor: PUT_IN }} /> Put in
           </span>
-          <span className="hidden tabular-nums sm:inline">
+          <span className={HOTEL ? "tabular-nums" : "hidden tabular-nums sm:inline"}>
             Gain this period <strong className="font-medium text-[var(--text-primary)]">{signedRupees(view.gainChange)}</strong>
           </span>
         </div>
@@ -120,7 +124,7 @@ export function ValueChart({ points }: { points: PathPoint[] }) {
               className={`rounded-full px-3 py-1 text-xs tabular-nums transition-colors ${
                 range === r.key
                   ? "bg-[var(--accent)] font-medium text-[var(--on-accent)]"
-                  : "bg-white/[0.06] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                  : "bg-[var(--wash,rgb(255_255_255/0.06))] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
               }`}
             >
               {r.key}
@@ -132,7 +136,7 @@ export function ValueChart({ points }: { points: PathPoint[] }) {
       <div ref={boxRef} className="relative mt-4">
         {h !== null && (
           <div
-            className="pointer-events-none absolute -top-2 z-10 -translate-x-1/2 whitespace-nowrap rounded-full bg-black/80 px-3 py-1 text-xs tabular-nums shadow-lg ring-1 ring-white/10"
+            className="chart-tooltip pointer-events-none absolute -top-2 z-10 -translate-x-1/2 whitespace-nowrap rounded-full bg-black/80 px-3 py-1 text-xs tabular-nums shadow-lg ring-1 ring-white/10"
             style={{ left: tipLeft }}
           >
             <span className="font-medium">{rupees(pts[h].value)}</span>

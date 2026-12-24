@@ -15,7 +15,7 @@ export const metadata: Metadata = { title: "Company · Sunday" };
 
 export default function CompanyPage({ params }: PageProps<"/company/[isin]">) {
   return (
-    <main className="mx-auto w-full max-w-3xl px-5 py-10 sm:px-8">
+    <main data-page="company" className="mx-auto w-full max-w-3xl px-5 py-10 sm:px-8">
       <Link href="/companies" className="text-sm text-[var(--text-secondary)] hover:text-[var(--text-primary)]">
         ← All companies
       </Link>

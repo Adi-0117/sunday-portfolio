@@ -25,7 +25,7 @@ export function SpreadGraph({ spread, caption }: { spread: Spread; caption: stri
           viewBox={`0 ${-pad} ${width} ${height + pad * 2}`}
           className="min-w-[560px]"
           width="100%"
-          role="img"
+          role="group"
           aria-label={caption}
           onMouseLeave={() => setHover(null)}
         >
@@ -39,6 +39,7 @@ export function SpreadGraph({ spread, caption }: { spread: Spread; caption: stri
               onFocus={() => setHover(i)}
               onBlur={() => setHover(null)}
               tabIndex={0}
+              role="img"
               aria-label={`${rupees(l.amount)} in ${name.get(l.from)} through ${name.get(l.to)}`}
               className="cursor-default outline-none"
             />

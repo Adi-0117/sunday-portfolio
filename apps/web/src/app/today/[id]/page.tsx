@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
@@ -8,17 +7,20 @@ import { Globe } from "@/components/globe";
 import { Glossed } from "@/components/glossary";
 import { Meta, SectionHeader } from "@/components/ui";
 import { PhotoCredit } from "@/components/world-bits";
+import { HOTEL } from "@/hotel/flag";
+import { PaperMasthead } from "@/hotel/paper";
 import { viewerSlug } from "@/lib/auth";
 import { timeAgo } from "@/lib/news";
 import { fromDelhi, readMinutes } from "@/lib/world";
 import { getWorldStory } from "@/lib/world-data";
+import { StoryPhoto } from "@/components/story-photo";
 import { StoryAsk } from "@/components/story-ask";
 
 export const metadata: Metadata = { title: "Story · Sunday" };
 
 export default function WorldStoryPage({ params }: PageProps<"/today/[id]">) {
   return (
-    <main className="mx-auto w-full max-w-3xl px-5 pb-20 sm:px-8">
+    <main data-page="story" className="mx-auto w-full max-w-3xl px-5 pb-20 sm:px-8">
       <Link href="/today" className="text-sm text-[var(--text-secondary)] hover:text-[var(--text-primary)]">
         ← Today
       </Link>
@@ -49,7 +51,9 @@ async function StoryContent({ params }: { params: PageProps<"/today/[id]">["para
   const minutes = readMinutes([c.one_line, ...c.what_happened, c.why_india, c.why_world, c.background, c.watch]);
 
   return (
-    <article className="mt-6">
+    <>
+      {HOTEL && <PaperMasthead section="/today" now={now} />}
+      <article className="mt-6">
       <header>
         <p className="eyebrow">
           {s.category}
@@ -68,8 +72,16 @@ async function StoryContent({ params }: { params: PageProps<"/today/[id]">["para
 
       {s.photo && (
         <figure className="mt-8">
-          <div className="relative aspect-[16/9] overflow-hidden rounded-[1.5rem] border border-[var(--border)]">
-            <Image src={s.photo.src} alt="" fill unoptimized preload sizes="(min-width: 768px) 720px, 100vw" className="object-cover" />
+          <div className="relative aspect-[16/9] overflow-hidden rounded-[1.5rem] bg-[var(--surface-2)] border border-[var(--border)]">
+            <StoryPhoto
+              src={s.photo.src}
+              fallback={<Globe places={s.places} size={300} labels={false} id={`photo${s.id}`} className="mx-auto h-full w-auto" />}
+              fill
+              unoptimized
+              preload
+              sizes="(min-width: 768px) 720px, 100vw"
+              className="object-cover"
+            />
           </div>
           <figcaption className="mt-2">
             <PhotoCredit photo={s.photo} />
@@ -139,7 +151,7 @@ async function StoryContent({ params }: { params: PageProps<"/today/[id]">["para
             )}
             {c.why_world && (
               <div className="panel">
-                <p className="eyebrow !text-[#9db4ff]">For the world</p>
+                <p className="eyebrow !text-[var(--world-ink,#9db4ff)]">For the world</p>
                 <p className="mt-2 leading-relaxed">
                   <Glossed text={c.why_world} />
                 </p>
@@ -163,7 +175,7 @@ async function StoryContent({ params }: { params: PageProps<"/today/[id]">["para
                   target="_blank"
                   rel="noreferrer"
                   title={l.description}
-                  className="rounded-full border border-[var(--border)] px-3 py-1.5 text-[0.8rem] text-[var(--text-secondary)] hover:border-white/25 hover:text-[var(--text-primary)]"
+                  className="rounded-full border border-[var(--border)] px-3 py-1.5 text-[0.8rem] text-[var(--text-secondary)] hover:border-[var(--edge-hover,rgb(255_255_255/0.25))] hover:text-[var(--text-primary)]"
                 >
                   {l.title} on Wikipedia ↗
                 </a>
@@ -175,7 +187,7 @@ async function StoryContent({ params }: { params: PageProps<"/today/[id]">["para
 
       {c.watch && (
         <Section title="Worth watching">
-          <p className="rounded-2xl border-l-2 border-[var(--accent)] bg-white/[0.035] px-5 py-4 text-[1.08rem] leading-relaxed">
+          <p className="rounded-2xl border-l-2 border-[var(--accent)] bg-[var(--wash,rgb(255_255_255/0.035))] px-5 py-4 text-[1.08rem] leading-relaxed">
             {c.watch}
           </p>
         </Section>
@@ -218,6 +230,7 @@ async function StoryContent({ params }: { params: PageProps<"/today/[id]">["para
           checked against them; anything they didn&apos;t support was left out.
         </p>
       </Section>
-    </article>
+      </article>
+    </>
   );
 }

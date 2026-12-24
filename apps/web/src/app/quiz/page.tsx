@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
 
+import { HOTEL } from "@/hotel/flag";
+import { NotebookTabs } from "@/hotel/paper";
 import { viewerSlug } from "@/lib/auth";
 import { getPortfolio } from "@/lib/portfolio";
 import { answeredThisWeek, habitState, loadQuiz, publicView } from "@/lib/quiz-data";
@@ -12,7 +14,8 @@ export const metadata: Metadata = { title: "Quiz · Sunday" };
 
 export default function QuizPage() {
   return (
-    <main className="mx-auto w-full max-w-2xl px-5 py-10 sm:px-8">
+    <main data-page="quiz" className="mx-auto w-full max-w-2xl px-5 py-10 sm:px-8">
+      {HOTEL && <NotebookTabs page="/quiz" />}
       <Suspense fallback={<div className="h-96 animate-pulse rounded-xl bg-[var(--surface-2)]" />}>
         <QuizContent />
       </Suspense>

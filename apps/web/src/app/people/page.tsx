@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: "People · Sunday" };
 
 export default function PeoplePage({ searchParams }: PageProps<"/people">) {
   return (
-    <main className="mx-auto w-full max-w-3xl px-5 py-10 sm:px-8">
+    <main data-page="people" className="mx-auto w-full max-w-3xl px-5 py-10 sm:px-8">
       <PageHeader
         title="People"
         lede="Sunday is invite-only. Add someone's Google email and they can sign in; their portfolio is their own, and starts empty."
@@ -43,7 +43,7 @@ async function PeopleContent({ searchParams }: { searchParams: PageProps<"/peopl
             maxLength={254}
             autoComplete="off"
             placeholder="name@gmail.com"
-            className="w-full rounded-md border border-[var(--border)] bg-black/20 px-3 py-1.5 text-sm outline-none focus:border-[var(--accent)]"
+            className="w-full rounded-md border border-[var(--border)] bg-[var(--well,rgb(0_0_0/0.2))] px-3 py-1.5 text-sm outline-none focus:border-[var(--accent)]"
           />
         </label>
         <button type="submit" className="rounded-md bg-[var(--accent)] px-4 py-1.5 text-sm font-medium text-[var(--on-accent)]">

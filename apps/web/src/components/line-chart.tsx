@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { compactRupees, monthLabel, rupees, shortDate } from "@/lib/format";
 
@@ -24,14 +24,29 @@ type Props = {
 const format = rupees;
 const formatAxis = compactRupees;
 
-const W = 760;
 const H = 300;
-const M = { top: 12, right: 150, bottom: 28, left: 56 };
+/** Below this the names at the line ends don't fit; the legend underneath has them anyway. */
+const NARROW = 560;
 
 /** Multi-series line chart: one y-axis, crosshair + tooltip, labels at line ends. */
 export function LineChart({ dates, series, ariaLabel }: Props) {
   const [hover, setHover] = useState<number | null>(null);
   const svgRef = useRef<SVGSVGElement>(null);
+  const boxRef = useRef<HTMLElement>(null);
+  // Drawn at the real width, so the labels stay legible on a phone.
+  const [W, setW] = useState(760);
+  useEffect(() => {
+    const el = boxRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(([e]) => {
+      // A page you have left is hidden, not gone: keep its size, or coming back loses your place.
+      if (e.contentRect.width) setW(Math.max(280, Math.round(e.contentRect.width)));
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const narrow = W < NARROW;
+  const M = useMemo(() => ({ top: 12, right: narrow ? 16 : 150, bottom: 28, left: 56 }), [narrow]);
 
   const { x, y, ticks, xTicks } = useMemo(() => {
     const all = series.flatMap((s) => s.values);
@@ -53,8 +68,10 @@ export function LineChart({ dates, series, ariaLabel }: Props) {
       if (ym !== last) xTicks.push(i);
       last = ym;
     });
-    return { x, y, ticks, xTicks };
-  }, [dates, series]);
+    const every = Math.ceil((xTicks.length * 52) / innerW);
+    const spaced = xTicks.filter((_, i) => i % every === 0);
+    return { x, y, ticks, xTicks: spaced };
+  }, [dates, series, W, M]);
 
   // Labels at the right end, nudged apart so they never overlap.
   const endLabels = useMemo(() => {
@@ -78,14 +95,24 @@ export function LineChart({ dates, series, ariaLabel }: Props) {
   const path = (vals: number[]) => vals.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join("");
 
   return (
-    <figure className="relative">
+    <figure ref={boxRef} className="relative">
       <svg
         ref={svgRef}
         viewBox={`0 0 ${W} ${H}`}
-        className="h-auto w-full touch-none select-none"
+        className="h-auto w-full touch-pan-y select-none"
         role="img"
-        aria-label={ariaLabel}
+        aria-label={`${ariaLabel}. Use the arrow keys to read values.`}
+        tabIndex={0}
+        onKeyDown={(e) => {
+          if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+            e.preventDefault();
+            const d = e.key === "ArrowLeft" ? -1 : 1;
+            setHover((v) => Math.max(0, Math.min(dates.length - 1, (v ?? dates.length - 1) + d)));
+          } else if (e.key === "Escape") setHover(null);
+        }}
+        onBlur={() => setHover(null)}
         onPointerMove={onMove}
+        onPointerDown={onMove}
         onPointerLeave={() => setHover(null)}
       >
         {ticks.map((t) => (
@@ -113,7 +140,7 @@ export function LineChart({ dates, series, ariaLabel }: Props) {
             strokeLinecap="round"
           />
         ))}
-        {endLabels.map(({ s, y: ly }) => (
+        {!narrow && endLabels.map(({ s, y: ly }) => (
           <text key={s.key} x={W - M.right + 10} y={ly} dy="0.32em" fontSize={12} fill="var(--text-primary)">
             {s.label}
           </text>
