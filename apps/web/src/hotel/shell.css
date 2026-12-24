@@ -152,7 +152,7 @@ html[data-bare] .hotel-note { visibility: visible; }
 }
 
 /* Arriving (arrival.ts): the curtains, a way past them, and nothing else until they are open. */
-.hotel-curtain { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.hotel-curtain, .hotel-curtain > canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 html:not([data-arrival]) :is([data-arrival-skip], .hotel-welcome) { display: none; }
 html[data-arrival] :is(.home-bar, .hotel-desk, .hotel-spots, .hotel-viewcontrols) { visibility: hidden; }
 /* Until the curtain can be drawn, a dim room rather than an open window. */

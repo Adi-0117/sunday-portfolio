@@ -10,7 +10,7 @@ export const ARRIVAL_END = "sunday:arrival-end";
 /** Milliseconds. `hold` is the most the curtains wait, closed, for the harbour. `welcome` is when the line appears; it fades itself out (shell.css). */
 export const ARRIVAL = {
   first: { hold: 300, open: 2200, welcome: 2400, end: 3400 },
-  again: { hold: 0, open: 500, welcome: Infinity, end: 500 },
+  again: { hold: 0, open: 420, welcome: Infinity, end: 420 },
 } as const;
 export type ArrivalKind = keyof typeof ARRIVAL;
 

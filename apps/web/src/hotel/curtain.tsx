@@ -20,14 +20,16 @@ const harbourAwake = (home: HTMLElement) =>
     look();
   });
 
-/** The curtains in the window plane, while an arrival is on. Drawn by visual/curtain.mjs. */
+/** The curtains in the window plane. Drawn by visual/curtain.mjs on a canvas that only exists for an arrival. */
 export function Curtain() {
-  const ref = useRef<HTMLCanvasElement>(null);
+  const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const root = document.documentElement;
-    const canvas = ref.current!;
+    const host = ref.current!;
     const times = ARRIVAL[root.dataset.arrival as ArrivalKind];
     if (!times) return;
+    const canvas = document.createElement("canvas");
+    host.append(canvas);
     let frame = 0;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let over = false;
@@ -37,16 +39,15 @@ export function Curtain() {
       cancelAnimationFrame(frame);
       clearTimeout(timer);
       ended.disconnect();
-      // Skipped half way: a short fade instead of a cut. Then let the pixels go.
-      const clear = () => void (canvas.width = 0);
-      if (canvas.isConnected) canvas.animate([{ opacity: 1 }, { opacity: 0 }], 200).finished.then(clear, clear);
-      canvas.style.opacity = "0";
+      // Skipped half way: a short fade instead of a cut.
+      const clear = () => canvas.remove();
+      canvas.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, fill: "forwards" }).finished.then(clear, clear);
     };
     const ended = new MutationObserver(() => root.dataset.arrival || stop());
     ended.observe(root, { attributeFilter: ["data-arrival"] });
 
     async function begin() {
-      const home = canvas.parentElement!;
+      const home = host.parentElement!;
       const stage = home.parentElement!;
       const painting = home.querySelector("img")!;
       const seam = seamFor({ w: stage.clientWidth, h: stage.clientHeight }, { left: home.offsetLeft, w: home.offsetWidth });
@@ -76,5 +77,5 @@ export function Curtain() {
     begin().catch(end);
     return end; // also in development, where effects run twice: check arrivals on a build
   }, []);
-  return <canvas ref={ref} className="hotel-curtain" style={{ translate: depthTranslate("room") }} />;
+  return <div ref={ref} className="hotel-curtain" style={{ translate: depthTranslate("room") }} />;
 }

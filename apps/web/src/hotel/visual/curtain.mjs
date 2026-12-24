@@ -62,6 +62,9 @@ function wing(start, side, visible) {
 
 export async function createCurtain(canvas, { seam }) {
   const [atlas, mask] = await Promise.all([load("folds"), load("mask")]);
+  const frame = canvas.closest(".hotel-frame");
+  // A skip or timeout can detach the canvas while the artwork decodes.
+  if (!frame?.parentElement || !frame.offsetWidth) return () => {};
   const fabric = document.createElement("canvas");
   canvas.width = fabric.width = WIDTH;
   canvas.height = HEIGHT;
@@ -69,7 +72,6 @@ export async function createCurtain(canvas, { seam }) {
   const cloth = fabric.getContext("2d");
   const ctx = canvas.getContext("2d");
   if (!cloth || !ctx) throw new Error("No curtain canvas");
-  const frame = canvas.parentElement;
   const scale = WIDTH / frame.offsetWidth;
   const start = seam * WIDTH;
   const left = wing(start, -1, start + frame.offsetLeft * scale);
