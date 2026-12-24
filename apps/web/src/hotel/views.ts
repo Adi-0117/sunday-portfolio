@@ -37,9 +37,10 @@ export function project(anchor: Box, image: Size, stage: Size, posX: number, pos
   const scale = Math.max(stage.w / image.w, stage.h / image.h);
   const cx = (stage.w - image.w * scale) * posX + (anchor.x + anchor.w / 2) * image.w * scale;
   const cy = (stage.h - image.h * scale) * posY + (anchor.y + anchor.h / 2) * image.h * scale;
-  // A whole fingertip must fit on screen, clear of the scrollbar.
-  const edge = STAGE_BLEED + MIN_TARGET / 2 + SCROLLBAR;
-  const inside = cx >= edge && cx <= stage.w - edge && cy >= edge && cy <= stage.h - edge;
+  // A whole fingertip must fit on screen, and clear of the scrollbar at the side.
+  const edgeY = STAGE_BLEED + MIN_TARGET / 2;
+  const edgeX = edgeY + SCROLLBAR;
+  const inside = cx >= edgeX && cx <= stage.w - edgeX && cy >= edgeY && cy <= stage.h - edgeY;
   if (!inside) return null;
   const w = Math.max(anchor.w * image.w * scale, MIN_TARGET);
   const h = Math.max(anchor.h * image.h * scale, MIN_TARGET);

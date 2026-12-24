@@ -15,7 +15,9 @@ export function ViewToggle() {
     if (!bare) return;
     const root = document.documentElement;
     root.dataset.bare = "";
-    const esc = (e: KeyboardEvent) => e.key === "Escape" && setBare(false);
+    // One Escape, one step back: an open summary closes first.
+    const esc = (e: KeyboardEvent) =>
+      e.key === "Escape" && !document.querySelector(":popover-open") && setBare(false);
     window.addEventListener("keydown", esc);
     return () => {
       delete root.dataset.bare;

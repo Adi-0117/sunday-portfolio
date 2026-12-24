@@ -195,6 +195,7 @@ Design (2026-12-09):
 - [x] Depth at the window (step 1): on desktop with a mouse, `/home` leans on three registered planes (`src/hotel/depth.ts`, layers in `public/hotel/depth/`, made by `visual/studio/depth.mjs`); everything else keeps the still original. Check the keycard hotspot once while signed in
 - [x] The harbour (step 2A): water ripples and the ferry crosses while Home is idle, on desktop only. WebGL over the far plane (`src/hotel/harbour*.ts`), art in `public/hotel/harbour/` from `visual/studio/harbour.mjs`; any failure leaves the painting
 - [x] The city (step 2B): train, road traffic, aircraft and the neighbouring suites on the far plane (`visual/city-motion.mjs`); tablets get these over the flat painting. All layers share one clock, loop and Pause motion button (`src/hotel/motion.ts`). Optional room sound in "Just the view"
+- [x] Home composition (HOME-01): no bars on `/home`, only the wordmark and a labelled Menu (`HomeBar` in `components/site-nav.tsx`); the big figure and top story are gone. A Portfolio control on the desk, or the leather folder beside the lamp, opens the summary (`hotel/portfolio-note.tsx`, native popover). Looks in `visual/home.css`, folder art from `visual/studio/folder.py`
 - [ ] Decide: the brief says no streaks, but Today and Quiz still show them
 - [x] Rolled out 2026-12-23: flag on in Vercel production, deployed from `52f6dc5`
 

@@ -36,7 +36,7 @@ const lean = createLean({
   cancel: (frame) => cancelAnimationFrame(frame),
 });
 
-const CONTROLS = "a, button, input, select, textarea, .hotel-overview";
+const CONTROLS = "a, button, input, select, textarea, [popover]";
 /** Someone is on the keyboard. A mouse click also leaves focus behind, but must not freeze the room. */
 const keyboardOnControl = () => document.activeElement?.matches(":is(.hotel-spot, input):focus-visible") ?? false;
 

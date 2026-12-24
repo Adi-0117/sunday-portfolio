@@ -133,6 +133,33 @@ function MobileTabs({ path, right }: { path: string | null; right?: React.ReactN
   );
 }
 
+/** Home keeps the window clear: the mark, and everything else behind one labelled Menu. */
+function HomeBar({ right }: { right?: React.ReactNode }) {
+  return (
+    <header className="home-bar">
+      <Wordmark />
+      <button type="button" popoverTarget="home-menu" className="hotel-viewtoggle">
+        Menu
+      </button>
+      <div id="home-menu" popover="auto" className="home-menu">
+        <nav aria-label="Main">
+          <ul>
+            {LINKS.map((l) => (
+              <li key={l.href}>
+                <Link href={l.href} className="home-menu-link">
+                  <Icon name={l.icon} />
+                  {l.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+        {right && <div className="home-menu-account">{right}</div>}
+      </div>
+    </header>
+  );
+}
+
 function Bars({ path, right }: { path: string | null; right?: React.ReactNode }) {
   // Signed out there is nowhere to go yet: the sign-in page shows only the mark.
   if (path === "/login") {
@@ -144,6 +171,7 @@ function Bars({ path, right }: { path: string | null; right?: React.ReactNode })
       </header>
     );
   }
+  if (HOTEL && path === "/home") return <HomeBar right={right} />;
   return (
     <>
       <header className="topbar">

@@ -36,6 +36,14 @@ test("a cropped anchor is hidden, and object position brings it back", () => {
   assert.ok(project(left, image, phone, 0, 0.5));
 });
 
+test("the scrollbar takes room at the side, not at the bottom", () => {
+  const near = (x: number, y: number) => project({ x: x / 1600, y: y / 900, w: 0, h: 0 }, image, image, 0.5, 0.5);
+  assert.ok(near(800, 900 - 40), "a fingertip above the bottom edge");
+  assert.equal(near(800, 900 - 36), null);
+  assert.equal(near(1600 - 40, 450), null, "under the scrollbar");
+  assert.ok(near(1600 - 56, 450));
+});
+
 test("small targets grow to 44px; an unmeasured stage shows nothing", () => {
   const b = project({ x: 0.5, y: 0.5, w: 0.001, h: 0.001 }, image, image, 0.5, 0.5);
   assert.equal(b?.w, 44);

@@ -17,6 +17,7 @@ function rect(left: number, top: number, width: number, height: number): Anchor 
 
 export const ANCHORS: Record<View, Record<string, Anchor>> = {
   home: {
+    folder: rect(30, 373.5, 110, 32),
     window: rect(467, 121, 281, 176),
     lamp: rect(38, 317, 84, 51),
     notebook: rect(198, 351, 115, 54),
