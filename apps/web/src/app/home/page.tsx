@@ -4,14 +4,16 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 
-import { ChangeChip } from "@/components/ui";
 import { HOTEL } from "@/hotel/flag";
 import { Hotspots, type Spot } from "@/hotel/hotspots";
 import { PortfolioNote } from "@/hotel/portfolio-note";
+import { StatementLink } from "@/hotel/statement-link";
 import { ViewToggle } from "@/hotel/view-toggle";
 import { viewerSlug, currentUser } from "@/lib/auth";
-import { pct, rupees, shortDate } from "@/lib/format";
+import { pct, rupees, signedRupees } from "@/lib/format";
 import { getPortfolio } from "@/lib/portfolio";
+
+import { PriceDates } from "../portfolio/statement";
 
 export const metadata: Metadata = { title: "Sunday" };
 
@@ -64,24 +66,22 @@ async function Summary() {
       </p>
     );
   }
+  const gain = p.fundsValue - p.fundsInvested;
   return (
     <>
-      <p className="label">{p.isDemo ? "Demo portfolio, made-up numbers" : "Total value"}</p>
-      <p className="mt-1 text-3xl tabular-nums">{rupees(p.totalValue)}</p>
+      {p.isDemo && <p className="statement-date">Demo portfolio, made-up numbers</p>}
+      <p className="label">Total value</p>
+      <p className="statement-total tabular-nums">{rupees(p.totalValue)}</p>
+      <PriceDates p={p} />
       {p.fundsInvested > 0 && (
-        <p className="mt-2">
-          <ChangeChip value={p.fundsValue - p.fundsInvested}>
-            {pct((p.fundsValue - p.fundsInvested) / p.fundsInvested)} on funds, all time
-          </ChangeChip>
+        <p className="statement-change" data-tone={gain < 0 ? "down" : "up"}>
+          <span className="label">Funds only, {gain < 0 ? "loss" : "gain"} since you started</span>
+          <strong className="tabular-nums">
+            {signedRupees(gain)} ({pct(gain / p.fundsInvested)})
+          </strong>
         </p>
       )}
-      <p className="label mt-2">
-        {p.fundsPriceDate && <span className="mr-4 inline-block">Funds priced {shortDate(p.fundsPriceDate)}</span>}
-        {p.stocksPriceDate && <span className="inline-block">Stocks priced {shortDate(p.stocksPriceDate)}</span>}
-      </p>
-      <Link href="/portfolio" className="hotel-note-open mt-3">
-        Open full Portfolio
-      </Link>
+      <StatementLink className="hotel-note-open statement-open">Open full Portfolio</StatementLink>
     </>
   );
 }

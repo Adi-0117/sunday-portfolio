@@ -67,7 +67,7 @@ export function ConnectGmail({ label = "Connect Gmail", primary = true }: { labe
               maxLength={12}
               pattern="[A-Za-z]{5}[0-9]{4}[A-Za-z]"
               placeholder="10 characters, as on your PAN card"
-              className="w-full rounded-md border border-[var(--border)] bg-black/20 px-3 py-1.5 uppercase tracking-wider text-[var(--text-primary)] outline-none focus:border-[var(--accent)]"
+              className="w-full rounded-md border border-[var(--border)] bg-[var(--well,rgb(0_0_0/0.2))] px-3 py-1.5 uppercase tracking-wider text-[var(--text-primary)] outline-none focus:border-[var(--accent)]"
             />
           </label>
           <p>

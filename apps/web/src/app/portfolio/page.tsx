@@ -7,11 +7,8 @@ import { viewerSlug } from "@/lib/auth";
 import { Glossed } from "@/components/glossary";
 import {
   pct,
-  quantity,
   returnLabel,
   rupees,
-  rupees2,
-  share,
   displayName,
   shortDate,
   signedRupees,
@@ -26,7 +23,9 @@ import { ChangeChip, PageHeader, SectionHeader } from "@/components/ui";
 import { AllocationBar } from "./allocation-bar";
 import { TopoBackdrop } from "./topo-backdrop";
 import { lastUpdated } from "./last-updated";
+import { FundsTable, SectionTitle, StocksTable } from "./tables";
 import { UpdatePanel } from "./update-panel";
+import { Statement } from "./statement";
 import { StatementBar } from "./statement-bar";
 import { StatementCards } from "./statement-upload";
 import { ConnectGmail } from "./gmail-controls";
@@ -38,9 +37,16 @@ export const metadata: Metadata = { title: "Portfolio · Sunday" };
 
 export default function PortfolioPage({ searchParams }: PageProps<"/portfolio">) {
   return (
-    <main className="tight-top solid-cards w-full px-4 py-10 sm:px-8 lg:px-12">
+    <main data-page="portfolio" className={HOTEL ? "statement" : "tight-top solid-cards w-full px-4 py-10 sm:px-8 lg:px-12"}>
       {!HOTEL && <TopoBackdrop />}
-      <PageHeader title="Portfolio" />
+      {HOTEL ? (
+        <header className="statement-head">
+          <p className="statement-mark">Sunday</p>
+          <h1 className="statement-title">Portfolio</h1>
+        </header>
+      ) : (
+        <PageHeader title="Portfolio" />
+      )}
       <Suspense fallback={<PortfolioSkeleton />}>
         <PortfolioContent searchParams={searchParams} />
       </Suspense>
@@ -69,27 +75,30 @@ async function PortfolioContent({ searchParams }: { searchParams: PageProps<"/po
   const updatedLabel = updated === today ? "today" : updated ? shortDate(updated) : "";
   const staleDays = updated ? Math.round((new Date(today).getTime() - new Date(updated).getTime()) / 86_400_000) : null;
 
+  const update = !p.isDemo && (
+    <UpdatePanel
+      summary={
+        updated ? (
+          <>
+            Holdings as of <strong className="text-[var(--text-primary)]">{updatedLabel}</strong>
+          </>
+        ) : (
+          "No data source has reported in yet"
+        )
+      }
+      stale={staleDays === null || staleDays > 35}
+      autoOpen={Boolean(one(q.kite) || one(q.gmail))}
+    >
+      {slug === "me" && <ZerodhaBar slug={slug} outcome={one(q.kite)} msg={one(q.msg)} />}
+      <StatementBar slug={slug} />
+      <GmailPanel slug={slug} outcome={one(q.gmail)} />
+    </UpdatePanel>
+  );
+  if (HOTEL) return <Statement p={p} history={history} update={update} />;
+
   return (
     <div className="space-y-8">
-      {!p.isDemo && (
-        <UpdatePanel
-          summary={
-            updated ? (
-              <>
-                Holdings as of <strong className="text-[var(--text-primary)]">{updatedLabel}</strong>
-              </>
-            ) : (
-              "No data source has reported in yet"
-            )
-          }
-          stale={staleDays === null || staleDays > 35}
-          autoOpen={Boolean(one(q.kite) || one(q.gmail))}
-        >
-          {slug === "me" && <ZerodhaBar slug={slug} outcome={one(q.kite)} msg={one(q.msg)} />}
-          <StatementBar slug={slug} />
-          <GmailPanel slug={slug} outcome={one(q.gmail)} />
-        </UpdatePanel>
-      )}
+      {update}
       {p.isDemo && (
         <p className="rounded-2xl border border-[var(--border)] bg-[var(--surface-2)] px-4 py-3 text-sm text-[var(--text-secondary)]">
           You&apos;re looking at a <strong className="text-[var(--text-primary)]">demo portfolio</strong>.
@@ -227,7 +236,7 @@ function Tiles({ items, sparks }: { items: HoldingView[]; sparks: Record<string,
         return (
           <li key={h.isin} className="tile">
             <div className="flex items-start justify-between gap-2">
-              <span className="grid size-9 shrink-0 place-items-center rounded-full bg-white/[0.07] text-[0.7rem] font-semibold tracking-wide">
+              <span className="grid size-9 shrink-0 place-items-center rounded-full bg-[var(--wash,rgb(255_255_255/0.07))] text-[0.7rem] font-semibold tracking-wide">
                 {initials(displayName(h.name)) || "·"}
               </span>
               {badge && (
@@ -256,118 +265,6 @@ function Tiles({ items, sparks }: { items: HoldingView[]; sparks: Record<string,
         );
       })}
     </ul>
-  );
-}
-
-function SectionTitle({ id, title, aside }: { id: string; title: string; aside?: string }) {
-  return (
-    <div className="section-head">
-      <h2 id={id}>{title}</h2>
-      {aside && <span className="label tabular-nums">{aside}</span>}
-    </div>
-  );
-}
-
-const th = "px-3 py-2 text-xs font-medium text-[var(--text-secondary)]";
-const td = "px-3 py-3 align-top tabular-nums";
-
-function FundsTable({ funds }: { funds: HoldingView[] }) {
-  return (
-    <div className="overflow-x-auto rounded-xl border border-[var(--border)]">
-      <table className="w-full min-w-[720px] text-sm">
-        <thead className="bg-[var(--surface-2)] text-left">
-          <tr>
-            <th className={th}>Fund</th>
-            <th className={`${th} text-right`}>Put in</th>
-            <th className={`${th} text-right`}>Worth now</th>
-            <th className={`${th} text-right`}>Gain</th>
-            <th className={`${th} text-right`}>Return</th>
-            <th className={`${th} w-32`}>Share of portfolio</th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-[var(--border)]">
-          {funds.map((f) => {
-            const gain = f.invested !== null ? f.value - f.invested : null;
-            const r = returnLabel(f.ret);
-            return (
-              <tr key={f.isin}>
-                <td className="px-3 py-3 align-top">
-                  <div className="font-medium">{f.name}</div>
-                  <div className="mt-0.5 text-xs text-[var(--text-secondary)]">
-                    {[f.plan, f.category?.replace(/^.*? - /, "")].filter(Boolean).join(" · ")}
-                  </div>
-                </td>
-                <td className={`${td} text-right`}>{f.invested !== null ? rupees(f.invested) : "—"}</td>
-                <td className={`${td} text-right`}>
-                  {rupees(f.value)}
-                  <div className="text-xs text-[var(--text-secondary)]">
-                    {quantity(f.units)} units × {rupees2(f.price)}
-                  </div>
-                </td>
-                <td className={`${td} text-right`}>{gain !== null ? signedRupees(gain) : "—"}</td>
-                <td className={`${td} text-right`} title={r.hint}>
-                  {r.text}
-                </td>
-                <td className={td}>
-                  <ShareBar weight={f.weight} />
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-    </div>
-  );
-}
-
-function StocksTable({ stocks }: { stocks: HoldingView[] }) {
-  return (
-    <div className="overflow-x-auto rounded-xl border border-[var(--border)]">
-      <table className="w-full min-w-[640px] text-sm">
-        <thead className="bg-[var(--surface-2)] text-left">
-          <tr>
-            <th className={th}>Company</th>
-            <th className={`${th} text-right`}>Shares</th>
-            <th className={`${th} text-right`}>Price</th>
-            <th className={`${th} text-right`}>Worth</th>
-            <th className={`${th} w-32`}>Share of portfolio</th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-[var(--border)]">
-          {stocks.map((s) => (
-            <tr key={s.isin}>
-              <td className="px-3 py-3 align-top">
-                <div className="font-medium">{s.name}</div>
-                <div className="mt-0.5 font-mono text-xs text-[var(--text-secondary)]">{s.symbol}</div>
-              </td>
-              <td className={`${td} text-right`}>{quantity(s.units)}</td>
-              <td className={`${td} text-right`}>{rupees2(s.price)}</td>
-              <td className={`${td} text-right`}>{rupees(s.value)}</td>
-              <td className={td}>
-                <ShareBar weight={s.weight} />
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
-}
-
-/** One-series magnitude bar: a single hue, no legend needed, number always shown. */
-function ShareBar({ weight }: { weight: number }) {
-  return (
-    <div className="flex items-center gap-2">
-      <div className="h-1.5 flex-1 rounded-full bg-[var(--surface-2)]">
-        <div
-          className="h-full rounded-full"
-          style={{ width: `${Math.max(weight * 100, 1)}%`, background: "var(--series-1)" }}
-        />
-      </div>
-      <span className="w-10 text-right text-xs tabular-nums text-[var(--text-secondary)]">
-        {share(weight)}
-      </span>
-    </div>
   );
 }
 

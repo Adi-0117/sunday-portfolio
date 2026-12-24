@@ -269,7 +269,7 @@ function UploadForm({ kind, onDone }: { kind: Kind; onDone: () => void }) {
           maxLength={64}
           autoComplete="off"
           placeholder={kind === "stocks" ? "PAN in capitals" : "The password you chose"}
-          className="min-w-0 flex-1 rounded-md border border-[var(--border)] bg-black/20 px-3 py-1.5 outline-none focus:border-[var(--accent)]"
+          className="min-w-0 flex-1 rounded-md border border-[var(--border)] bg-[var(--well,rgb(0_0_0/0.2))] px-3 py-1.5 outline-none focus:border-[var(--accent)]"
         />
         <button
           type="submit"
